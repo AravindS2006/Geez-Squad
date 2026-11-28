@@ -185,6 +185,13 @@ try {
   await check('/api/command', checkIn, coach);
   await check('/api/command', { ...checkIn, energy: 6 }, trainee, 400);
   await check('/api/command', checkIn, trainee);
+  const repeat = await check('/api/command', { ...checkIn, note: 'Tapped twice' }, trainee, 409);
+  assert.equal(repeat.error, 'You have already checked in for the day.');
+  assert.equal(
+    await db.checkIn.count({ where: { userId: trainee.id } }),
+    1,
+    'a repeat check-in on the same day is not stored',
+  );
   const record = {
     clientId: randomUUID(),
     classId: null,

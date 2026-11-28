@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Check, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Check, RefreshCw } from 'lucide-react';
 import { fetchJson } from '@/lib/client';
 import { addDays, studioToday } from '@/lib/studio-operations';
 import {
   REGISTER_DAYS,
+  checkInAlerts,
   journalCells,
   registerRows,
   registerSummary,
@@ -97,6 +98,12 @@ export function CheckInRegister({ data }: { data: WorkspaceData }) {
         <strong>
           {summary ? `${summary.checkedIn} of ${summary.total} checked in` : 'Loading check-ins…'}
         </strong>
+        {!!summary?.flagged && (
+          <p className={styles.flaggedCount}>
+            <AlertTriangle size={14} aria-hidden />
+            {summary.flagged} {summary.flagged === 1 ? 'trainee needs' : 'trainees need'} attention
+          </p>
+        )}
         <p>{dateLabel(`${date}T12:00:00+05:30`)}</p>
       </div>
       {error && (
@@ -130,6 +137,8 @@ export function CheckInRegister({ data }: { data: WorkspaceData }) {
               {rows.map((row, index) => {
                 const entry = row.checkIns[0];
                 const cells = journalCells(entry?.journal);
+                const alerts = checkInAlerts(entry);
+                const flaggedColumns = new Set<string>(alerts.map((alert) => alert.column));
                 const values = entry
                   ? [
                       `${entry.energy}/5`,
@@ -144,7 +153,10 @@ export function CheckInRegister({ data }: { data: WorkspaceData }) {
                     ]
                   : columns.slice(1).map(() => '—');
                 return (
-                  <tr key={row.userId} className={entry ? undefined : styles.absent}>
+                  <tr
+                    key={row.userId}
+                    className={entry ? (alerts.length ? styles.flagged : undefined) : styles.absent}
+                  >
                     <th scope="row">
                       <span className={styles.person}>
                         <Avatar name={row.name} index={index} small />
@@ -152,15 +164,23 @@ export function CheckInRegister({ data }: { data: WorkspaceData }) {
                       </span>
                     </th>
                     <td data-label="Status">
-                      {entry ? (
-                        <span className={styles.present}>
-                          <Check size={15} aria-hidden />
-                          Checked in {timeLabel(entry.createdAt)}
-                          {row.checkIns.length > 1 && ` · ${row.checkIns.length} check-ins`}
-                        </span>
-                      ) : (
-                        <span className={styles.missing}>Not yet</span>
-                      )}
+                      <span className={styles.status}>
+                        {entry ? (
+                          <span className={styles.present}>
+                            <Check size={15} aria-hidden />
+                            Checked in {timeLabel(entry.createdAt)}
+                            {row.checkIns.length > 1 && ` · ${row.checkIns.length} check-ins`}
+                          </span>
+                        ) : (
+                          <span className={styles.missing}>Not yet</span>
+                        )}
+                        {!!alerts.length && (
+                          <span className={styles.alert}>
+                            <AlertTriangle size={15} aria-hidden />
+                            Needs attention: {alerts.map((alert) => alert.label).join(' · ')}
+                          </span>
+                        )}
+                      </span>
                     </td>
                     {values.map((value, i) => (
                       <td
@@ -168,7 +188,11 @@ export function CheckInRegister({ data }: { data: WorkspaceData }) {
                         data-label={columns[i + 1]}
                         className={columns[i + 1] === 'Note' ? styles.note : undefined}
                       >
-                        {value}
+                        {flaggedColumns.has(columns[i + 1]) ? (
+                          <strong className={styles.flag}>{value}</strong>
+                        ) : (
+                          value
+                        )}
                       </td>
                     ))}
                   </tr>

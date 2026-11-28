@@ -101,6 +101,11 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
     const caffeine = checkIn.getByRole('group', { name: 'Have any caffeine?' });
     await caffeine.getByRole('button', { name: 'Yes' }).click();
     await expect(checkIn.getByLabel('When was your last serving?')).toBeVisible();
+    // A stress answer is one the coach register highlights.
+    await checkIn
+      .getByRole('group', { name: 'Experience any stress?' })
+      .getByRole('button', { name: 'Yes' })
+      .click();
     await checkIn.getByLabel('Anything your coach should know?').fill('Recovered well');
     await checkIn.getByRole('button', { name: 'Share check-in with my coach' }).click();
     // Saving closes the dialog and confirms with a toast.
@@ -111,6 +116,16 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
     // Already checked in today: Home stays clear after a reload.
     await trainee.reload();
     await expect(trainee.getByText(/Your coach assigned Assigned foundations/)).toBeVisible();
+    await expect(checkIn).toHaveCount(0);
+    // A second check-in the same day is refused and nothing new is stored.
+    await trainee.getByRole('button', { name: 'Update my check-in' }).click();
+    await expect(checkIn).toBeVisible();
+    await checkIn.getByRole('button', { name: 'Share check-in with my coach' }).click();
+    // The app appends its usual support reference to every server error.
+    await expect(checkIn.getByRole('alert')).toHaveText(
+      /^You have already checked in for the day\./,
+    );
+    await checkIn.getByRole('button', { name: 'Close dialog' }).click();
     await expect(checkIn).toHaveCount(0);
     await coach.reload();
     await coach
@@ -131,6 +146,14 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
       .getByRole('region', { name: 'Check-in register' })
       .locator('tr', { hasText: 'Progress Trainee' });
     await expect(registerRow.locator('td[data-label="Status"]')).toContainText('Checked in');
+    await expect(registerRow.locator('td[data-label="Status"]')).not.toContainText('2 check-ins');
+    await expect(registerRow.locator('td[data-label="Status"]')).toContainText(
+      'Needs attention: Stress',
+    );
+    await expect(registerRow.locator('td[data-label="Stress"]')).toHaveText('Yes');
+    await expect(
+      coach.getByRole('status').filter({ hasText: '1 trainee needs attention' }),
+    ).toBeVisible();
     await expect(registerRow.locator('td[data-label="Sleep"]')).toHaveText('8h');
     await expect(registerRow.locator('td[data-label="Caffeine"]')).toHaveText(/^Yes/);
     await expect(registerRow.locator('td[data-label="Sunlight"]')).toHaveText('—');

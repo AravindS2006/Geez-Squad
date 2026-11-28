@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkInAlerts,
   journalCells,
   registerDate,
   registerRows,
@@ -69,7 +70,7 @@ describe('registerRows', () => {
       '2026-11-26T01:00:00Z',
     ]);
     expect(rows[1].checkIns).toEqual([]);
-    expect(registerSummary(rows)).toEqual({ checkedIn: 1, total: 2 });
+    expect(registerSummary(rows)).toEqual({ checkedIn: 1, flagged: 0, total: 2 });
   });
 });
 
@@ -105,5 +106,58 @@ describe('journalCells', () => {
       caffeine: 'Yes · 2 servings · last 14:00',
       hydrated: 'Yes',
     });
+  });
+});
+
+describe('checkInAlerts', () => {
+  it('flags nothing for a normal or missing check-in, or skipped answers', () => {
+    expect(checkInAlerts(undefined)).toEqual([]);
+    expect(checkInAlerts(entry('a', '2026-11-26T05:00:00Z'))).toEqual([]);
+    expect(
+      checkInAlerts(entry('a', '2026-11-26T05:00:00Z', { journal: { ...emptyJournal } })),
+    ).toEqual([]);
+    expect(
+      checkInAlerts(
+        entry('a', '2026-11-26T05:00:00Z', {
+          energy: 3,
+          soreness: 3,
+          journal: { ...emptyJournal, stress: false, alcohol: false, hydrated: true },
+        }),
+      ),
+    ).toEqual([]);
+  });
+  it('flags low energy, high soreness, stress, alcohol and not hydrated', () => {
+    expect(
+      checkInAlerts(
+        entry('a', '2026-11-26T05:00:00Z', {
+          energy: 2,
+          soreness: 4,
+          journal: {
+            ...emptyJournal,
+            stress: true,
+            alcohol: true,
+            alcoholDrinks: 3,
+            hydrated: false,
+          },
+        }),
+      ),
+    ).toEqual([
+      { column: 'Energy', label: 'Low energy 2/5' },
+      { column: 'Soreness', label: 'High soreness 4/5' },
+      { column: 'Stress', label: 'Stress' },
+      { column: 'Alcohol', label: 'Alcohol · 3 drinks' },
+      { column: 'Hydrated', label: 'Not hydrated' },
+    ]);
+  });
+  it('counts trainees whose latest check-in that day is flagged', () => {
+    const rows = registerRows(
+      [
+        { id: 'a', name: 'Anu' },
+        { id: 'b', name: 'Bala' },
+      ],
+      [entry('a', '2026-11-26T05:00:00Z', { journal: { ...emptyJournal, alcohol: true } })],
+      '2026-11-26',
+    );
+    expect(registerSummary(rows)).toEqual({ checkedIn: 1, flagged: 1, total: 2 });
   });
 });

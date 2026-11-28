@@ -55,7 +55,36 @@ export function registerRows(
 }
 
 export function registerSummary(rows: RegisterRow[]) {
-  return { checkedIn: rows.filter((row) => row.checkIns.length).length, total: rows.length };
+  return {
+    checkedIn: rows.filter((row) => row.checkIns.length).length,
+    flagged: rows.filter((row) => checkInAlerts(row.checkIns[0]).length).length,
+    total: rows.length,
+  };
+}
+
+/** Register columns an answer can flag for the coach. */
+export type AlertColumn = 'Energy' | 'Soreness' | 'Stress' | 'Alcohol' | 'Hydrated';
+export type CheckInAlert = { column: AlertColumn; label: string };
+
+/**
+ * Self-reported answers a coach should notice before training: low energy (1–2), high
+ * soreness (4–5), stress, alcohol, or not hydrated. Skipped answers never flag.
+ */
+export function checkInAlerts(entry: CheckInView | null | undefined): CheckInAlert[] {
+  if (!entry) return [];
+  const j = entry.journal;
+  const alerts: CheckInAlert[] = [];
+  if (entry.energy <= 2) alerts.push({ column: 'Energy', label: `Low energy ${entry.energy}/5` });
+  if (entry.soreness >= 4)
+    alerts.push({ column: 'Soreness', label: `High soreness ${entry.soreness}/5` });
+  if (j?.stress === true) alerts.push({ column: 'Stress', label: 'Stress' });
+  if (j?.alcohol === true)
+    alerts.push({
+      column: 'Alcohol',
+      label: j.alcoholDrinks ? `Alcohol · ${plural(j.alcoholDrinks, 'drink')}` : 'Alcohol',
+    });
+  if (j?.hydrated === false) alerts.push({ column: 'Hydrated', label: 'Not hydrated' });
+  return alerts;
 }
 
 const NONE = '—';

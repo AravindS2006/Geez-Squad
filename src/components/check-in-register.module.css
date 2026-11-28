@@ -90,6 +90,44 @@
 .missing {
   color: var(--text-3);
 }
+.status {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+/* A check-in with answers the coach should notice (see checkInAlerts). */
+.flagged > * {
+  background: var(--danger-soft);
+}
+.flagged > th {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.alert {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--danger);
+  font-weight: 500;
+  white-space: normal;
+  max-width: 32ch;
+}
+.alert svg {
+  flex: none;
+  margin-top: 1px;
+}
+.flag {
+  color: var(--danger);
+  font-weight: 600;
+}
+.summary .flaggedCount {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--danger);
+}
 .absent td:not(:first-of-type) {
   color: var(--text-3);
 }
@@ -138,6 +176,21 @@
   }
   .note {
     max-width: none;
+  }
+  /* The card carries the tint; its cells stay transparent. */
+  .table tr.flagged {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+  .flagged > *,
+  .flagged > th {
+    background: none;
+    box-shadow: none;
+  }
+  .status {
+    justify-items: end;
+    text-align: right;
   }
   .absent td:not(:first-of-type) {
     display: none;

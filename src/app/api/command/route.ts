@@ -11,6 +11,7 @@ import { errorContext, logEvent } from '@/lib/logger';
 import { releaseUnclaimedRoom } from '@/lib/class-room-cleanup';
 import { requestContext } from '@/lib/request-log';
 import { studioToday } from '@/lib/studio-operations';
+import { studioDayRange } from '@/lib/check-in-register';
 import { isEmptyJournal, normalizeJournal } from '@/lib/daily-check-in';
 import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse, after } from 'next/server';
@@ -319,6 +320,19 @@ async function handlePOST(request: Request) {
           () =>
             db.$transaction(
               async (tx) => {
+                // One check-in per studio day (India time). Checked inside the serializable
+                // write, so a double tap or retry cannot store a second row.
+                const { start, end } = studioDayRange(date);
+                const existing = await tx.checkIn.findFirst({
+                  where: { userId: user.id, createdAt: { gte: start, lt: end } },
+                  select: { id: true },
+                });
+                if (existing)
+                  throw new ApiError(
+                    409,
+                    'You have already checked in for the day.',
+                    'already_checked_in',
+                  );
                 await tx.checkIn.create({
                   data: {
                     ...values,

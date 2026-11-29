@@ -27,7 +27,98 @@ const additions = [
   ['catcow', 'Cat–cow', 'Mobility', 'Exercise mat', false],
   ['childspose', 'Child’s pose', 'Mobility', 'Exercise mat', true],
   ['hamstringstretch', 'Standing hamstring stretch', 'Mobility', 'Bodyweight', true],
+  // Geez Squad mobility signature drills (manual or timed; no camera profile).
+  ['duckwalk', 'Duck walk', 'Mobility', 'Bodyweight · open floor', true],
+  ['bearcrawl', 'Bear crawl', 'Mobility', 'Bodyweight · open floor', true],
+  ['crabwalk', 'Crab walk', 'Mobility', 'Bodyweight · open floor', true],
+  ['deepsquathold', 'Deep squat hold', 'Mobility', 'Bodyweight', true],
+  ['frogstretch', 'Frog stretch', 'Mobility', 'Exercise mat', true],
+  ['worldsgreatest', 'World’s greatest stretch', 'Mobility', 'Exercise mat', false],
+  ['hip9090', '90/90 hip switch', 'Mobility', 'Exercise mat', false],
+  ['cossacksquat', 'Cossack squat', 'Mobility', 'Bodyweight', false],
+  ['inchworm', 'Inchworm', 'Mobility', 'Bodyweight', false],
+  ['anklerocks', 'Ankle rocks', 'Mobility', 'Bodyweight', false],
+  ['wallslides', 'Wall slides', 'Mobility', 'Wall', false],
+  ['thoracicrotation', 'Thoracic rotation', 'Mobility', 'Exercise mat', false],
+  ['spidermanlunge', 'Spiderman lunge', 'Mobility', 'Bodyweight', false],
+  ['kettlebellswing', 'Kettlebell swing', 'Conditioning', 'Kettlebell', false],
+  ['skipping', 'Skipping rope', 'Conditioning', 'Skipping rope', true],
+  ['battleropes', 'Battle ropes', 'Conditioning', 'Battle ropes', true],
+  ['farmercarry', 'Farmer carry', 'Strength', 'Dumbbells or kettlebells', true],
 ] as const;
+/** Coaching cues for the manual and timed drills; others use the generic manual guide. */
+const drillGuides: Partial<Record<string, string[]>> = {
+  duckwalk: [
+    'Sit into a deep squat with your heels down if you can.',
+    'Keep your chest tall and eyes forward.',
+    'Take small, controlled steps. Rise and rest when your knees or hips complain.',
+  ],
+  bearcrawl: [
+    'Hands under shoulders, knees under hips, knees an inch off the floor.',
+    'Move the opposite hand and foot together.',
+    'Keep your back flat and your hips level.',
+  ],
+  crabwalk: [
+    'Sit, place your hands behind you with fingers toward your feet.',
+    'Lift your hips and walk with opposite hand and foot.',
+    'Keep your shoulders away from your ears.',
+  ],
+  deepsquathold: [
+    'Feet shoulder-width, toes slightly out.',
+    'Sink as low as is comfortable and hold, elbows gently pressing knees out.',
+    'Breathe slowly; hold a support if you need balance.',
+  ],
+  frogstretch: [
+    'Knees wide on the mat, ankles in line with knees.',
+    'Rock your hips back slowly until you feel the inner thighs.',
+    'Hold and breathe. Never force the range.',
+  ],
+  worldsgreatest: [
+    'Step into a long lunge and place both hands inside the front foot.',
+    'Rotate and reach the inside arm to the ceiling.',
+    'Return and switch sides. One rep per side.',
+  ],
+  hip9090: [
+    'Sit with both knees bent at 90 degrees to one side.',
+    'Keep your chest tall and rotate both knees to the other side.',
+    'Use your hands for support until you can switch hands-free.',
+  ],
+  cossacksquat: [
+    'Take a wide stance and shift into one bent knee.',
+    'Keep the other leg straight with toes up.',
+    'Go only as low as feels controlled, then switch sides.',
+  ],
+  inchworm: [
+    'Fold forward and walk your hands out to a plank.',
+    'Keep your legs as straight as is comfortable.',
+    'Walk your feet back toward your hands and stand up.',
+  ],
+  anklerocks: [
+    'Half-kneel facing a wall.',
+    'Drive the front knee toward the wall, heel down.',
+    'Rock back and repeat. Count each side.',
+  ],
+  wallslides: [
+    'Back against the wall, arms in a goal-post shape.',
+    'Slide your arms up while keeping contact with the wall.',
+    'Lower slowly. Stop before your back arches.',
+  ],
+  thoracicrotation: [
+    'Lie on your side with knees bent and arms together.',
+    'Open the top arm across your body and follow it with your eyes.',
+    'Return slowly. Count each side.',
+  ],
+  spidermanlunge: [
+    'From a plank, step one foot outside the same hand.',
+    'Let your hips sink and hold for a breath.',
+    'Return and switch sides.',
+  ],
+  kettlebellswing: [
+    'Hinge at the hips with a flat back and soft knees.',
+    'Snap the hips forward to float the bell to chest height.',
+    'Let it fall back between your legs and hinge again.',
+  ],
+};
 export type AdditionalExerciseId = (typeof additions)[number][0];
 export type LibraryExerciseId = ProfileExerciseId | AdditionalExerciseId | `custom:${string}`;
 export const armModeLabels: Record<ArmMode, string> = {
@@ -78,13 +169,19 @@ export const exerciseLibrary: ExerciseDefinition[] = [
     profileId: null,
     modes: [],
     view: 'Follow your coach’s demonstration. Record your result manually.',
-    instructions: [
+    instructions: drillGuides[id] ?? [
       'Ask your coach to demonstrate the movement and set your comfortable range.',
       'Move under control and stop if you need a break.',
       'Record the repetitions or observed activity time when you finish.',
     ],
     color:
-      group === 'Core' || group === 'Mobility' ? 'sky' : group === 'Lower body' ? 'lime' : 'peach',
+      group === 'Mobility'
+        ? 'lime'
+        : group === 'Core'
+          ? 'sky'
+          : group === 'Lower body'
+            ? 'lime'
+            : 'peach',
   })),
 ];
 export const libraryExerciseIds = exerciseLibrary.map((e) => e.id) as [

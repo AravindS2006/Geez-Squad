@@ -234,8 +234,8 @@ describe('repetition event coordination', () => {
     expect(setArms(arms, baseline)?.left.reps).toBe(10);
     expect(arms.left.reps).toBe(13);
   });
-  it('has 36 definitions and never promotes manual exercises by name similarity', () => {
-    expect(exerciseLibrary).toHaveLength(36);
+  it('has 53 definitions and never promotes manual exercises by name similarity', () => {
+    expect(exerciseLibrary).toHaveLength(53);
     expect(exerciseLibrary.filter((e) => e.capability === 'validated')).toHaveLength(0);
     expect(isAutomaticExercise('laterallunge')).toBe(false);
     expect(isAutomaticExercise('custom:curl')).toBe(false);

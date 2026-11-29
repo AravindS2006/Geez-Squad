@@ -709,13 +709,15 @@ describe('exercise-specific profiles', () => {
     } else expect(state.lastRepQuality).toBeGreaterThan(70);
   });
   // profile-v10 defaults: arms resting slightly out from the body and a press that locks
-  // out short of full extension still start and finish a rep; partial ranges do not.
+  // out short of full extension still start and finish a rep. profile-v12: a rep that
+  // reaches PARTIAL_REP_REACH of the range counts as partial; a smaller range does not.
   it.each([
-    ['lateralraise', 23, 90, 1, null],
-    ['lateralraise', 23, 50, 0, 'range'],
-    ['shoulderpress', 70, 145, 1, null],
-    ['shoulderpress', 70, 130, 0, 'range'],
-  ] as const)('%s from %i° to %i° counts %i', (exercise, start, end, reps, rejection) => {
+    ['lateralraise', 23, 90, 1, null, 0],
+    ['lateralraise', 23, 50, 0, 'range', 0],
+    ['shoulderpress', 70, 145, 1, null, 0],
+    ['shoulderpress', 70, 130, 1, null, 1],
+    ['shoulderpress', 70, 110, 0, 'range', 0],
+  ] as const)('%s from %i° to %i° counts %i', (exercise, start, end, reps, rejection, partial) => {
     const state = initialPoseState();
     const rejections = new Set<string>();
     for (let i = 0; i < 40; i++) {
@@ -731,6 +733,7 @@ describe('exercise-specific profiles', () => {
       if (result.rejectionReason) rejections.add(result.rejectionReason);
     }
     expect(state.reps).toBe(reps);
+    expect(state.partialReps).toBe(partial);
     expect([...rejections]).toEqual(rejection ? [rejection] : []);
   });
   it.each(['plank', 'sideplank'] as const)(
@@ -831,12 +834,20 @@ describe('curl endpoints per pose model', () => {
     expect(run(full, undefined).state.reps).toBe(0);
     expect(run(path([150, 80, 155]), 'heavy').state.reps).toBe(1);
     expect(run(path([150, 90, 130]), 'heavy').state.reps).toBe(0);
-    expect(run(path([150, 95, 155]), 'heavy').state.reps).toBe(0);
+    // profile-v12: a bend that reaches 65% of the 145-85 range counts as one partial rep.
+    const partial = run(path([150, 95, 155]), 'heavy').state;
+    expect(partial.reps).toBe(1);
+    expect(partial.partialReps).toBe(1);
+    expect(run(path([150, 115, 155]), 'heavy').state.reps).toBe(0);
   });
-  it('still rejects partial curls on Full', () => {
-    // Return below the 129-degree return threshold, or a bend that stops above 97 degrees.
+  it('counts partial curls on Full only after a return to the start', () => {
+    // Return below the 129-degree return threshold never completes a rep.
     expect(run(path([136, 88, 125]), 'full').state.reps).toBe(0);
-    expect(run(path([136, 100, 143]), 'full').state.reps).toBe(0);
+    // A bend that stops at 100 degrees reaches 65% of the 135-91 range: one partial rep.
+    const partial = run(path([136, 100, 143]), 'full').state;
+    expect(partial.reps).toBe(1);
+    expect(partial.partialReps).toBe(1);
+    expect(run(path([136, 112, 143]), 'full').state.reps).toBe(0);
   });
   it('never moves calibrated or hand-tuned endpoints', () => {
     const calibrated = {

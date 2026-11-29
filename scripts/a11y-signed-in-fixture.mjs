@@ -106,7 +106,7 @@ export async function createSignedInFixture(db, base) {
       title: 'Accessibility live class',
       startsAt: new Date(Date.now() + 5 * 60000).toISOString(),
       duration: 45,
-      capacity: 8,
+      capacity: 5,
       participantIds: [trainee.id],
     });
     await call(coach, '/api/command', { action: 'classControl', id: live.id, control: 'start' });

@@ -92,7 +92,7 @@ test('shared session survives login, rescheduling reaches an open room, and endi
             title: 'Rescheduled open room',
             startsAt: nextTime,
             duration: 60,
-            capacity: 8,
+            capacity: 5,
             planId: null,
             participantIds: [],
           },

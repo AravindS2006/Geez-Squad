@@ -314,13 +314,13 @@ describe('extended automatic profiles (synthetic pipeline evidence)', () => {
 });
 
 describe('extended catalog contract', () => {
-  it('keeps 36 definitions, 25 automatic beta, 11 manual or timed, none validated', () => {
-    expect(exerciseLibrary).toHaveLength(36);
-    expect(new Set(exerciseLibrary.map((e) => e.id)).size).toBe(36);
+  it('keeps 53 definitions, 25 automatic beta, 28 manual or timed, none validated', () => {
+    expect(exerciseLibrary).toHaveLength(53);
+    expect(new Set(exerciseLibrary.map((e) => e.id)).size).toBe(53);
     expect(exerciseLibrary.filter((e) => e.capability === 'beta')).toHaveLength(25);
     expect(exerciseLibrary.filter((e) => e.capability === 'validated')).toHaveLength(0);
     expect(exerciseIds).toHaveLength(25);
-    for (const id of ['laterallunge', 'calfraise', 'stepup', 'birddog', 'catcow'])
+    for (const id of ['laterallunge', 'calfraise', 'stepup', 'birddog', 'catcow', 'duckwalk'])
       expect(isAutomaticExercise(id)).toBe(false);
   });
   it('keeps the legacy client gate on the original 12 profiles', () => {

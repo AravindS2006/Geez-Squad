@@ -54,10 +54,11 @@ else {
     next: 'test-next-phase',
     account: 'test-account-lifecycle',
     a11y: 'check-accessibility',
+    reports: 'test-community-reports',
   };
   if (!scripts[action])
     throw new Error(
-      'Choose build, dev, serve, unit, api, roles, studio, coaching, next, account, e2e, or a11y.',
+      'Choose build, dev, serve, unit, api, roles, studio, coaching, next, account, reports, e2e, or a11y.',
     );
   run([`scripts/${scripts[action]}.mjs`]);
 }

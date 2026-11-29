@@ -172,7 +172,17 @@ describe('front-camera measurement reliability', () => {
     expect(result!.score).toBeLessThan(75);
     expect(result!.cue).toContain('torso');
   });
-  it.each([98, 115, 139])(
+  it('counts curls that reach 65% of the range (98-degree minimum) as partial reps', () => {
+    const state = initialPoseState();
+    for (let i = 0; i < 160; i++) {
+      const angle = (170 + 98) / 2 + ((170 - 98) / 2) * Math.cos((i / 40) * Math.PI * 2);
+      const { image, world } = frontCurl(angle, 390, 844);
+      analyzePose([image], 'curl', state, 100 + i * 50, 390, 844, false, {}, [world]);
+    }
+    expect(state.reps).toBe(4);
+    expect(state.partialReps).toBe(4);
+  });
+  it.each([115, 139])(
     'does not turn partial curls with a %i-degree minimum into reps',
     (minimum) => {
       const state = initialPoseState();

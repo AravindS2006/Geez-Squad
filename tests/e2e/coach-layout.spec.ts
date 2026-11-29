@@ -83,7 +83,8 @@ test('a trainee can switch between the three coach views without replacing worko
     await addPoseFixture(page);
     await page.goto(`/studio/${session.id}`);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(page.getByText('Pose detected', { exact: true })).toBeVisible();
+    // Live rooms hide the pose badge from trainees; wait on the analyzer's tracking state.
+    await expect(page.locator('.camera-analyzer[data-pose-tracked="true"]')).toBeVisible();
 
     const size = page.locator('select[aria-label="Coach view"]');
     const coachTile = page.locator('.coach-stage');

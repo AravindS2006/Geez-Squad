@@ -1,7 +1,7 @@
 'use client';
 import { isHoldExercise } from '@/lib/exercise-profiles';
 import { useState, useEffect, useRef, useId } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
@@ -41,9 +41,14 @@ import {
   Building2,
   UserRoundCog,
   ClipboardCheck,
+  ClipboardList,
+  TrendingUp,
+  MessageCircle,
+  Sparkles,
 } from 'lucide-react';
 import {
   Brand,
+  PageHeading,
   Avatar,
   MotionArt,
   ExerciseArt,
@@ -88,6 +93,10 @@ import { NutritionManager } from './nutrition-manager';
 import { CameraPractice } from './camera-practice';
 import { AccountDeletion } from './account-deletion';
 import { StudioOwnership, StudioRequests } from './studio-lifecycle';
+import { SessionReports } from './session-reports';
+import { WeeklyProgress } from './weekly-report';
+import { Community } from './community';
+import { Messages } from './messages';
 const Studio = dynamic(() => import('./studio').then((m) => m.Studio), {
   ssr: false,
   loading: () => <div className="page-loading">Opening your studio…</div>,
@@ -111,6 +120,10 @@ const nav = [
   { id: 'studio-details', name: 'Studio details', icon: Building2 },
   { id: 'benefits', name: 'My membership & classes', icon: CreditCard },
   { id: 'practice', name: 'Camera practice', icon: ScanLine },
+  { id: 'reports', name: 'Session reports', icon: ClipboardList },
+  { id: 'weekly', name: 'Weekly progress', icon: TrendingUp },
+  { id: 'community', name: 'Community', icon: Sparkles },
+  { id: 'messages', name: 'Messages', icon: MessageCircle },
 ];
 type Command = Record<string, unknown>;
 export function Workspace({ initial, view }: { initial: WorkspaceData; view: string }) {
@@ -240,6 +253,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           items: [
             'coaching',
             'clients',
+            'reports',
             'check-ins',
             'plans',
             'analytics',
@@ -247,19 +261,25 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             'practice',
           ],
         },
+        { name: 'Squad', items: ['community', 'messages'] },
         { name: 'Administration', items: ['enquiries', 'staff', 'studio-details'] },
       ]
     : coach
       ? [
           {
             name: 'Daily coaching',
-            items: ['coaching', 'clients', 'check-ins', 'sessions', 'classes'],
+            items: ['coaching', 'clients', 'sessions', 'reports', 'check-ins', 'classes'],
           },
           { name: 'Training & progress', items: ['plans', 'analytics', 'nutrition', 'practice'] },
+          { name: 'Squad', items: ['community', 'messages'] },
         ]
       : [
           { name: 'Your studio', items: ['dashboard', 'benefits', 'sessions'] },
-          { name: 'Your training', items: ['plans', 'practice', 'analytics', 'nutrition'] },
+          {
+            name: 'Your training',
+            items: ['weekly', 'plans', 'practice', 'analytics', 'nutrition'],
+          },
+          { name: 'Squad', items: ['community', 'messages'] },
         ];
   if (coach && trainee && !data.demo)
     navigationGroups.push({ name: 'Your membership', items: ['benefits'] });
@@ -311,14 +331,22 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'coaching',
       'classes',
       'benefits',
+      'reports',
+      'weekly',
+      'community',
+      'messages',
     ].includes(view) &&
     (allowedViews.includes(view) ||
-      ['settings', 'studio', 'practice', 'setup', 'benefits'].includes(view))
+      ['settings', 'studio', 'practice', 'setup', 'benefits', 'weekly'].includes(view))
       ? view
       : coach && !admin
         ? 'coaching'
         : 'dashboard';
   const [practiceExercise, setPracticeExercise] = useState<ClassView['exercise']>();
+  // Deep links: ?view=reports&class=<id>, ?view=weekly&trainee=<id>, ?view=messages&with=<id>.
+  // Every route is rendered per request (root layout awaits connection()), so the query
+  // string is available on the server too.
+  const query = useSearchParams();
   useEffect(() => {
     if (activeView !== 'practice') setPracticeExercise(undefined);
   }, [activeView]);
@@ -1534,6 +1562,27 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             />
           )}
           {activeView === 'nutrition' && <NutritionManager workspace={data} />}
+          {activeView === 'reports' && (
+            <SessionReports
+              workspace={data}
+              initialClassId={query?.get('class')}
+              key={query?.get('class') ?? 'reports'}
+            />
+          )}
+          {activeView === 'weekly' && (
+            <WeeklyProgress
+              workspace={data}
+              userId={coach ? query?.get('trainee') : null}
+              onPractice={(exercise) => {
+                setPracticeExercise(exercise as ClassView['exercise']);
+                go('practice');
+              }}
+            />
+          )}
+          {activeView === 'community' && <Community workspace={data} />}
+          {activeView === 'messages' && (
+            <Messages workspace={data} initialPeerId={query?.get('with') ?? null} />
+          )}
           {activeView === 'studio' && (
             <Studio
               initialClass={activeClass || upcoming[0]}
@@ -1759,6 +1808,34 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                   setProgressClient(currentClient.id);
                 }}
               />
+              <div className="client-quick-links">
+                <button
+                  type="button"
+                  className="button lime"
+                  onClick={() => {
+                    setModal(null);
+                    setMobileMenu(false);
+                    router.push(
+                      `${base}?view=weekly&trainee=${encodeURIComponent(currentClient.id)}`,
+                    );
+                  }}
+                >
+                  <TrendingUp size={16} /> Weekly report
+                </button>
+                <button
+                  type="button"
+                  className="button outline"
+                  onClick={() => {
+                    setModal(null);
+                    setMobileMenu(false);
+                    router.push(
+                      `${base}?view=messages&with=${encodeURIComponent(currentClient.id)}`,
+                    );
+                  }}
+                >
+                  <MessageCircle size={16} /> Message
+                </button>
+              </div>
               <SectionTitle
                 title="Training together"
                 detail={`Joined ${dateLabel(currentClient.joinedAt)}`}
@@ -1854,28 +1931,6 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           )}
         </Modal>
       )}
-    </div>
-  );
-}
-function PageHeading({
-  eyebrow,
-  title,
-  text,
-  action,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="page-heading">
-      <div>
-        <span className="eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
-        <p>{text}</p>
-      </div>
-      {action}
     </div>
   );
 }

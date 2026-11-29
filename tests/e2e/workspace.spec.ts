@@ -20,12 +20,20 @@ test('sample studio supports navigation, plan edits, scheduling, and an isolated
   await page.getByLabel('Session title').fill('Mindful movement');
   await page
     .getByRole('dialog')
+    .getByRole('radio', { name: /Small squad/ })
+    .check();
+  await page
+    .getByRole('dialog')
     .getByRole('checkbox', { name: /Ava Thompson/ })
     .check();
-  await page.getByRole('dialog').getByRole('checkbox', { name: 'Include all clients' }).check();
+  await page
+    .getByRole('dialog')
+    .getByRole('checkbox', { name: /Leo Martinez/ })
+    .check();
+  // Six sample clients exceed the five-trainee squad limit, so "Include all" stays off.
   await expect(
-    page.getByRole('dialog').getByRole('checkbox', { name: /Ava Thompson/ }),
-  ).toBeEnabled();
+    page.getByRole('dialog').getByRole('checkbox', { name: 'Include all clients' }),
+  ).toBeDisabled();
   await page.getByRole('dialog').getByRole('button', { name: 'Schedule session' }).click();
   await expect(page.getByText('Mindful movement', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Coaching overview', exact: true }).click();

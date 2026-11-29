@@ -293,3 +293,7 @@ export function coachInvitationEmail({
     reason: `You’re receiving this because ${studioName} invited this address to its coaching team.`,
   });
 }
+
+/** Shared palette and font stacks for richer report emails (report-email.ts). */
+export const emailPalette = color;
+export const emailFonts = { sans, serif };

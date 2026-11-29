@@ -1,0 +1,305 @@
+'use client';
+/**
+ * Private chat between a trainee and their coach (and the studio's staff). Polls the open
+ * thread every 5 s and the contact list every 20 s while the tab is visible. The sample
+ * workspace keeps messages in memory.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowLeft, Send } from 'lucide-react';
+import type { WorkspaceData } from '@/lib/types';
+import { timeAgo, type ContactView, type MessageView } from '@/lib/community';
+import { fetchJson } from '@/lib/client';
+import { PageHeading } from './ui';
+import s from './community.module.css';
+
+const noopSubscribe = () => () => {};
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+function sampleContacts(workspace: WorkspaceData): ContactView[] {
+  const coach = !!(workspace.permissions?.coach ?? workspace.user.role === 'coach');
+  const people = coach
+    ? workspace.clients
+        .slice(0, 4)
+        .map((c) => ({ id: c.id, name: c.name, role: 'trainee' as const, label: 'Trainee' }))
+    : [{ id: 'coach', name: 'Coach Alex', role: 'coach' as const, label: 'Your coach' }];
+  return people.map((p, i) => ({
+    ...p,
+    unread: i === 0 ? 2 : 0,
+    last: {
+      text: i === 0 ? 'Felt the duck walks in my quads all day 😅' : 'See you at 6!',
+      createdAt: new Date(Date.now() - (i + 1) * 3600000).toISOString(),
+      mine: i !== 0,
+    },
+  }));
+}
+
+export function Messages({
+  workspace,
+  initialPeerId,
+}: {
+  workspace: WorkspaceData;
+  initialPeerId: string | null;
+}) {
+  const [contacts, setContacts] = useState<ContactView[] | null>(null);
+  const [peer, setPeer] = useState<string | null>(initialPeerId);
+  const [thread, setThread] = useState<MessageView[]>([]);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const bubbles = useRef<HTMLDivElement>(null);
+  const demoThreads = useRef<Record<string, MessageView[]>>({});
+
+  // The sample workspace shows in-memory conversations once hydrated (they use the clock).
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const demoContacts = useMemo(
+    () => (workspace.demo && hydrated ? sampleContacts(workspace) : null),
+    [workspace, hydrated],
+  );
+  const shownContacts = contacts ?? demoContacts;
+  const loadContacts = useCallback(async () => {
+    if (workspace.demo) return;
+    try {
+      const data = await fetchJson<{ contacts: ContactView[] }>('/api/messages');
+      setContacts(data.contacts);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Messages are unavailable right now.');
+    }
+  }, [workspace]);
+
+  const loadThread = useCallback(
+    async (id: string) => {
+      if (workspace.demo) {
+        demoThreads.current[id] ??= [
+          {
+            id: 'd1',
+            text: 'Great session today! Remember: slow and controlled on the way down.',
+            createdAt: new Date(Date.now() - 7200000).toISOString(),
+            mine: !!(workspace.permissions?.coach ?? workspace.user.role === 'coach'),
+            readAt: null,
+          },
+          {
+            id: 'd2',
+            text: 'Felt the duck walks in my quads all day 😅',
+            createdAt: new Date(Date.now() - 3600000).toISOString(),
+            mine: !(workspace.permissions?.coach ?? workspace.user.role === 'coach'),
+            readAt: null,
+          },
+        ];
+        setThread([...demoThreads.current[id]]);
+        return;
+      }
+      try {
+        const data = await fetchJson<{ messages: MessageView[] }>(
+          `/api/messages?with=${encodeURIComponent(id)}`,
+        );
+        setThread(data.messages);
+        setContacts((list) => list?.map((c) => (c.id === id ? { ...c, unread: 0 } : c)) ?? list);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'This conversation is unavailable.');
+      }
+    },
+    [workspace],
+  );
+
+  useEffect(() => {
+    if (workspace.demo) return;
+    const tick = () => {
+      if (!document.hidden) void loadContacts();
+    };
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 20000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [loadContacts, workspace.demo]);
+
+  useEffect(() => {
+    if (!peer) return;
+    void loadThread(peer);
+    if (workspace.demo) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) void loadThread(peer);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [peer, loadThread, workspace.demo]);
+
+  useEffect(() => {
+    bubbles.current?.scrollTo({ top: bubbles.current.scrollHeight });
+  }, [thread.length]);
+
+  const current = shownContacts?.find((c) => c.id === peer) ?? null;
+
+  async function send() {
+    const text = draft.trim();
+    if (!text || !peer) return;
+    setDraft('');
+    const local: MessageView = {
+      id: `local-${Date.now()}`,
+      text,
+      createdAt: new Date().toISOString(),
+      mine: true,
+      readAt: null,
+    };
+    setThread((t) => [...t, local]);
+    if (workspace.demo) {
+      demoThreads.current[peer] = [...(demoThreads.current[peer] ?? []), local];
+      return;
+    }
+    setSending(true);
+    try {
+      await fetchJson('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipientId: peer, text }),
+      });
+      await loadThread(peer);
+      void loadContacts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Message not sent. Please retry.');
+      setThread((t) => t.filter((m) => m.id !== local.id));
+      setDraft(text);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeading
+        eyebrow="PRIVATE CHAT"
+        title="Messages"
+        text={
+          (workspace.permissions?.coach ?? workspace.user.role === 'coach')
+            ? 'Talk one-on-one with your trainees and your studio team.'
+            : 'Talk one-on-one with your coach and the studio team.'
+        }
+      />
+      {error && (
+        <p className="inline-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className={s.chat} data-open={!!peer}>
+        <nav className={s.contacts} aria-label="Conversations">
+          {!shownContacts && <p className={s.empty}>Loading conversations…</p>}
+          {shownContacts && !shownContacts.length && (
+            <p className={s.empty}>
+              No one to message yet. Once a coach is assigned to you, they appear here.
+            </p>
+          )}
+          {shownContacts?.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={s.contact}
+              aria-current={c.id === peer}
+              onClick={() => setPeer(c.id)}
+            >
+              <span className={s.avatar} data-staff={c.role !== 'trainee'} aria-hidden="true">
+                {initials(c.name)}
+              </span>
+              <span>
+                <strong>{c.name}</strong>
+                <small>{c.last ? `${c.last.mine ? 'You: ' : ''}${c.last.text}` : c.label}</small>
+              </span>
+              {c.unread > 0 ? (
+                <span className={s.unread} aria-label={`${c.unread} unread`}>
+                  {c.unread}
+                </span>
+              ) : (
+                <small>{c.last ? timeAgo(c.last.createdAt) : ''}</small>
+              )}
+            </button>
+          ))}
+        </nav>
+        <section className={s.thread} aria-label={current ? `Chat with ${current.name}` : 'Chat'}>
+          {current ? (
+            <>
+              <header className={s.threadHead}>
+                <button
+                  type="button"
+                  className={`icon-button ${s.back}`}
+                  aria-label="Back to conversations"
+                  onClick={() => setPeer(null)}
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <span
+                  className={s.avatar}
+                  data-staff={current.role !== 'trainee'}
+                  aria-hidden="true"
+                >
+                  {initials(current.name)}
+                </span>
+                <span>
+                  <strong>{current.name}</strong>
+                  <br />
+                  <small>{current.label}</small>
+                </span>
+              </header>
+              <div className={s.bubbles} ref={bubbles} role="log" aria-live="polite">
+                {!thread.length && (
+                  <p className={s.empty}>Say hello 👋 Messages are private between you two.</p>
+                )}
+                {thread.map((m) => (
+                  <div key={m.id} className={s.bubble} data-mine={m.mine}>
+                    {m.text}
+                    <time dateTime={m.createdAt}>
+                      {timeAgo(m.createdAt)}
+                      {m.mine && m.readAt ? ' · Seen' : ''}
+                    </time>
+                  </div>
+                ))}
+              </div>
+              <form
+                className={s.send}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void send();
+                }}
+              >
+                <label className="sr-only" htmlFor="message-draft">
+                  Message {current.name}
+                </label>
+                <textarea
+                  id="message-draft"
+                  value={draft}
+                  maxLength={2000}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                  placeholder={`Message ${current.name.split(' ')[0]}…`}
+                />
+                <button
+                  className="button dark"
+                  disabled={sending || !draft.trim()}
+                  aria-label="Send"
+                >
+                  <Send size={16} />
+                </button>
+              </form>
+            </>
+          ) : (
+            <p className={s.empty}>Choose a conversation to start chatting.</p>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

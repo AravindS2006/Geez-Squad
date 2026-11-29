@@ -1702,9 +1702,21 @@ export function Studio({
               <h2>{item.status === 'completed' ? 'Session complete' : 'Session cancelled'}</h2>
               <p>
                 {item.status === 'completed'
-                  ? 'Review saved exercise records in Insights. Any pending saves can be retried there.'
+                  ? coach
+                    ? 'Each trainee’s detailed report is ready: performance, calories, form, weak spots and a corrective plan to share by email or WhatsApp.'
+                    : 'Great work! Your coach will share your session report. Your weekly progress report updates automatically.'
                   : 'This session was cancelled.'}
               </p>
+              {!demo && item.status === 'completed' && coach && (
+                <a className="button dark" href={`/app?view=reports&class=${item.id}`}>
+                  Open session reports <ArrowUpRight size={17} />
+                </a>
+              )}
+              {!demo && item.status === 'completed' && !coach && (
+                <a className="button dark" href="/app?view=weekly">
+                  See my weekly progress <ArrowUpRight size={17} />
+                </a>
+              )}
               {!demo && item.status === 'completed' && (
                 <a className="button outline" href="/app?view=analytics">
                   View exercise records
@@ -1774,6 +1786,8 @@ export function Studio({
                     {...selfDrag.handlers}
                   >
                     <CameraAnalyzer
+                      // Trainees see a normal video call; counting runs quietly for the coach.
+                      discreet
                       customExercises={customExercises}
                       features={roomFeatures}
                       exercise={item.exercise}

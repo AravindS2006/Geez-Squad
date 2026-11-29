@@ -396,7 +396,6 @@
 }
 @keyframes orbitIn {
   from {
-    opacity: 0;
     transform: translateY(18px) scale(0.85) rotate(-8deg);
   }
 }
@@ -823,7 +822,6 @@
 }
 @keyframes letterIn {
   from {
-    opacity: 0;
     transform: translateY(0.35em) rotate(6deg);
   }
 }
@@ -898,7 +896,6 @@
 }
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(10px);
   }
 }
@@ -1343,7 +1340,7 @@
 .callLive {
   right: 12px;
   background: var(--gz-coral);
-  color: white;
+  color: var(--gz-ink);
   animation: blink 2s steps(2) infinite;
 }
 .callSelf {
@@ -2017,7 +2014,6 @@
 }
 @keyframes feedIn {
   from {
-    opacity: 0;
     transform: translateY(20px) scale(0.96);
   }
 }

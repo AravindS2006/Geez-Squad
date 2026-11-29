@@ -1,6 +1,7 @@
 # Geez Squad: project context for coding agents
 
-Last reconciled with source: 9 November 2026. Start here and in the root
+Last reconciled with source: 29 November 2026 (client feedback release, see
+`CLIENT_FEEDBACK_2026-11-29.md`). Start here and in the root
 `AGENTS.md`; `CLAUDE.md` imports that entry point. Source and current test results
 take precedence over claims in older phase reports. Read the current user request
 and Git status before making changes, and preserve work belonging to the user.
@@ -14,9 +15,12 @@ classes, practice independently, review workout history and keep a nutrition jou
 Public signup does not grant admin/coach privileges. Staff directory titles and
 authenticated application roles are separate concepts.
 
-The live coaching target is one desktop coach supervising up to 36 trainees, with
-one person per camera. That is a product target, not evidence of a successful
-36-device production soak test. Ordinary sessions are not recorded. Camera frames
+Live coaching is 1-on-1 first: a session has one trainee by default and never more
+than five (`MAX_CLASS_CLIENTS` in `class-policy.ts`, enforced by the command route's zod
+schemas). One person per camera. The older 36-tile gallery code remains for legacy
+sessions but is not a product target. Trainees see a plain video call in the live room
+(`discreet` analyzer: no skeleton, pose badge, technique or confidence readouts; the rep
+count stays) while counting keeps feeding the coach and the session report. Ordinary sessions are not recorded. Camera frames
 are analyzed locally; saved metrics and optional local diagnostic traces have
 different privacy rules.
 
@@ -75,6 +79,9 @@ actual local camera analysis when enabled, with no saved customer history.
 | Configuration and contracts | `exercise-library.ts`, `catalog.ts`, `workout-config.ts`, `workout-run.ts`, `measurement-contract.ts`, `validation.ts`, `types.ts` |
 | History and corrections | `workout-save.ts`, history/totals/progress modules, workout-sets/history/corrections API routes and `training-progress.tsx` |
 | Nutrition | `nutrition-manager.tsx`, `nutrition.ts`, `nutrition-access.ts`, `/api/nutrition` |
+| Session and weekly reports | `session-report.ts` (pure builders, calorie estimate, weaknesses), `corrective-plan.ts`, `report-server.ts` (authorized loading), `report-email.ts`, `/api/session-reports`, `/api/weekly-report`, `/api/weekly-report/cron`, `session-reports.tsx`, `weekly-report.tsx`, `report-card.tsx`, `demo-reports.ts` (sample data for `/demo` only) |
+| Community and chat | `community.ts` (schemas, leaderboard), `community-access.ts` (who may post, moderate and message whom), `/api/community`, `/api/messages`, `community.tsx`, `messages.tsx` |
+| Public landing page | `src/app/page.tsx`, `src/components/landing/*` (hero circles, adaptive logo, movement explorer, coach showcase, challenges), `brand-moments.ts` (time of day, time zone and festival calendar), `landing-content.ts` (editable coaches, achievers, monthly challenges, studio info) |
 | Account lifecycle | `/api/export`, `/api/account` (self-service deletion), `account-deletion.ts`, `account-deletion-policy.ts`, `account-deletion.tsx` |
 | Persistence | `prisma/schema.prisma`, paired `prisma/migrations/` and `prisma/postgres/migrations/`, `src/lib/db.ts` |
 | PWA | `src/app/manifest.ts`, `public/sw.js`, `public/offline.html`, `app-install.tsx` |
@@ -107,11 +114,18 @@ Curl modes are explicit: left, right, both together, alternating. Bilateral reps
 require paired overlapping arm cycles; alternating target progress is the lesser
 arm total. One-arm movement does not advance bilateral targets. Freeze mode during
 a set. Preserve separate arm events, ranges and tempo; do not assume the total
-increments by exactly one. Count observed full movement independently of technique
-feedback. Brief uncertainty preserves observed evidence without adding hidden time
+increments by exactly one. Since `profile-v12` a rep counts when it reaches
+`PARTIAL_REP_REACH` (65%) of the coach-approved range and at least 65% of its observed
+time was in an acceptable position; shortfalls are counted as partial (`partialReps`) and
+lower the rep quality instead of rejecting the rep. Mostly-invalid cycles (a different
+movement) and reps faster than `FAST_REP_SHARE` of the minimum duration are still rejected.
+Count observed movement independently of technique feedback. Voice (speech synthesis)
+cues were removed at the studio's request; only an optional rep sound remains, off by default. Brief uncertainty preserves observed evidence without adding hidden time
 or endpoints. Sustained loss or incompatible geometry requires fresh readiness.
 
-The 36-exercise catalog separates definitions from measurement capabilities. The
+The 53-exercise catalog (36 earlier plus 17 Geez Squad mobility and conditioning drills
+such as duck walk, bear crawl and crab walk, all manual or timed) separates definitions
+from measurement capabilities. The
 12 original camera profiles plus 13 single-camera-trackable additions (hammer curl,
 goblet/sumo squat, reverse lunge, incline/knee push-up, front raise, wall sit,
 Romanian deadlift, overhead triceps extension, band row, high knees, step jack) are
@@ -160,6 +174,14 @@ evidence and never feed the release gates.
   500 loaded rows.
 - Nutrition sharing is off by default. Recheck the current coach assignment and
   studio scope on reads and writes; staff status alone is insufficient.
+- Session reports: the trainee, the class's host coach or an admin. Check-in data and
+  the trainee's phone only for the trainee, an admin or the current primary coach.
+  Weekly reports: the trainee, their primary coach (from the assignment date) or an
+  admin; anyone else gets 404. Calories are a labeled MET estimate, never a measurement.
+- Community posts and challenges are studio-scoped. Direct messages: trainee ↔ current
+  primary coach and admins; staff ↔ staff; coach ↔ assigned trainees; admin ↔ connected
+  trainees. Access is rechecked on every read and send, so reassignment ends the thread
+  for the old coach without deleting it.
 - Membership expiry, role changes, coach reassignment and session revocation affect
   active room access. Keep HTTP authorization even when LiveKit notifies clients.
 
@@ -237,7 +259,7 @@ pages that redirect: streaming turns the signed-out 307 into a 200.
 | Camera startup/lifecycle | `tests/camera-access.test.ts`, `tests/e2e/video-workspace.spec.ts`, `model.spec.ts`, `capture-resize.spec.ts` |
 | Meeting/practice UI | Desktop + phone + landscape screenshots, `coach-layout.spec.ts`, `meeting-gallery.spec.ts`, practice/next-phase cases, axe scans and no page errors |
 | Pose/counting | Engine/geometry/continuity/replay/calibration/measurement tests, guided/curl browser tests; use participant-disjoint consented physical trials for accuracy claims |
-| Access/API | API, roles, studio, coaching and next-phase scripts against the isolated server; cross-studio and reassignment cases |
+| Access/API | API, roles, studio, coaching, next-phase and `reports` (community, chat, reports) scripts against the isolated server; cross-studio and reassignment cases |
 | Schema/records | Additive SQLite rehearsal plus independent PostgreSQL CI job, legacy/queue compatibility and correction/history tests |
 | Release | Supported runtime production build, required CI gates, deployment health/auth barriers, correct production alias and documented recovery |
 

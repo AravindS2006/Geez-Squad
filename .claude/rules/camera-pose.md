@@ -26,6 +26,11 @@ exercise geometry → per-limb states → rep events → technique feedback → 
   the active stream, or reset counters. Change CSS, not the element tree.
 - **One inference in flight.** The analyzed image and its landmarks are presented together.
   A timer backs up stalled `requestVideoFrameCallback`.
+- **Partial credit (profile-v12)**: a rep counts at `PARTIAL_REP_REACH` (65%) of the range
+  when at least 65% of the cycle was in an acceptable position; it is flagged partial and
+  scored lower. Different movements and too-fast reps stay rejected. No voice cues.
+- **Live room**: trainees use the `discreet` analyzer (no skeleton or pose readouts); change
+  CSS, not the element tree.
 - **Count only observed frames.** Smoothing, mirroring and resizing must not create
   evidence or swap anatomical left and right. Brief uncertainty keeps evidence and adds no
   hidden time. Sustained loss requires fresh readiness.

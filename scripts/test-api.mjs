@@ -496,7 +496,7 @@ try {
   );
   assert.deepEqual(
     [edited.title, edited.startsAt, edited.duration, edited.capacity, edited.planId],
-    [update.title, update.startsAt, 60, 30, plan.id],
+    [update.title, update.startsAt, 60, update.capacity, plan.id],
   );
   const traineeEdited = (await check('/api/workspace', undefined, trainee)).classes.find(
     (session) => session.id === allClass.id,

@@ -133,7 +133,9 @@ test('a trainee on a phone sees their own camera as the main view during a live 
       expect(tile.y).toBeGreaterThanOrEqual(camera.y);
       expect(tile.x + tile.width).toBeLessThanOrEqual(camera.x + camera.width);
       expect(tile.y + tile.height).toBeLessThanOrEqual(camera.y + camera.height);
-      for (const readout of ['.analyzer-settings-button', '.tracking-badge', '.analyzer-hud']) {
+      // Live rooms hide the pose badge from trainees; the settings button and rep count remain.
+      await expect(page.locator('.tracking-badge')).toBeHidden();
+      for (const readout of ['.analyzer-settings-button', '.analyzer-hud']) {
         const r = (await page.locator(readout).boundingBox())!;
         const apart =
           r.x + r.width <= tile.x ||

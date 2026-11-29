@@ -8,7 +8,8 @@ import AxeBuilder from '@axe-core/playwright';
 
 process.loadEnvFile('.env');
 
-for (const traineeCount of [1, 4, 12, 36, 48]) {
+// Live sessions are 1-on-1 first and never exceed MAX_CLASS_CLIENTS (5) trainees.
+for (const traineeCount of [1, 4, 5]) {
   test(`${traineeCount} trainees are accessible on phones, laptops, and TVs`, async ({ page }) => {
     test.setTimeout(60000);
     const fixtureId = randomUUID();

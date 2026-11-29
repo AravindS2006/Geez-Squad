@@ -19,10 +19,16 @@ test('the public home introduces the studio and keeps the workspace protected', 
   expect(new URL(app.headers().location, app.url()).pathname).toBe('/login');
 
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { name: 'Find your strength. Find your squad.' }),
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Explore the studio', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('heading', { level: 1, name: 'Geez Squad' })).toBeVisible();
+  // The five hero circles switch between gear, fuel and mood sets.
+  const sets = page.getByRole('group', { name: 'Choose what the circles show' });
+  await sets.getByRole('button', { name: 'Fuel', exact: true }).click();
+  await expect(sets.getByRole('button', { name: 'Fuel', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('list', { name: /^Fuel:/ }).getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByRole('link', { name: 'Explore the app', exact: true })).toHaveAttribute(
     'href',
     '/demo',
   );

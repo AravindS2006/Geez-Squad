@@ -115,8 +115,9 @@ require paired overlapping arm cycles; alternating target progress is the lesser
 arm total. One-arm movement does not advance bilateral targets. Freeze mode during
 a set. Preserve separate arm events, ranges and tempo; do not assume the total
 increments by exactly one. Since `profile-v12` a rep counts when it reaches
-`PARTIAL_REP_REACH` (65%) of the coach-approved range and at least 65% of its observed
-time was in an acceptable position; shortfalls are counted as partial (`partialReps`) and
+`PARTIAL_REP_REACH` (65%) of the coach-approved range. It is rejected as a different movement
+only when more than 35% of its observed time was in an invalid position and it is still
+invalid at the end, or when 60% or more (`WRONG_MOVEMENT_SHARE`) was invalid; shortfalls are counted as partial (`partialReps`) and
 lower the rep quality instead of rejecting the rep. Mostly-invalid cycles (a different
 movement) and reps faster than `FAST_REP_SHARE` of the minimum duration are still rejected.
 Count observed movement independently of technique feedback. Voice (speech synthesis)

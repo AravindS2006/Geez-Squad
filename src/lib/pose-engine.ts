@@ -998,19 +998,9 @@ function analyzeSinglePose(
       // (from PARTIAL_REP_REACH) and alignment issues still count; they lower the rep's
       // quality and are reported as partial. Missing camera intervals never add duration.
       if (!state.bottomSeen || range < requiredRange || state.returnEvidenceRequired)
-        reject(
-          state,
-          'range',
-          'Almost! Go a little further, then return to the start.',
-          timestamp,
-        );
+        reject(state, 'range', 'Almost! Go a little further, then return to the start.', timestamp);
       else if (state.observedMs < config.minRepMs * FAST_REP_SHARE)
-        reject(
-          state,
-          'duration',
-          'Slow it down a little so each rep is controlled.',
-          timestamp,
-        );
+        reject(state, 'duration', 'Slow it down a little so each rep is controlled.', timestamp);
       // A rep counts when at least PARTIAL_REP_REACH of its observed time was in an acceptable
       // position. Mostly-invalid cycles are a different movement (standing instead of a
       // bridge, a squat instead of a hinge), not a beginner's version of this one.

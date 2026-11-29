@@ -247,7 +247,7 @@ try {
       title: 'Forbidden client',
       startsAt: start,
       duration: 45,
-      capacity: 8,
+      capacity: 5,
       participantIds: [trainee.id],
     },
     other,
@@ -260,7 +260,7 @@ try {
       title: 'Integration class',
       startsAt: start,
       duration: 45,
-      capacity: 8,
+      capacity: 5,
       participantIds: [trainee.id],
     },
     coach,
@@ -474,7 +474,7 @@ try {
     title: 'Rescheduled foundations',
     startsAt: new Date(Date.now() + 7200000).toISOString(),
     duration: 60,
-    capacity: 30,
+    capacity: 5,
     planId: plan.id,
     participantIds: [trainee.id],
   };
@@ -482,7 +482,7 @@ try {
   await check('/api/command', update, other, 404);
   await check('/api/command', { ...update, participantIds: [other.id] }, coach, 403);
   await check('/api/command', { ...update, participantIds: [trainee.id, trainee.id] }, coach, 400);
-  await check('/api/command', { ...update, capacity: 101 }, coach, 400);
+  await check('/api/command', { ...update, capacity: 6 }, coach, 400);
   await check(
     '/api/command',
     { ...update, startsAt: new Date(Date.now() - 3600000).toISOString() },
@@ -587,7 +587,7 @@ try {
       title: 'Future removed enrollment',
       startsAt: start,
       duration: 30,
-      capacity: 30,
+      capacity: 5,
       participantIds: [trainee.id],
     },
     coach,

@@ -32,6 +32,12 @@ model User {
   nutritionProfile NutritionProfile?
   nutritionEntries NutritionEntry[]
   studioRequests StudioRequest[]
+  communityPosts CommunityPost[]
+  communityReactions CommunityReaction[]
+  communityComments CommunityComment[]
+  challengeLogs ChallengeLog[]
+  sentMessages DirectMessage[] @relation("DirectMessageSender")
+  receivedMessages DirectMessage[] @relation("DirectMessageRecipient")
 }
 
 model NutritionProfile {
@@ -135,6 +141,9 @@ model Studio {
   status String @default("active")
   closedAt DateTime?
   closedById String?
+  communityPosts CommunityPost[]
+  challenges Challenge[]
+  directMessages DirectMessage[]
 }
 
 model StudioMember {
@@ -583,4 +592,86 @@ model StudioRequest {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([status, createdAt])
   @@index([userId, status])
+}
+
+// Studio community feed: wins, progress, questions and challenge updates.
+model CommunityPost {
+  id String @id @default(cuid())
+  studioId String
+  authorId String
+  kind String @default("win")
+  text String
+  pinned Boolean @default(false)
+  createdAt DateTime @default(now())
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions CommunityReaction[]
+  comments CommunityComment[]
+  @@index([studioId, createdAt])
+}
+
+model CommunityReaction {
+  id String @id @default(cuid())
+  postId String
+  userId String
+  emoji String
+  createdAt DateTime @default(now())
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([postId, userId, emoji])
+}
+
+model CommunityComment {
+  id String @id @default(cuid())
+  postId String
+  authorId String
+  text String
+  createdAt DateTime @default(now())
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  @@index([postId, createdAt])
+}
+
+// Studio challenges (monthly or custom) with self-reported progress logs.
+model Challenge {
+  id String @id @default(cuid())
+  studioId String
+  createdById String
+  title String
+  description String @default("")
+  unit String
+  goal Int
+  startsOn String
+  endsOn String
+  createdAt DateTime @default(now())
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  logs ChallengeLog[]
+  @@index([studioId, endsOn])
+}
+
+model ChallengeLog {
+  id String @id @default(cuid())
+  challengeId String
+  userId String
+  amount Int
+  createdAt DateTime @default(now())
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([challengeId, userId])
+}
+
+// Private one-to-one chat between a trainee and their coach or the studio's staff.
+model DirectMessage {
+  id String @id @default(cuid())
+  studioId String
+  senderId String
+  recipientId String
+  text String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  sender User @relation("DirectMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("DirectMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  @@index([studioId, senderId, recipientId, createdAt])
+  @@index([recipientId, readAt])
 }

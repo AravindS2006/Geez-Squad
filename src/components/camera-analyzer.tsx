@@ -160,6 +160,7 @@ export function CameraAnalyzer({
   runId,
   onWorkoutComplete,
   initialArms,
+  discreet = false,
 }: {
   exercise: ExerciseId;
   paused?: boolean;
@@ -183,6 +184,11 @@ export function CameraAnalyzer({
   runId?: string;
   onWorkoutComplete?: () => void;
   initialArms?: Arms;
+  /**
+   * Live sessions: a plain video-call look for the trainee. Counting and summaries keep
+   * running, but the skeleton overlay and pose-tracking readouts are not shown.
+   */
+  discreet?: boolean;
 }) {
   const toast = useToast();
   const offlineSaveNotice = () =>
@@ -324,6 +330,8 @@ export function CameraAnalyzer({
   analysisCallback.current = onAnalysis;
   streamCallback.current = onStream;
   soundRef.current = sound;
+  const discreetRef = useRef(discreet);
+  discreetRef.current = discreet;
   function stop() {
     cameraRequest.current?.abort();
     cameraRequest.current = null;
@@ -1446,6 +1454,7 @@ export function CameraAnalyzer({
       // Present the analyzed image and its landmarks together. A separate live
       // video can otherwise move ahead of inference and make joints look misplaced.
       if (bitmap) ctx.drawImage(bitmap, 0, 0, width, height);
+      if (discreetRef.current) return;
       // Camera resolution and visible tile size differ, especially for portrait
       // phone feeds. Keep markers readable without changing landmark positions.
       const scale =
@@ -1534,8 +1543,9 @@ export function CameraAnalyzer({
   const currentSet = Math.min(completedSets.length + 1, config.sets);
   return (
     <div
-      className="camera-analyzer meeting-analyzer"
+      className={`camera-analyzer meeting-analyzer${discreet ? ' analyzer-discreet' : ''}`}
       data-camera-status={status}
+      data-pose-tracked={status === 'ready' && analysis.tracked ? 'true' : 'false'}
       data-pose-runtime={modelInfo.runtime}
       data-tracking-fps={modelInfo.fps}
     >

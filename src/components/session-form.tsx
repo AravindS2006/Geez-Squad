@@ -19,12 +19,19 @@ export function ScheduleForm({
   onSubmit: (payload: Record<string, unknown>) => void;
 }) {
   const { timeZone } = useTimeFormat();
+  // 1-on-1 is the default way Geez Squad coaches; a small squad tops out at five trainees.
+  const [mode, setMode] = useState<'solo' | 'squad'>(
+    session && session.capacity > 1 ? 'squad' : 'solo',
+  );
   const [selected, setSelected] = useState<string[]>(session?.participants.map((p) => p.id) ?? []);
   const [allClients, setAllClients] = useState(false);
   const [search, setSearch] = useState('');
   const [timeError, setTimeError] = useState('');
   const [capacity, setCapacity] = useState(
-    session?.capacity ?? Math.max(1, Math.min(MAX_CLASS_CLIENTS, data.clients.length)),
+    Math.min(
+      MAX_CLASS_CLIENTS,
+      session?.capacity ?? Math.max(1, Math.min(MAX_CLASS_CLIENTS, data.clients.length)),
+    ),
   );
   const selectedCount = allClients ? data.clients.length : selected.length;
   const next = session ? new Date(session.startsAt) : new Date(Date.now() + 3600000);
@@ -32,6 +39,12 @@ export function ScheduleForm({
   const [duration, setDuration] = useState(session?.duration ?? 30);
   const startsAt = parseSessionTime(local, session?.startsAt);
   function pick(id: string, checked: boolean) {
+    if (mode === 'solo') {
+      setAllClients(false);
+      setSelected(checked ? [id] : []);
+      setCapacity(1);
+      return;
+    }
     const current = allClients ? data.clients.map((client) => client.id) : selected;
     const updated = checked
       ? [...new Set([...current, id])]
@@ -57,22 +70,57 @@ export function ScheduleForm({
           return;
         }
         setTimeError('');
+        const soloName = data.clients.find((c) => c.id === selected[0])?.name;
+        const title =
+          String(form.get('title') ?? '').trim() ||
+          (mode === 'solo' && soloName
+            ? `1-on-1 · ${soloName}`.slice(0, 80)
+            : 'Small squad session');
         onSubmit({
           action: session ? 'updateClass' : 'createClass',
           ...(session
             ? { id: session.id, expectedVersion: session.editVersion ?? '0'.repeat(64) }
             : {}),
-          title: form.get('title'),
+          title,
           hostId: form.get('hostId') || undefined,
           startsAt,
           duration,
-          capacity,
+          capacity: mode === 'solo' ? 1 : Math.max(capacity, selected.length, 1),
           planId: form.get('planId') || (session ? null : undefined),
           participantIds: selected,
-          includeAllClients: allClients,
+          includeAllClients: mode === 'squad' && allClients,
         });
       }}
     >
+      <div className="session-mode" role="radiogroup" aria-label="Session type">
+        {(
+          [
+            ['solo', '1-on-1 coaching', 'One trainee, your full attention. Recommended.'],
+            ['squad', 'Small squad', `Two to ${MAX_CLASS_CLIENTS} trainees in one call.`],
+          ] as const
+        ).map(([value, label, hint]) => (
+          <label key={value} className="session-mode-option" data-selected={mode === value}>
+            <input
+              type="radio"
+              name="sessionMode"
+              value={value}
+              checked={mode === value}
+              onChange={() => {
+                setMode(value);
+                setAllClients(false);
+                if (value === 'solo') {
+                  setSelected((current) => current.slice(0, 1));
+                  setCapacity(1);
+                } else setCapacity((current) => Math.max(2, current));
+              }}
+            />
+            <span>
+              <strong>{label}</strong>
+              <small>{hint}</small>
+            </span>
+          </label>
+        ))}
+      </div>
       <div className="form-two">
         {data.permissions?.admin && (
           <label>
@@ -90,11 +138,11 @@ export function ScheduleForm({
           Session title
           <input
             name="title"
-            required
+            required={mode === 'squad'}
             minLength={2}
             maxLength={80}
             defaultValue={session?.title}
-            placeholder="Full body foundations"
+            placeholder={mode === 'solo' ? '1-on-1 · trainee name' : 'Mobility & strength squad'}
           />
         </label>
         <label>
@@ -133,18 +181,20 @@ export function ScheduleForm({
             required
           />
         </label>
-        <label>
-          Class capacity
-          <input
-            name="capacity"
-            type="number"
-            min={1}
-            max={MAX_CLASS_CLIENTS}
-            value={capacity}
-            onChange={(event) => setCapacity(Number(event.target.value))}
-            required
-          />
-        </label>
+        {mode === 'squad' && (
+          <label>
+            Squad size (max {MAX_CLASS_CLIENTS})
+            <input
+              name="capacity"
+              type="number"
+              min={2}
+              max={MAX_CLASS_CLIENTS}
+              value={capacity}
+              onChange={(event) => setCapacity(Number(event.target.value))}
+              required
+            />
+          </label>
+        )}
       </div>
       {timeError && (
         <p className="inline-error" role="alert">
@@ -169,13 +219,17 @@ export function ScheduleForm({
         </p>
       )}
       <p className="microcopy">
-        Times use {timeZone}. Sessions support up to {MAX_CLASS_CLIENTS} trainees.
+        Times use {timeZone}. Trainees join a normal video call; you get a detailed report for each
+        of them when the session ends.
         {session && ' Changes appear on the enrolled trainees’ calendars after you save.'}
       </p>
       <h3>
-        Session trainees <span className="subtle">{selectedCount} selected</span>
+        {mode === 'solo' ? 'Choose your trainee' : 'Squad trainees'}{' '}
+        <span className="subtle">
+          {selectedCount} of {mode === 'solo' ? 1 : MAX_CLASS_CLIENTS} selected
+        </span>
       </h3>
-      {!!data.clients.length && (
+      {mode === 'squad' && !!data.clients.length && (
         <div className="session-client-actions">
           <label>
             <input
@@ -220,9 +274,11 @@ export function ScheduleForm({
           .map((client, index) => (
             <label key={client.id}>
               <input
-                type="checkbox"
+                type={mode === 'solo' ? 'radio' : 'checkbox'}
+                name={mode === 'solo' ? 'soloTrainee' : undefined}
                 checked={allClients || selected.includes(client.id)}
                 disabled={
+                  mode === 'squad' &&
                   !allClients &&
                   !selected.includes(client.id) &&
                   selected.length >= MAX_CLASS_CLIENTS
@@ -240,12 +296,16 @@ export function ScheduleForm({
           solo rehearsal now.
         </p>
       )}
-      {selectedCount > capacity && (
-        <p role="alert">Increase the capacity or remove trainees before saving.</p>
+      {mode === 'squad' && selectedCount > capacity && (
+        <p role="alert">Increase the squad size or remove trainees before saving.</p>
       )}
       <button
         className="button dark"
-        disabled={busy || selectedCount > capacity || selectedCount > MAX_CLASS_CLIENTS}
+        disabled={
+          busy ||
+          (mode === 'squad' && selectedCount > capacity) ||
+          selectedCount > MAX_CLASS_CLIENTS
+        }
       >
         <CalendarDays size={17} />
         {busy ? 'Saving…' : session ? 'Save session changes' : 'Schedule session'}

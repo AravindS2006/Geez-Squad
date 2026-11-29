@@ -25,13 +25,16 @@ export function ChallengeBoard({ initialNow }: { initialNow: string }) {
   const [now, setNow] = useState(() => new Date(initialNow));
   const [zone, setZone] = useState(STUDIO_TIME_ZONE);
   useEffect(() => {
-    try {
-      setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || STUDIO_TIME_ZONE);
-    } catch {
-      // keep the studio zone
-    }
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 60000);
+    const sync = () => {
+      try {
+        setZone(Intl.DateTimeFormat().resolvedOptions().timeZone || STUDIO_TIME_ZONE);
+      } catch {
+        // keep the studio zone
+      }
+      setNow(new Date());
+    };
+    sync();
+    const timer = setInterval(sync, 60000);
     return () => clearInterval(timer);
   }, []);
   const month = untilMonthEnd(now, zone);

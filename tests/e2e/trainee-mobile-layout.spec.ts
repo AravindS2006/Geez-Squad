@@ -102,7 +102,8 @@ test('a trainee on a phone sees their own camera as the main view during a live 
     await addPoseFixture(page);
     await page.goto(`/studio/${session.id}`);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(page.getByText('Pose detected', { exact: true })).toBeVisible();
+    // Live rooms hide the pose badge from trainees; wait on the analyzer's tracking state.
+    await expect(page.locator('.camera-analyzer[data-pose-tracked="true"]')).toBeVisible();
     const cue = page.locator('.meeting-human-cue');
 
     for (const viewport of [

@@ -55,7 +55,7 @@ export function WorkoutPlayer(props: Props) {
     props.onAnalysis?.(analysis);
   };
   return (
-    <div className="workout-player">
+    <div className={`workout-player${props.discreet ? ' workout-player-discreet' : ''}`}>
       <div className="workout-capability">
         <span>
           {automatic

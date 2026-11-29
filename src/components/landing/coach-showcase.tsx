@@ -4,12 +4,18 @@
  * with the pointer, plus the coach's bio, specialties and social links. Coaches are
  * chosen with tabs; arrow keys move between them.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { coaches, studioInfo, type CoachProfile } from '@/lib/landing-content';
 import { InstagramGlyph, WhatsAppGlyph, YouTubeGlyph } from './social-icons';
 import s from './landing.module.css';
+
+function subscribeMotion(change: () => void) {
+  const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  media?.addEventListener('change', change);
+  return () => media?.removeEventListener('change', change);
+}
 
 function initials(name: string) {
   return name
@@ -48,10 +54,11 @@ function Portrait({ coach }: { coach: CoachProfile }) {
 function Poster({ coach }: { coach: CoachProfile }) {
   const ref = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [motion, setMotion] = useState(true);
-  useEffect(() => {
-    setMotion(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  }, []);
+  const motion = useSyncExternalStore(
+    subscribeMotion,
+    () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    () => false,
+  );
   return (
     <div
       ref={ref}

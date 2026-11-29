@@ -3,5 +3,8 @@
   "framework": "nextjs",
   "buildCommand": "npm run build:vercel",
   "regions": ["sin1"],
-  "crons": [{ "path": "/api/retention", "schedule": "0 3 * * *" }]
+  "crons": [
+    { "path": "/api/retention", "schedule": "0 3 * * *" },
+    { "path": "/api/weekly-report/cron", "schedule": "17 2 * * 1" }
+  ]
 }

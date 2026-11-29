@@ -855,3 +855,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Live sessions give trainees a plain video-call look (studio request): no skeleton, no
+ * pose badges, technique or confidence readouts. The rep count stays. Hidden with CSS so the
+ * analyzer DOM, stream and counters are untouched.
+ */
+.analyzer-discreet .tracking-badge,
+.analyzer-discreet .analysis-strip > div:not(:first-child),
+.analyzer-discreet .camera-bottom > span:last-child,
+.analyzer-discreet .analyzer-tools,
+.analyzer-discreet .analyzer-live-details,
+.workout-player-discreet .workout-capability > span:first-child {
+  display: none !important;
+}
+.analyzer-discreet .analysis-strip {
+  grid-template-columns: auto;
+  width: auto;
+}

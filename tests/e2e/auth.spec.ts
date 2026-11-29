@@ -202,7 +202,8 @@ test('a trainee follows an invitation through signup, onboarding, enrollment, an
     await coach.getByRole('link', { name: 'Live sessions', exact: true }).click();
     await coach.getByRole('button', { name: 'Schedule session', exact: true }).click();
     await coach.getByLabel('Session title').fill('A shared journey');
-    await coach.getByRole('checkbox', { name: /Journey Trainee/ }).check();
+    // 1-on-1 is the default session type, so the trainee is a single choice.
+    await coach.getByRole('radio', { name: /Journey Trainee/ }).check();
     await coach
       .getByRole('dialog')
       .getByRole('button', { name: 'Schedule session', exact: true })

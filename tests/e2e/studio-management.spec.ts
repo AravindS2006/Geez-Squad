@@ -79,7 +79,7 @@ test('coach reschedules a class, changes its roster, manages a profile, and remo
         title: 'Original training class',
         startsAt: new Date(Date.now() + 3600000).toISOString(),
         duration: 30,
-        capacity: 30,
+        capacity: 5,
         participantIds: [ids[1]],
       },
     });

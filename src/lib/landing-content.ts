@@ -64,9 +64,9 @@ export const studioInfo = {
 export const coaches: CoachProfile[] = [
   {
     id: 'head-coach',
-    name: 'Head Coach',
-    title: 'Founder · Mobility & strength',
-    bio: 'Built Geez Squad around one idea: move well first, then load it. Duck walks, crawls and deep squats come before the barbell, and every trainee leaves a little more capable than they came in.',
+    name: 'JEEVA SUNDARAMOORTHY',
+    title: 'Founder',
+    bio: '15+ years coaching elite athletes and celebrities. ACE,FMTC,HFI certified.',
     specialties: ['Mobility flows', 'Strength', 'Fat loss'],
     stats: [
       { label: 'Years coaching', value: '10+' },
@@ -78,9 +78,9 @@ export const coaches: CoachProfile[] = [
   },
   {
     id: 'mobility-coach',
-    name: 'Mobility Coach',
-    title: 'Animal flow · Joint health',
-    bio: 'Turns stiff hips and tight shoulders into smooth, pain-free range. Specialises in ground-based movement, crawling patterns and the famous Geez Squad duck-walk ladder.',
+    name: 'Nandha',
+    title: 'POD Incharge & Head coach',
+    bio: 'ACE certified personal trainer with 6+ years of experience. A results-driven coach with a passion for developing individuals and teams, focused on building discipline, resilience, and long-term growth.',
     specialties: ['Animal flow', 'Hip mobility', 'Posture'],
     stats: [
       { label: 'Flows taught', value: '1,200+' },
@@ -91,9 +91,9 @@ export const coaches: CoachProfile[] = [
   },
   {
     id: 'strength-coach',
-    name: 'Strength Coach',
-    title: 'Strength & conditioning',
-    bio: 'Programs progressive strength for real life: squats, hinges, presses and carries, coached one-on-one with form you can trust and progress you can see every week.',
+    name: 'Peter Pradeep',
+    title: 'Head Coach',
+    bio: 'ACE certified personal trainer with 9 years of experience. 10 Times MR. Tamilnadu, 2x npc & sheru classic champion 2020',
     specialties: ['Progressive overload', 'Functional strength', 'Conditioning'],
     stats: [
       { label: 'PRs this year', value: '300+' },
@@ -104,9 +104,9 @@ export const coaches: CoachProfile[] = [
   },
   {
     id: 'nutrition-coach',
-    name: 'Nutrition Coach',
-    title: 'Food, habits & recovery',
-    bio: 'Practical South Indian meal plans that fit your day, not the other way round. Tracks protein, water and sleep alongside your training so results stick.',
+    name: 'Madhumitha',
+    title: 'Aerobic Trainer',
+    bio: 'Recieved certifications from world kickboxing federation. Achieved various medals in Karate from State, South zone and National championships.',
     specialties: ['Meal planning', 'Habit coaching', 'Recovery'],
     stats: [
       { label: 'Plans built', value: '400+' },

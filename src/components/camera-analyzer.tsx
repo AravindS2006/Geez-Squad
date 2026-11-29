@@ -59,19 +59,6 @@ import {
 } from '@/lib/pose-diagnostics';
 import { readBrowserPreference } from '@/lib/browser-preferences';
 import {
-  cuePriority,
-  initialVoiceGate,
-  pickVoice,
-  planSpeech,
-  resetHeardFaults,
-  speechLanguage,
-  VOICE_PITCH,
-  VOICE_PREFERENCE_KEY,
-  VOICE_RATE,
-  voiceEnabledFromPreference,
-  type CuePriority,
-} from '@/lib/voice-coach';
-import {
   defaultWorkoutConfig,
   migrateSavedThresholds,
   normalizeWorkoutConfig,
@@ -79,33 +66,35 @@ import {
   type WorkoutConfig,
 } from '@/lib/workout-config';
 
-// Voice coaching is on unless the trainee turned it off; the choice is kept per browser.
-const voiceListeners = new Set<() => void>();
-let voiceThisVisit: boolean | null = null;
-function subscribeVoice(listener: () => void) {
-  voiceListeners.add(listener);
+// The rep sound is off unless the trainee turns it on; the choice is kept per browser.
+// Spoken voice cues were removed at the studio's request.
+const SOUND_PREFERENCE_KEY = 'geez-squad-rep-sound';
+const soundListeners = new Set<() => void>();
+let soundThisVisit: boolean | null = null;
+function subscribeSound(listener: () => void) {
+  soundListeners.add(listener);
   window.addEventListener('storage', listener);
   return () => {
-    voiceListeners.delete(listener);
+    soundListeners.delete(listener);
     window.removeEventListener('storage', listener);
   };
 }
-function readVoiceEnabled() {
-  if (voiceThisVisit !== null) return voiceThisVisit;
+function readSoundEnabled() {
+  if (soundThisVisit !== null) return soundThisVisit;
   try {
-    return voiceEnabledFromPreference(readBrowserPreference(VOICE_PREFERENCE_KEY));
+    return readBrowserPreference(SOUND_PREFERENCE_KEY) === 'on';
   } catch {
-    return true;
+    return false;
   }
 }
-function writeVoiceEnabled(next: boolean) {
-  voiceThisVisit = next;
+function writeSoundEnabled(next: boolean) {
+  soundThisVisit = next;
   try {
-    localStorage.setItem(VOICE_PREFERENCE_KEY, next ? 'on' : 'off');
+    localStorage.setItem(SOUND_PREFERENCE_KEY, next ? 'on' : 'off');
   } catch {
     /* The choice still applies for this visit. */
   }
-  voiceListeners.forEach((listener) => listener());
+  soundListeners.forEach((listener) => listener());
 }
 
 const RANGE_RESET_MESSAGE =
@@ -306,10 +295,7 @@ export function CameraAnalyzer({
     pausedRef = useRef(paused),
     analysisCallback = useRef(onAnalysis),
     streamCallback = useRef(onStream),
-    voiceRef = useRef(true),
-    voiceGate = useRef(initialVoiceGate()),
-    coachVoice = useRef<SpeechSynthesisVoice | null>(null),
-    speechPrimed = useRef(false);
+    soundRef = useRef(false);
   const tally = useRef<
     Pick<
       import('@/lib/pose-engine').PoseState,
@@ -328,7 +314,7 @@ export function CameraAnalyzer({
   const [analysis, setAnalysis] = useState(empty),
     [status, setStatus] = useState('off'),
     [error, setError] = useState(''),
-    voice = useSyncExternalStore(subscribeVoice, readVoiceEnabled, () => true);
+    sound = useSyncExternalStore(subscribeSound, readSoundEnabled, () => false);
   // A phone propped up for a set must not dim and lock while the camera is analysing.
   useScreenAwake(status !== 'off');
   const [waitingForCamera, setWaitingForCamera] = useState(false);
@@ -337,18 +323,7 @@ export function CameraAnalyzer({
   pausedRef.current = paused || localPaused;
   analysisCallback.current = onAnalysis;
   streamCallback.current = onStream;
-  voiceRef.current = voice;
-  useEffect(() => {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    // Voices often load after the first call, so choose again when the list changes.
-    const choose = () => {
-      coachVoice.current = pickVoice(synth.getVoices(), speechLanguage(navigator.language));
-    };
-    choose();
-    synth.addEventListener?.('voiceschanged', choose);
-    return () => synth.removeEventListener?.('voiceschanged', choose);
-  }, []);
+  soundRef.current = sound;
   function stop() {
     cameraRequest.current?.abort();
     cameraRequest.current = null;
@@ -379,37 +354,14 @@ export function CameraAnalyzer({
     if (video.current) video.current.srcObject = null;
     canvas.current?.getContext('2d')?.clearRect(0, 0, canvas.current.width, canvas.current.height);
     streamCallback.current?.(null);
-    window.speechSynthesis?.cancel();
   }
-  function announce(text: string, force = false, priority: CuePriority = 'info') {
-    if (!voiceRef.current || !window.speechSynthesis) return;
-    const plan = planSpeech(voiceGate.current, text, priority, Date.now(), force);
-    voiceGate.current = plan.gate;
-    if (plan.text === null) return;
-    const utterance = new SpeechSynthesisUtterance(plan.text);
-    utterance.lang = coachVoice.current?.lang ?? speechLanguage(navigator.language);
-    if (coachVoice.current) utterance.voice = coachVoice.current;
-    utterance.rate = VOICE_RATE;
-    utterance.pitch = VOICE_PITCH;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  }
-  // Mobile Safari and Chrome only speak after speech has started inside a user
-  // gesture. Voice is on by default, so unlock it on the first camera or set tap.
-  function primeSpeech() {
-    if (speechPrimed.current || !voiceRef.current || !window.speechSynthesis) return;
-    speechPrimed.current = true;
-    const silent = new SpeechSynthesisUtterance(' ');
-    silent.volume = 0;
-    window.speechSynthesis.speak(silent);
-  }
-  function setVoiceEnabled(next: boolean) {
-    voiceRef.current = next;
-    writeVoiceEnabled(next);
+  function setSoundEnabled(next: boolean) {
+    soundRef.current = next;
+    writeSoundEnabled(next);
   }
   function signalRep() {
     const context = soundContext.current;
-    if (!voiceRef.current || !context || context.state !== 'running') return;
+    if (!soundRef.current || !context || context.state !== 'running') return;
     const oscillator = context.createOscillator(),
       gain = context.createGain();
     oscillator.connect(gain);
@@ -561,13 +513,8 @@ export function CameraAnalyzer({
     setRestUntil(until);
     checkpoint(undefined, false, until);
     setRestLeft(configRef.current.rest);
-    announce(
-      `${feedback}. ${nextMode === 'complete' ? 'Take a recovery break.' : `Rest for ${configRef.current.rest} seconds.`}`,
-      true,
-    );
   }
   function cancelStart() {
-    if (armedRef.current) window.speechSynthesis?.cancel();
     armedRef.current = false;
     startClock.current = initialStartCountdown();
     lastCountdownSound.current = null;
@@ -599,15 +546,10 @@ export function CameraAnalyzer({
     setCountdownPaused(false);
     setArmed(true);
     setSettingsOpen(false);
-    if (voiceRef.current && window.AudioContext) {
+    if (soundRef.current && window.AudioContext) {
       soundContext.current ??= new AudioContext();
       void soundContext.current.resume();
     }
-    speechPrimed.current = true;
-    announce(
-      'Step back into view and hold your starting position. Your set will start after the countdown.',
-      true,
-    );
   }
   function activateSet(timestamp: number) {
     if (!armedRef.current || pausedRef.current || document.hidden) return;
@@ -673,8 +615,6 @@ export function CameraAnalyzer({
     setShowGo(true);
     setLocalPaused(false);
     signalRep();
-    voiceGate.current = resetHeardFaults(voiceGate.current);
-    announce('Go. Your set has started. Move under control.', true);
   }
   function invalidateTracking(cue: string, preserveContinuity = false) {
     pauseTrainingMetrics(metrics.current);
@@ -925,7 +865,6 @@ export function CameraAnalyzer({
     if (paused || localPaused) {
       cancelStart();
       invalidateTracking('Tracking paused. Resume and return to your starting position.');
-      window.speechSynthesis?.cancel();
     }
   }, [paused, localPaused]);
   useEffect(() => {
@@ -1447,8 +1386,6 @@ export function CameraAnalyzer({
               data.height,
               data.bitmap,
             );
-            if (modeRef.current === 'setup' || modeRef.current === 'active')
-              announce(result.cue, false, cuePriority(result.cue, result));
           }
         };
         initDeadline.current = setTimeout(
@@ -1647,7 +1584,6 @@ export function CameraAnalyzer({
               className="button lime"
               disabled={sessionCamera && !onEnableCamera}
               onClick={() => {
-                primeSpeech();
                 if (sessionCamera) {
                   if (stream) void start(stream);
                   else onEnableCamera?.();
@@ -1988,23 +1924,18 @@ export function CameraAnalyzer({
             <div>
               <button
                 className="icon-button"
-                title={voice ? 'Mute voice & rep sound' : 'Enable voice & rep sound'}
-                aria-label={voice ? 'Mute voice & rep sound' : 'Enable voice & rep sound'}
-                aria-pressed={voice}
+                title={sound ? 'Mute rep sound' : 'Turn on rep sound'}
+                aria-label={sound ? 'Mute rep sound' : 'Turn on rep sound'}
+                aria-pressed={sound}
                 onClick={() => {
-                  setVoiceEnabled(!voice);
-                  if (voice) window.speechSynthesis?.cancel();
-                  else {
-                    speechPrimed.current = true;
-                    if (window.AudioContext) {
-                      soundContext.current ??= new AudioContext();
-                      void soundContext.current.resume();
-                    }
-                    announce(analysis.cue, true);
+                  setSoundEnabled(!sound);
+                  if (!sound && window.AudioContext) {
+                    soundContext.current ??= new AudioContext();
+                    void soundContext.current.resume();
                   }
                 }}
               >
-                {voice ? <Volume2 size={18} /> : <VolumeX size={18} />}
+                {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
               </button>
               {status !== 'off' && (
                 <button
@@ -2270,7 +2201,6 @@ export function CameraAnalyzer({
                     calibrationRef.current = next;
                     setCalibration(next);
                     setSettingsOpen(false);
-                    announce(next.cue, true);
                   }}
                 >
                   Calibrate movement with your coach

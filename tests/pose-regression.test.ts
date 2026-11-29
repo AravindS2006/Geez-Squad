@@ -1,5 +1,6 @@
 /**
- * Synthetic regression replay for the profile-v10 and profile-v11 counting defaults.
+ * Synthetic regression replay for the profile-v10/v11 counting defaults under the
+ * profile-v12 partial-credit rule (a rep that reaches 65% of the range counts).
  *
  * Every trace below is generated in memory from angle waypoints: no clip, video or
  * recorded landmarks are involved, and nothing here feeds `pose:evaluate` or the release
@@ -180,12 +181,12 @@ function asymmetric(top: number, left: number, right: number, end: number) {
 }
 
 describe('synthetic regression replay (synthetic engine inputs, not accuracy or release evidence)', () => {
-  it('is pinned to profile-v11 (synthetic table, not evidence)', () => {
+  it('is pinned to profile-v12 (synthetic table, not evidence)', () => {
     // A rule bump must re-derive every row below on purpose, not just update this string.
     expect(
       RULE_VERSION,
       'RULE_VERSION changed: re-derive the synthetic regression table in tests/pose-regression.test.ts deliberately before updating this pin.',
-    ).toBe('profile-v11');
+    ).toBe('profile-v12');
   });
 
   // profile-v10 single-profile rows. Same angle on both arms, no limb modes.
@@ -197,8 +198,11 @@ describe('synthetic regression replay (synthetic engine inputs, not accuracy or 
       ['lateralraise', [23, 50, 23], 0],
       // Press starts <= 95, top 140, minimum range 45: 70 -> 145 locks out.
       ['shoulderpress', [70, 145, 70], 1],
-      // 70 -> 130 stops short of the 140-degree top.
-      ['shoulderpress', [70, 130, 70], 0],
+      // profile-v12: 70 -> 130 stops short of the 140-degree top but passes 65% of the
+      // range (about 118 degrees), so it counts as one partial rep.
+      ['shoulderpress', [70, 130, 70], 1],
+      // 70 -> 105 stays below 65% of the range.
+      ['shoulderpress', [70, 105, 70], 0],
     ] as const)('%s through %j counts %i', (exercise, waypoints, reps) => {
       const report = replay({ exercise, model, ...both([...waypoints]) });
       expect(report.reps).toBe(reps);
@@ -238,14 +242,25 @@ describe('synthetic regression replay (synthetic engine inputs, not accuracy or 
     it.each([
       // Return 125 stays below the 129-degree Full return threshold.
       [[136, 88, 125]],
-      // Flexion stops at 100, above the 97-degree Full end threshold.
-      [[136, 100, 143]],
+      // Flexion stops at 112, above the profile-v12 partial threshold (about 106 degrees).
+      [[136, 112, 143]],
     ])('partial Full curl through %j counts 0', (waypoints) => {
       const report = replay({ exercise: 'curl', model: 'full', armMode, ...both(waypoints) });
       expect(report.reps).toBe(0);
       expect(report.arms?.left.reps).toBe(0);
       expect(report.arms?.right.reps).toBe(0);
       expect(report.events).toHaveLength(0);
+    });
+    it('a Full curl that stops at 100 degrees counts as one partial rep per arm', () => {
+      const report = replay({
+        exercise: 'curl',
+        model: 'full',
+        armMode,
+        ...both([136, 100, 143]),
+      });
+      expect(report.reps).toBe(1);
+      expect(report.arms?.left.reps).toBe(1);
+      expect(report.arms?.right.reps).toBe(1);
     });
   });
 

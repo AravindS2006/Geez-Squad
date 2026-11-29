@@ -21,7 +21,16 @@ import {
   type RepCoordinator,
 } from './rep-events';
 
-export const RULE_VERSION = 'profile-v11';
+export const RULE_VERSION = 'profile-v12';
+/**
+ * Share of the coach-approved range (start to end angle) a repetition must reach to count.
+ * The studio asked for reps at roughly 60–70% of the trained form to count, so beginners are
+ * not frustrated by a strict counter. The completed-rep quality score still reflects the
+ * shortfall, and the rep is reported as partial for the coach's session report.
+ */
+export const PARTIAL_REP_REACH = 0.65;
+/** A rep faster than this share of the profile's minimum duration is still treated as noise. */
+export const FAST_REP_SHARE = 0.6;
 export type Landmark = { x: number; y: number; z?: number; visibility?: number; presence?: number };
 export type Analysis = {
   measurementSource?: 'automatic' | 'manual' | 'timer';
@@ -49,6 +58,8 @@ export type Analysis = {
   filteredLandmarks?: Landmark[];
   trackingCoverage?: number | null;
   rejectedReps?: number;
+  /** Counted reps that fell short of the full range or showed an alignment issue. */
+  partialReps?: number;
 };
 
 type Filter = { raw: number; value: number; velocity: number; timestamp: number };
@@ -80,6 +91,9 @@ export type PoseState = {
   lastDuration: number;
   previousHoldValid: boolean;
   bottomSeen: boolean;
+  /** The strict (full-range) endpoint was reached during this cycle. */
+  fullDepthSeen: boolean;
+  partialReps: number;
   feedbackUntil: number;
   feedback: string;
   exercise: ExerciseId | null;
@@ -96,6 +110,9 @@ export type PoseState = {
   cycleFormValid: boolean;
   cycleInvalidMs: number;
   previousFormValid: boolean;
+  /** Observed time in this cycle with an invalid body position (not just a technique cue). */
+  cyclePostureInvalidMs: number;
+  previousPostureValid: boolean;
   lastRepQuality: number | null;
   rejectionReason: string | null;
   geometrySource: '2d' | '3d' | null;
@@ -125,6 +142,8 @@ export function initialPoseState(): PoseState {
     lastDuration: 0,
     previousHoldValid: false,
     bottomSeen: false,
+    fullDepthSeen: false,
+    partialReps: 0,
     feedbackUntil: 0,
     feedback: '',
     exercise: null,
@@ -141,6 +160,8 @@ export function initialPoseState(): PoseState {
     cycleFormValid: true,
     cycleInvalidMs: 0,
     previousFormValid: true,
+    cyclePostureInvalidMs: 0,
+    previousPostureValid: true,
     lastRepQuality: null,
     rejectionReason: null,
     geometrySource: null,
@@ -184,6 +205,7 @@ function resetCycle(state: PoseState, releaseSide = false) {
   state.candidate = '';
   state.smoothAngle = null;
   state.bottomSeen = false;
+  state.fullDepthSeen = false;
   state.observedMs = 0;
   state.returnEvidenceRequired = false;
   state.returnMovementSeen = false;
@@ -819,7 +841,21 @@ function analyzeSinglePose(
   const ankleWidth = Math.abs(imagePoint(27).x - otherImagePoint(27).x);
   const shoulderSpan = Math.max(1, Math.abs(imagePoint(11).x - otherImagePoint(11).x));
   const feetClosed = !profile.feet || ankleWidth <= shoulderSpan * profile.feet.closed;
-  const feetOpen = !profile.feet || ankleWidth >= shoulderSpan * profile.feet.open;
+  const feetOpen =
+    !profile.feet ||
+    ankleWidth >=
+      shoulderSpan *
+        (profile.feet.closed + (profile.feet.open - profile.feet.closed) * PARTIAL_REP_REACH);
+  const fullFeetOpen = !profile.feet || ankleWidth >= shoulderSpan * profile.feet.open;
+  // Lenient endpoint: PARTIAL_REP_REACH of the way from the start angle, or the strict
+  // endpoint tolerance when that is already easier (very small ranges).
+  const span = Math.abs(startAngle - endAngle);
+  const strictEnd = decreasing ? endAngle + profile.hysteresis : endAngle - profile.hysteresis;
+  const reachEnd = decreasing
+    ? Math.max(strictEnd, startAngle - span * PARTIAL_REP_REACH)
+    : Math.min(strictEnd, startAngle + span * PARTIAL_REP_REACH);
+  const reached = (value: number | null, limit: number) =>
+    value !== null && (decreasing ? value <= limit : value >= limit);
   const startTolerance = state.stage !== 'seek' ? profile.hysteresis : 0;
   const atStart =
     (decreasing
@@ -831,17 +867,20 @@ function analyzeSinglePose(
   const awayFromStart = decreasing
     ? angle < startAngle - profile.hysteresis
     : angle > startAngle + profile.hysteresis;
+  const overhead = (share: number) =>
+    profile.form !== 'press' || imagePoint(15).y < imagePoint(11).y - torso * share;
   const atEnd =
-    (decreasing
-      ? rawSignal <= endAngle + profile.hysteresis && angle <= endAngle + profile.hysteresis
-      : rawSignal >= endAngle - profile.hysteresis && angle >= endAngle - profile.hysteresis) &&
-    (!profile.bilateral ||
-      (otherAngle !== null &&
-        (decreasing
-          ? otherAngle <= endAngle + profile.hysteresis
-          : otherAngle >= endAngle - profile.hysteresis))) &&
+    reached(rawSignal, reachEnd) &&
+    reached(angle, reachEnd) &&
+    (!profile.bilateral || reached(otherAngle, reachEnd)) &&
     feetOpen &&
-    (profile.form !== 'press' || imagePoint(15).y < imagePoint(11).y - torso * 0.35);
+    overhead(0.15);
+  const atFullEnd =
+    reached(rawSignal, strictEnd) &&
+    reached(angle, strictEnd) &&
+    (!profile.bilateral || reached(otherAngle, strictEnd)) &&
+    fullFeetOpen &&
+    overhead(0.35);
   const candidate = atStart ? 'top' : atEnd ? 'bottom' : 'moving';
   const previousCandidate = state.candidate;
   if (candidate !== state.candidate) {
@@ -857,12 +896,15 @@ function analyzeSinglePose(
     state.cycleMin = Math.min(startAngle, rawSignal);
     state.cycleMax = Math.max(startAngle, rawSignal);
     state.bottomSeen = false;
+    state.fullDepthSeen = false;
     state.cycleFormTotal = 0;
     state.cycleConfidenceTotal = 0;
     state.cycleSamples = 0;
     state.cycleFormValid = true;
     state.cycleInvalidMs = 0;
     state.previousFormValid = form.valid;
+    state.cyclePostureInvalidMs = 0;
+    state.previousPostureValid = form.postureValid ?? form.valid;
     state.returnEvidenceRequired = false;
     state.returnMovementSeen = false;
   }
@@ -888,6 +930,16 @@ function analyzeSinglePose(
     )
       state.cycleInvalidMs += gap;
     state.previousFormValid = form.valid;
+    const postureOk = form.postureValid ?? form.valid;
+    if (
+      !returningFromLoss &&
+      gap > 0 &&
+      gap <= profile.occlusionGraceMs &&
+      !postureOk &&
+      !state.previousPostureValid
+    )
+      state.cyclePostureInvalidMs += gap;
+    state.previousPostureValid = postureOk;
     state.cycleFormValid = !(
       state.cycleInvalidMs >= 150 && state.cycleInvalidMs / Math.max(1, state.observedMs) >= 0.2
     );
@@ -901,6 +953,7 @@ function analyzeSinglePose(
       (previousCandidate === 'bottom' || (observedApproach && Math.abs(rawVelocity) <= 1000))
     )
       state.bottomSeen = true;
+    if (atFullEnd) state.fullDepthSeen = true;
     // A measured return interval remains evidence after a later brief gap.
     // Requiring another midpoint after every missing frame erased valid returns
     // whenever a rejected identity frame fell immediately before the start.
@@ -931,44 +984,47 @@ function analyzeSinglePose(
       resetCycle(state, false);
     } else if (atStart) {
       const range = state.cycleMax - state.cycleMin;
-      const requiredRange = Math.max(
+      const fullRange = Math.max(
         15,
         Math.min(
           profile.minimumRom,
           Math.abs(config.topAngle - config.bottomAngle) - profile.hysteresis,
         ),
       );
-      // Layers 9–11: count only observed movement, acceptable alignment and a
-      // completed excursion. Missing camera intervals never increase duration.
+      const requiredRange = Math.max(12, fullRange * PARTIAL_REP_REACH);
+      const postureIssue = !(form.postureValid ?? form.valid);
+      const cycleIssue = Boolean(profile.strictCycleForm && state.cycleInvalidMs > 0);
+      // Layers 9–11: count only observed movement and a completed excursion. Partial range
+      // (from PARTIAL_REP_REACH) and alignment issues still count; they lower the rep's
+      // quality and are reported as partial. Missing camera intervals never add duration.
       if (!state.bottomSeen || range < requiredRange || state.returnEvidenceRequired)
         reject(
           state,
           'range',
-          'Rep not counted. Complete your coach-approved range and return to the start. Adjust the range with your coach if needed.',
+          'Almost! Go a little further, then return to the start.',
           timestamp,
         );
-      else if (state.observedMs < config.minRepMs)
+      else if (state.observedMs < config.minRepMs * FAST_REP_SHARE)
         reject(
           state,
           'duration',
-          'Rep not counted. Move more slowly and under control.',
+          'Slow it down a little so each rep is controlled.',
           timestamp,
         );
-      else if (!(form.postureValid ?? form.valid))
+      // A rep counts when at least PARTIAL_REP_REACH of its observed time was in an acceptable
+      // position. Mostly-invalid cycles are a different movement (standing instead of a
+      // bridge, a squat instead of a hinge), not a beginner's version of this one.
+      else if (
+        1 - state.cyclePostureInvalidMs / Math.max(1, state.observedMs) < PARTIAL_REP_REACH ||
+        (profile.strictCycleForm &&
+          1 - state.cycleInvalidMs / Math.max(1, state.observedMs) < PARTIAL_REP_REACH)
+      )
         reject(
           state,
           'form',
-          form.cue ??
-            'Rep not counted. Ask your coach to correct your alignment before continuing.',
-          timestamp,
-        );
-      // A hinge is invalid at the bottom of a squat but valid again when standing,
-      // so its form must hold across the whole cycle, not just the final frame.
-      else if (profile.strictCycleForm && state.cycleInvalidMs > 0)
-        reject(
-          state,
-          'form',
-          'Rep not counted. Keep your knees softly bent and push your hips back, not down.',
+          profile.strictCycleForm
+            ? 'Not counted yet. Keep your knees softly bent and push your hips back, not down.'
+            : (form.cue ?? 'Not counted yet. Check your position with your coach, then go again.'),
           timestamp,
         );
       else if (timestamp - state.lastRepAt < profile.cooldownMs)
@@ -1000,6 +1056,15 @@ function analyzeSinglePose(
         state.lastDuration = state.observedMs / 1000;
         state.rejectionReason = null;
         state.feedbackUntil = 0;
+        if (!state.fullDepthSeen || range < fullRange || postureIssue || cycleIssue) {
+          state.partialReps += 1;
+          state.feedbackUntil = timestamp + 1800;
+          state.feedback = postureIssue
+            ? `Counted. ${form.cue ?? 'Check your alignment on the next rep.'}`
+            : cycleIssue
+              ? 'Counted. Keep your knees softly bent and push your hips back.'
+              : 'Counted. Aim for a little more range on the next rep.';
+        }
       }
       state.stage = 'ready';
     }
@@ -1049,6 +1114,7 @@ function analyzeSinglePose(
     geometrySource: source,
     trackedSide: side === 0 ? 'left' : 'right',
     filteredLandmarks: filtered,
+    partialReps: state.partialReps,
   };
 }
 

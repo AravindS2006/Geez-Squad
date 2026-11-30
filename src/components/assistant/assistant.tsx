@@ -785,7 +785,6 @@ export function AssistantProvider({
                       required
                       value={draft}
                       maxLength={10}
-                      pattern="[6-9][0-9]{9}"
                       aria-invalid={fieldError ? true : undefined}
                       aria-describedby={fieldError ? `${titleId}-error` : `${titleId}-phone-hint`}
                       placeholder={PHONE_STEP.placeholder}

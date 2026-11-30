@@ -18,16 +18,26 @@
 .pageWrap {
   display: contents;
 }
-.launcher {
+.launchWrap {
   position: fixed;
   z-index: 60;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.launchWrap > * {
+  pointer-events: auto;
+}
+.launcher {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 0 20px 0 14px;
+  min-height: 56px;
+  padding: 0 20px 0 10px;
   border: 1px solid var(--as-line);
   border-radius: var(--radius-full);
   background: var(--as-ink);
@@ -39,16 +49,38 @@
     0 10px 30px rgb(0 0 0 / 35%),
     0 0 0 0 rgb(190 242 100 / 45%);
   cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
   animation:
     launcherIn 0.6s 1.2s var(--ease) both,
     beacon 3.2s 2s ease-out infinite;
 }
 .launcher:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.03);
 }
 .launcher:focus-visible {
   outline: 3px solid var(--as-accent);
   outline-offset: 3px;
+}
+.launcherMark,
+.headMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.launcherMark svg {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 14%);
+}
+.liveDot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--as-ink);
+  border-radius: 50%;
+  background: var(--as-accent);
 }
 @keyframes launcherIn {
   from {
@@ -68,43 +100,51 @@
       0 0 0 16px rgb(190 242 100 / 0%);
   }
 }
-
-/* Five-circle mark, the studio logo in miniature. */
-.dotsLogo {
-  display: inline-flex;
-  gap: 3px;
+.nudge {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  max-width: min(260px, calc(100vw - 32px));
+  border: 1px solid var(--as-line);
+  border-radius: 18px 18px 6px;
+  background: var(--as-ink-2);
+  color: var(--as-text);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 35%);
+  animation: bubble 0.4s var(--ease) both;
+}
+.nudgeText {
+  display: block;
+  min-height: 44px;
+  padding: 10px 4px 10px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 14px/1.4 var(--font-brand, var(--font-sans));
+  text-align: left;
+  cursor: pointer;
+}
+.nudgeText b {
+  display: block;
+  color: var(--as-accent);
+}
+.nudgeClose {
+  display: grid;
+  place-items: center;
   flex: none;
-}
-.dotsLogo i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #fff 0 22%, #d9d9d6 55%, #9a9a96 100%);
-  box-shadow: inset -1px -1px 2px rgb(0 0 0 / 25%);
-  animation: dotBob 1.8s ease-in-out infinite;
-  animation-delay: calc(var(--d, 0) * 120ms);
-}
-.dotsLogo i:nth-child(2) {
-  --d: 1;
-}
-.dotsLogo i:nth-child(3) {
-  --d: 2;
-}
-.dotsLogo i:nth-child(4) {
-  --d: 3;
-}
-.dotsLogo i:nth-child(5) {
-  --d: 4;
-}
-@keyframes dotBob {
-  50% {
-    transform: translateY(-3px);
-  }
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--as-muted);
+  cursor: pointer;
 }
 
 .layer {
   position: fixed;
-  inset: 0;
+  top: var(--as-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--as-vh, 100dvh);
   z-index: 80;
   display: flex;
   align-items: flex-end;
@@ -131,7 +171,7 @@
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   width: min(420px, 100%);
-  height: min(680px, 100%);
+  height: min(700px, 100%);
   border: 1px solid var(--as-line);
   border-radius: 24px;
   background:
@@ -153,6 +193,13 @@
   gap: 12px;
   padding: 16px 12px 14px 18px;
   border-bottom: 1px solid var(--as-line);
+}
+.headMark .open,
+.headMark .closed {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border: 2px solid var(--as-ink);
 }
 .head > div {
   display: grid;
@@ -352,6 +399,9 @@
 .ghost:focus-visible,
 .whatsapp:focus-visible,
 .link:focus-visible,
+.sendIcon:focus-visible,
+.nudgeText:focus-visible,
+.nudgeClose:focus-visible,
 .iconButton:focus-visible {
   outline: 3px solid var(--as-accent);
   outline-offset: 2px;
@@ -373,10 +423,55 @@
   display: grid;
   gap: 8px;
 }
+.fieldLabel {
+  color: var(--as-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.askRow {
+  display: flex;
+  gap: 8px;
+}
+.askRow input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--as-line);
+  border-radius: 14px;
+  background: var(--as-ink);
+  color: var(--as-text);
+  font: 15px/1.4 var(--font-brand, var(--font-sans));
+}
+.askRow input::placeholder,
+.textRow input::placeholder,
+.textRow textarea::placeholder {
+  color: var(--as-muted);
+}
+.askRow input:focus {
+  outline: 2px solid var(--as-accent);
+  outline-offset: 1px;
+}
+.sendIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--as-accent);
+  color: #1a2e05;
+  cursor: pointer;
+}
+.sendIcon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .textRow input,
 .textRow textarea {
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   padding: 12px 14px;
   border: 1px solid var(--as-line);
   border-radius: 14px;
@@ -395,6 +490,9 @@
 .navRow {
   display: flex;
   gap: 8px;
+}
+.handoffRow > * {
+  padding: 0 10px;
 }
 .textActions {
   justify-content: flex-end;
@@ -484,13 +582,15 @@
     border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .launcher span {
+  /* Only the words hide on phones; the G mark stays (it used to vanish with them). */
+  .launcherLabel {
     display: none;
   }
   .launcher {
-    padding: 0 16px;
-    min-width: 56px;
-    min-height: 56px;
+    justify-content: center;
+    padding: 0;
+    width: 60px;
+    min-height: 60px;
   }
 }
 @media (max-height: 550px) {
@@ -508,8 +608,40 @@
   .bot,
   .you,
   .option,
-  .dotsLogo i,
+  .nudge,
   .typing i {
     animation: none;
   }
+}
+
+/* On the landing page's white theme the assistant turns white too. */
+:global([data-landing-theme='light']) .panel,
+:global([data-landing-theme='light']) .launcher,
+:global([data-landing-theme='light']) .nudge {
+  --as-ink: #ffffff;
+  --as-ink-2: #f4f4f1;
+  --as-ink-3: #ececea;
+  --as-line: rgb(0 0 0 / 10%);
+  --as-text: #0b0b0b;
+  --as-muted: #55554f;
+  --as-accent-ink: #3f6212;
+}
+:global([data-landing-theme='light']) .panel {
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(190 242 100 / 22%), transparent 60%), var(--as-ink);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 22%);
+}
+:global([data-landing-theme='light']) .you {
+  background: #0b0b0b;
+  color: #fff;
+}
+:global([data-landing-theme='light']) .tip strong,
+:global([data-landing-theme='light']) .nudgeText b {
+  color: var(--as-accent-ink);
+}
+:global([data-landing-theme='light']) .progress i {
+  background: linear-gradient(90deg, #0b0b0b, var(--as-accent));
+}
+:global([data-landing-theme='light']) .launcher {
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
 }

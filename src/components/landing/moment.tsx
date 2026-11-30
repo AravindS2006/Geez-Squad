@@ -4,23 +4,38 @@
  * (Asia/Kolkata); after hydration the visitor's own time zone takes over, and the moment
  * refreshes every minute so the logo follows the day while the page stays open.
  */
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { brandMoment, STUDIO_TIME_ZONE, type BrandMoment } from '@/lib/brand-moments';
+import { LANDING_THEME_COOKIE, type LandingTheme } from '@/lib/landing-theme';
 import s from './landing.module.css';
 
-const MomentContext = createContext<{ moment: BrandMoment; clock: string } | null>(null);
+const MomentContext = createContext<{
+  moment: BrandMoment;
+  clock: string;
+  theme: LandingTheme;
+  setTheme: (theme: LandingTheme) => void;
+} | null>(null);
 
 export function MomentProvider({
   initial,
   override,
+  initialTheme = 'dark',
   children,
 }: {
   initial: BrandMoment;
   override: string | null;
+  initialTheme?: LandingTheme;
   children: React.ReactNode;
 }) {
   const [moment, setMoment] = useState(initial);
   const [clock, setClock] = useState('');
+  const [theme, setThemeState] = useState<LandingTheme>(initialTheme);
+  const setTheme = useCallback((next: LandingTheme) => {
+    setThemeState(next);
+    // A per-visitor convenience: one year, this site only, never sent anywhere else.
+    document.cookie = `${LANDING_THEME_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  }, []);
   useEffect(() => {
     let zone = STUDIO_TIME_ZONE;
     try {
@@ -44,9 +59,11 @@ export function MomentProvider({
     return () => clearInterval(timer);
   }, [override]);
   return (
-    <MomentContext.Provider value={{ moment, clock }}>
+    <MomentContext.Provider value={{ moment, clock, theme, setTheme }}>
       <div
         className={s.landing}
+        data-theme={theme}
+        data-landing-theme={theme}
         data-daypart={moment.dayPart}
         data-event={moment.event?.id ?? undefined}
       >
@@ -94,4 +111,30 @@ export function MomentRibbon() {
       </span>
     </div>
   );
+}
+
+/** Switches the landing page between the studio's black look and the white theme. */
+export function ThemeToggle() {
+  const { theme, setTheme } = useMomentState();
+  const light = theme === 'light';
+  return (
+    <button
+      type="button"
+      className={s.themeToggle}
+      aria-label={light ? 'Switch to the dark theme' : 'Switch to the white theme'}
+      aria-pressed={light}
+      title={light ? 'Dark theme' : 'White theme'}
+      onClick={() => setTheme(light ? 'dark' : 'light')}
+    >
+      {light ? (
+        <Moon key="moon" size={18} aria-hidden="true" />
+      ) : (
+        <Sun key="sun" size={18} aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+export function useLandingTheme() {
+  return useMomentState().theme;
 }

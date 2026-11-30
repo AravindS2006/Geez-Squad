@@ -22,6 +22,7 @@ import {
   type Meal,
   type QuickFood,
 } from '@/lib/nutrition-foods';
+import { CalorieTracker } from './calorie-tracker';
 
 /** Progress toward an optional target as a ring (CSS conic gradient). */
 function Ring({ value, target, tone }: { value: number; target: number | null; tone: string }) {
@@ -316,6 +317,30 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
               Share my nutrition journal and targets with my current coach and studio admins
             </label>
           )}
+          <CalorieTracker
+            entries={data.entries}
+            date={date}
+            days={days}
+            target={data.profile.calories}
+            own={own}
+            canSetTarget
+            busy={busy}
+            onUseTarget={async (calories) => {
+              const profile = { ...data.profile, ...draft, calories };
+              setDraft(profile);
+              return save({
+                action: 'targets',
+                userId,
+                profile: {
+                  calories: profile.calories,
+                  protein: profile.protein,
+                  waterMl: profile.waterMl,
+                  preferences: profile.preferences,
+                  guidance: profile.guidance,
+                },
+              });
+            }}
+          />
           <div className="nutrition-stats" aria-label="Logged nutrition totals">
             <article>
               <Ring value={total.calories.value} target={data.profile.calories} tone="energy" />

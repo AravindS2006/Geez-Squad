@@ -8,7 +8,7 @@ import {
   studioMonth,
   type ShowcaseEntry,
 } from '@/lib/showcase';
-import { coaches, monthlyChallenges } from '@/lib/landing-content';
+import { allCoaches, coaches, monthlyChallenges } from '@/lib/landing-content';
 
 const entry = (overrides: Partial<ShowcaseEntry>): ShowcaseEntry => ({
   id: overrides.id ?? Math.random().toString(36).slice(2),
@@ -61,7 +61,11 @@ describe('public showcase selection', () => {
   const now = new Date('2026-11-30T05:00:00Z');
   it('falls back to the built-in content when nothing is configured', () => {
     const view = publicShowcase([], now);
-    expect(view.coaches).toBe(coaches);
+    expect(view.coaches).toBe(allCoaches);
+    // The four real coaches lead; the rest of the 20+ roster are marked mockups.
+    expect(view.coaches.slice(0, coaches.length)).toEqual(coaches);
+    expect(view.coaches.length).toBeGreaterThanOrEqual(20);
+    expect(view.coaches.slice(coaches.length).every((coach) => coach.sample)).toBe(true);
     expect(view.challenge).toBe(monthlyChallenges[10]);
     expect(view.nextChallenge).toBe(monthlyChallenges[11]);
     expect(view.configured).toEqual({ coach: false, achiever: false, challenge: false });

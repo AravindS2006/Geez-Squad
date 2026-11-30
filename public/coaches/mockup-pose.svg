@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Coach photo coming soon">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="32%" r="80%">
+      <stop offset="0" stop-color="#2c2c2a"/>
+      <stop offset="1" stop-color="#090909"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b3b38"/>
+      <stop offset="1" stop-color="#1a1a19"/>
+    </linearGradient>
+    <radialGradient id="rim" cx="50%" cy="40%" r="60%">
+      <stop offset="0.7" stop-color="#bef264" stop-opacity="0"/>
+      <stop offset="1" stop-color="#bef264" stop-opacity="0.18"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <circle cx="200" cy="230" r="190" fill="url(#rim)"/>
+  <g fill="url(#body)" stroke="#4a4a46" stroke-width="2">
+    <!-- head -->
+    <ellipse cx="200" cy="150" rx="46" ry="54"/>
+    <!-- neck and torso in a squared, arms-crossed studio pose -->
+    <path d="M178 196h44l4 22c40 6 78 20 92 52 10 24 14 70 16 120l2 110H64l2-110c2-50 6-96 16-120 14-32 52-46 92-52z"/>
+  </g>
+  <!-- crossed forearms -->
+  <path d="M112 330c40 18 96 22 150 10 18-4 30 6 26 18-4 14-20 18-36 20-60 8-112 2-150-14-14-6-8-40 10-34z" fill="#2a2a28" stroke="#4a4a46" stroke-width="2"/>
+  <path d="M288 318c-40 22-100 30-154 18-16-4-28 8-22 20 6 12 22 14 38 14 58 0 108-10 148-26 14-6 6-34-10-26z" fill="#323230" stroke="#4a4a46" stroke-width="2"/>
+  <!-- five-circle chest logo -->
+  <g fill="#d9d9d6">
+    <circle cx="176" cy="262" r="4"/><circle cx="188" cy="262" r="4"/><circle cx="200" cy="262" r="4"/><circle cx="212" cy="262" r="4"/><circle cx="224" cy="262" r="4"/>
+  </g>
+  <text x="200" y="462" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="4" fill="#8f8f8a">PHOTO COMING SOON</text>
+</svg>

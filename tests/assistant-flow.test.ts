@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { assistantMessage, assistantSteps, assistantTip, slotOptions } from '@/lib/assistant-flow';
+import {
+  assistantCheer,
+  assistantGreeting,
+  assistantMessage,
+  assistantSteps,
+  assistantTip,
+  cleanName,
+  guessTopic,
+  NAME_STEP,
+  slotOptions,
+} from '@/lib/assistant-flow';
 import {
   kickoffDays,
   kickoffInstant,
@@ -41,13 +51,30 @@ describe('studio time for online clients', () => {
 });
 
 describe('assistant flow', () => {
-  it('asks four or five short questions per intent', () => {
+  it('asks the name first, then one to three short questions per intent', () => {
+    expect(NAME_STEP.id).toBe('name');
+    expect(NAME_STEP.optional).toBe(true);
     for (const intent of ['demo', 'question', 'pricing', 'challenge', 'office'] as const) {
       const steps = assistantSteps(intent, 'Asia/Kolkata', now);
-      expect(steps.length).toBeGreaterThanOrEqual(2);
-      expect(steps.length).toBeLessThanOrEqual(4);
-      expect(steps.at(-1)?.id).toBe('name');
+      expect(steps.length).toBeGreaterThanOrEqual(1);
+      expect(steps.length).toBeLessThanOrEqual(3);
+      expect(steps.some((step) => step.id === 'name')).toBe(false);
     }
+  });
+  it('greets by name and time of day, and cleans what was typed', () => {
+    expect(cleanName('  Aravind   S ')).toBe('Aravind S');
+    expect(cleanName('   ')).toBeNull();
+    expect(assistantGreeting('Asha', 8)).toMatch(/^Good morning, Asha!/);
+    expect(assistantGreeting(null, 19)).toMatch(/^Good evening!/);
+    expect(assistantCheer(2, 'Asha')).toContain('Asha');
+    expect(assistantCheer(1, 'Asha')).not.toContain('Asha');
+  });
+  it('routes a typed question to the closest topic', () => {
+    expect(guessTopic('My knee hurts when I squat')).toBe('pain');
+    expect(guessTopic('What should I eat after training?')).toBe('nutrition');
+    expect(guessTopic('How do I lose belly fat')).toBe('fat-loss');
+    expect(guessTopic('My hips feel stiff')).toBe('mobility');
+    expect(guessTopic('hello')).toBe('strength');
   });
   it('labels time slots in the visitor’s own time when abroad', () => {
     expect(slotOptions('Asia/Kolkata', now)[0].hint).toBe('6 AM – 9 AM');

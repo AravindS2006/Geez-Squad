@@ -1,12 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
-type InstallEvent = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
+import { promptInstall, useInstallState } from './pwa-install-store';
+
+/**
+ * Registers the service worker, shows the offline banner and, inside the signed-in app only, a
+ * small install suggestion. The public landing page never shows it; the login page has its own
+ * install card (`InstallAppCard`).
+ */
 export function AppInstall() {
-  const [prompt, setPrompt] = useState<InstallEvent | null>(null);
+  const { prompt, installed, platform } = useInstallState();
+  const pathname = usePathname();
   const [offline, setOffline] = useState(false);
-  const [ios, setIos] = useState(false);
-  const [installed, setInstalled] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
     try {
@@ -20,39 +26,16 @@ export function AppInstall() {
       void navigator.serviceWorker
         .register('/sw.js', { scope: '/', updateViaCache: 'none' })
         .catch(() => {});
-    const display = window.matchMedia('(display-mode: standalone)');
-    const updateDisplay = () =>
-      setInstalled(
-        display.matches || !!(navigator as Navigator & { standalone?: boolean }).standalone,
-      );
-    updateDisplay();
-    setIos(
-      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
-    );
     const connection = () => setOffline(!navigator.onLine);
-    const ready = (event: Event) => {
-      event.preventDefault();
-      setPrompt(event as InstallEvent);
-    };
-    const completed = () => {
-      setInstalled(true);
-      setPrompt(null);
-    };
     connection();
-    display.addEventListener('change', updateDisplay);
     window.addEventListener('online', connection);
     window.addEventListener('offline', connection);
-    window.addEventListener('beforeinstallprompt', ready);
-    window.addEventListener('appinstalled', completed);
     return () => {
-      display.removeEventListener('change', updateDisplay);
       window.removeEventListener('online', connection);
       window.removeEventListener('offline', connection);
-      window.removeEventListener('beforeinstallprompt', ready);
-      window.removeEventListener('appinstalled', completed);
     };
   }, []);
+  const inApp = pathname?.startsWith('/app') ?? false;
   return (
     <>
       {offline && (
@@ -60,23 +43,13 @@ export function AppInstall() {
           Offline · Live coaching and new saves will resume when connected.
         </div>
       )}
-      {!installed && !dismissed && (prompt || ios) && (
+      {inApp && !installed && !dismissed && (prompt || platform === 'ios-safari') && (
         <div className="app-install">
           <details>
             <summary>Install Geez Squad</summary>
             <p>Open your studio from your home screen.</p>
             {prompt ? (
-              <button
-                className="button dark"
-                onClick={async () => {
-                  try {
-                    await prompt.prompt();
-                    await prompt.userChoice;
-                  } finally {
-                    setPrompt(null);
-                  }
-                }}
-              >
+              <button className="button dark" onClick={() => void promptInstall()}>
                 Install app
               </button>
             ) : (

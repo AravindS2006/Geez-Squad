@@ -87,13 +87,58 @@ const LEVELS: AssistantOption[] = [
   { id: 'advanced', label: 'I train most weeks', emoji: '🚀' },
 ];
 
-const nameStep: AssistantStep = {
+/**
+ * Asked first, before the visitor picks what they need, so every later message can use it.
+ * Optional: Skip keeps the conversation going without a name.
+ */
+export const NAME_STEP: AssistantStep = {
   id: 'name',
-  prompt: 'Last one. What should we call you?',
+  prompt: 'Hi! I’m Geez, the Squad’s assistant. What should I call you?',
   kind: 'text',
-  placeholder: 'Your name (optional)',
+  placeholder: 'Your first name',
   optional: true,
 };
+
+/** A first name the visitor typed, trimmed to one short word or two, or null. */
+export function cleanName(value: string | undefined | null): string | null {
+  const name = (value ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return name ? name : null;
+}
+
+/** The greeting after the name step, with the time of day in the visitor's zone. */
+export function assistantGreeting(name: string | null, hour: number): string {
+  const part =
+    hour < 5
+      ? 'Up late'
+      : hour < 12
+        ? 'Good morning'
+        : hour < 17
+          ? 'Good afternoon'
+          : 'Good evening';
+  return name
+    ? `${part}, ${name}! Great to meet you. What can the Squad do for you today?`
+    : `${part}! What can the Squad do for you today?`;
+}
+
+/** Light encouragement after an answer, so the chat feels like a coach and not a form. */
+export function assistantCheer(stepIndex: number, name: string | null): string {
+  const cheers = ['Love it.', 'Nice choice.', 'Got it.', 'Perfect.'];
+  const cheer = cheers[stepIndex % cheers.length];
+  return name && stepIndex % 2 === 0 ? `${cheer.slice(0, -1)}, ${name}.` : cheer;
+}
+
+const TOPIC_WORDS: [string, RegExp][] = [
+  ['pain', /\b(pain|hurt|injur|ache|sore|knee|back|shoulder|sprain|physio)/i],
+  ['nutrition', /\b(diet|food|eat|meal|protein|calorie|nutrition|veg|carb|sugar|weight gain)/i],
+  ['fat-loss', /\b(fat|lose|loss|slim|belly|weight|kg|tummy)/i],
+  ['mobility', /\b(stiff|mobility|flexib|stretch|tight|yoga|posture)/i],
+  ['strength', /\b(strength|muscle|strong|gym|lift|bulk|abs|tone|bench|squat|deadlift)/i],
+];
+
+/** The question topic a free-typed message is most likely about (strength when unsure). */
+export function guessTopic(text: string): string {
+  return TOPIC_WORDS.find(([, words]) => words.test(text))?.[0] ?? 'strength';
+}
 
 /** Slot options with the window shown in the visitor's own time when they are abroad. */
 export function slotOptions(zone: string, now: Date): AssistantOption[] {
@@ -135,15 +180,14 @@ export function assistantSteps(intent: AssistantIntent, zone: string, now: Date)
   };
   switch (intent) {
     case 'demo':
-      return [place, goal, slot, nameStep];
+      return [place, goal, slot];
     case 'pricing':
-      return [place, goal, nameStep];
+      return [place, goal];
     case 'challenge':
       return [
         { id: 'level', prompt: 'How active are you right now?', kind: 'choice', options: LEVELS },
         place,
         slot,
-        nameStep,
       ];
     case 'question':
       return [
@@ -154,12 +198,10 @@ export function assistantSteps(intent: AssistantIntent, zone: string, now: Date)
           kind: 'text',
           placeholder: 'For example: my lower back feels tight after squats',
         },
-        nameStep,
       ];
     case 'office':
       return [
         { id: 'reason', prompt: 'How can the office help?', kind: 'choice', options: REASONS },
-        nameStep,
       ];
   }
 }

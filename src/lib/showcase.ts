@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import {
   achievers as fallbackAchievers,
-  coaches as fallbackCoaches,
+  allCoaches as fallbackCoaches,
   monthlyChallenges,
   type Achiever,
   type CoachProfile,

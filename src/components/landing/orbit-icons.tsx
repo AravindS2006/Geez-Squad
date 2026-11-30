@@ -5,7 +5,7 @@
  */
 import s from './landing.module.css';
 
-export type OrbitSet = 'fuel' | 'mood';
+export type OrbitSet = 'fuel' | 'gear' | 'mood';
 export type OrbitIcon = {
   id: string;
   label: string;
@@ -20,6 +20,100 @@ const stroke = {
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
 };
+
+function Dumbbell() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artLift}>
+        <rect x="14" y="36" width="11" height="28" rx="4" fill="currentColor" />
+        <rect x="26" y="41" width="8" height="18" rx="3" fill="currentColor" />
+        <rect x="34" y="47.5" width="32" height="5" rx="2.5" fill="currentColor" />
+        <rect x="66" y="41" width="8" height="18" rx="3" fill="currentColor" />
+        <rect x="75" y="36" width="11" height="28" rx="4" fill="currentColor" />
+      </g>
+      <g className={s.artSparks} {...stroke} strokeWidth={3.5}>
+        <path d="M30 22l-4-6M50 18v-8M70 22l4-6" />
+      </g>
+      <path className={s.artShadow} d="M30 86h40" {...stroke} strokeWidth={4} opacity={0.35} />
+    </svg>
+  );
+}
+
+function Kettlebell() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artTrail} {...stroke} strokeWidth={2.5} opacity={0.4}>
+        <path d="M18 66q32 26 64 0" strokeDasharray="3 7" />
+      </g>
+      <g className={s.artSwing}>
+        <path d="M50 6v16" {...stroke} strokeWidth={3} strokeDasharray="2 5" />
+        <path d="M38 40c0-12 24-12 24 0" {...stroke} strokeWidth={6} />
+        <path
+          d="M30 62c0-14 9-22 20-22s20 8 20 22c0 8-4 14-8 17H38c-4-3-8-9-8-17z"
+          fill="currentColor"
+        />
+        <text
+          x="50"
+          y="68"
+          textAnchor="middle"
+          className={s.artBellText}
+          fontSize="13"
+          fontWeight="800"
+        >
+          16
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+function Barbell() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artPress}>
+        <rect x="6" y="47" width="88" height="5" rx="2.5" fill="currentColor" />
+        <g className={s.artPlatesL}>
+          <rect x="12" y="30" width="9" height="39" rx="3" fill="currentColor" />
+          <rect x="22" y="36" width="6" height="27" rx="2" fill="currentColor" />
+        </g>
+        <g className={s.artPlatesR}>
+          <rect x="72" y="36" width="6" height="27" rx="2" fill="currentColor" />
+          <rect x="79" y="30" width="9" height="39" rx="3" fill="currentColor" />
+        </g>
+      </g>
+      <g className={s.artSparks} {...stroke} strokeWidth={3}>
+        <path d="M40 84h20M44 92h12" />
+      </g>
+    </svg>
+  );
+}
+
+function SkipRope() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artRope}>
+        <ellipse cx="50" cy="52" rx="34" ry="36" {...stroke} strokeWidth={3.5} />
+      </g>
+      <g className={s.artHopper}>
+        <circle cx="50" cy="26" r="7" fill="currentColor" />
+        <path d="M50 34v24M50 58l-8 16M50 58l8 16M50 40l-14 10M50 40l14 10" {...stroke} />
+      </g>
+      <path d="M26 90h48" {...stroke} strokeWidth={3} opacity={0.45} />
+    </svg>
+  );
+}
+
+function BattleRopes() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artRopeWave} {...stroke} strokeWidth={4.5}>
+        <path d="M-40 40q10-14 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
+        <path d="M-40 62q10 14 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
+      </g>
+      <circle className={s.artAnchor} cx="84" cy="51" r="7" fill="currentColor" />
+    </svg>
+  );
+}
 
 function SaladBowl() {
   return (
@@ -205,6 +299,16 @@ export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> 
       { id: 'apple', label: 'Fresh fruit', caption: 'Real food first', Art: AppleArt },
     ],
   },
+  gear: {
+    label: 'Gear',
+    icons: [
+      { id: 'lift', label: 'Lift', caption: 'Dumbbell strength', Art: Dumbbell },
+      { id: 'swing', label: 'Swing', caption: 'Kettlebell power', Art: Kettlebell },
+      { id: 'press', label: 'Press', caption: 'Barbell strength', Art: Barbell },
+      { id: 'skip', label: 'Skip', caption: 'Rope cardio', Art: SkipRope },
+      { id: 'ropes', label: 'Ropes', caption: 'Battle-rope burn', Art: BattleRopes },
+    ],
+  },
   mood: {
     label: 'Mood',
     icons: [
@@ -217,5 +321,5 @@ export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> 
   },
 };
 
-/** Fuel leads; the hero switches between the two sets continuously. */
-export const ORBIT_SET_ORDER: OrbitSet[] = ['fuel', 'mood'];
+/** Fuel leads; the hero moves on to Gear and Mood and keeps cycling. */
+export const ORBIT_SET_ORDER: OrbitSet[] = ['fuel', 'gear', 'mood'];

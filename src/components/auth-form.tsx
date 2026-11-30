@@ -16,6 +16,7 @@ import {
 import { authClient } from '@/lib/auth-client';
 import { mailLink, phoneLink, studioContact } from '@/lib/contact';
 import { GeezLogo } from './geez-logo';
+import { InstallAppCard } from './install-app-card';
 import { AssistantButton, AssistantProvider } from './assistant/assistant';
 import { accountDestination, loginDestination } from '@/lib/login-destination';
 export function AuthForm({
@@ -396,6 +397,7 @@ export function AuthForm({
               <Link href="/terms">Terms</Link>
             </p>
           </form>
+          <InstallAppCard />
         </section>
       </main>
     </AssistantProvider>

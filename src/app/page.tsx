@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import Image from 'next/image';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   ArrowUpRight,
@@ -24,11 +23,16 @@ import {
 } from 'lucide-react';
 import { auth } from '@/lib/auth';
 import { brandMoment, STUDIO_TIME_ZONE, BRAND_EVENT_IDS } from '@/lib/brand-moments';
-import { plans, programs, studioInfo } from '@/lib/landing-content';
+import { plans, programs, studioGallery, studioInfo } from '@/lib/landing-content';
 import { mailLink, phoneLink, whatsappLink } from '@/lib/contact';
 import { loadPublicShowcase } from '@/lib/showcase-server';
-import { MomentProvider, MomentRibbon } from '@/components/landing/moment';
+import { MomentProvider, MomentRibbon, ThemeToggle } from '@/components/landing/moment';
+import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
 import { HeroOrbits } from '@/components/landing/hero-orbits';
+import { HeroSpotlight } from '@/components/landing/hero-spotlight';
+import { StudioGallery } from '@/components/landing/studio-gallery';
+import { ProgramFinder } from '@/components/landing/program-finder';
+import { BurnMeter } from '@/components/landing/burn-meter';
 import { MovementExplorer } from '@/components/landing/movement-explorer';
 import { CoachShowcase } from '@/components/landing/coach-showcase';
 import { ChallengeBoard } from '@/components/landing/challenge-board';
@@ -119,26 +123,30 @@ export default async function Home({
   const whatsapp = whatsappLink('Hi Geez Squad! I would like to start training.');
   const instagram = `https://www.instagram.com/${studioInfo.instagram}/`;
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(studioInfo.mapsQuery)}`;
+  const reviews = `https://www.google.com/search?q=${encodeURIComponent(`${studioInfo.mapsQuery} reviews`)}`;
   const word = 'GEEZ SQUAD';
+  const theme = landingTheme((await cookies()).get(LANDING_THEME_COOKIE)?.value);
   return (
-    <MomentProvider initial={initial} override={override}>
+    <MomentProvider initial={initial} override={override} initialTheme={theme}>
       <AssistantProvider>
         <a href="#main" className={s.skip}>
           Skip to content
         </a>
         <header className={s.header}>
           <Link href="/" className={s.brand} aria-label="Geez Squad home">
-            <GeezLogo tone="light" size="sm" label="" />
+            <GeezLogo tone="light" size="md" label="" />
           </Link>
           <nav aria-label="Main navigation" className={s.nav}>
             <a href="#method">Method</a>
             <a href="#programs">Programs</a>
+            <a href="#play">Find yours</a>
             <a href="#coaches">Coaches</a>
             <a href="#challenges">Challenges</a>
             <a href="#online">Online</a>
             <a href="#visit">Visit</a>
           </nav>
           <div className={s.headerActions}>
+            <ThemeToggle />
             <Link className={s.loginLink} href="/login">
               Member login
             </Link>
@@ -154,6 +162,7 @@ export default async function Home({
               <span />
               <span />
             </div>
+            <HeroSpotlight />
             <MomentRibbon />
             <HeroOrbits />
             <h1 id="hero-title" className={s.wordmark} aria-label="Geez Squad">
@@ -210,18 +219,15 @@ export default async function Home({
 
           <section className={s.section} id="about" aria-labelledby="about-title">
             <div className={s.aboutGrid}>
-              <div className={s.aboutPhoto}>
-                <Image
-                  src="/images/studio-founders.webp"
-                  alt="Geez Squad coaches celebrating with a client at the studio"
-                  fill
-                  sizes="(max-width: 760px) 92vw, 40vw"
-                />
-                <div className={s.yearsBadge}>
-                  <b>{studioInfo.yearsOfExcellence}</b>
-                  <span>Years of excellence</span>
-                </div>
-              </div>
+              <StudioGallery
+                shots={studioGallery}
+                years={studioInfo.yearsOfExcellence}
+                instagram={studioInfo.instagram}
+                facebook={studioInfo.facebook}
+                maps={maps}
+                reviews={reviews}
+                area={studioInfo.area}
+              />
               <div className={s.aboutCopy}>
                 <span className={s.kicker}>Who we are</span>
                 <h2 id="about-title" className={s.display}>
@@ -310,6 +316,22 @@ export default async function Home({
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section className={s.section} id="play" aria-labelledby="play-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="play-title" className={s.display}>
+                Your plan in 30 seconds
+              </h2>
+              <p>
+                Tap through three questions to find your program, then see what a session burns.
+                When it clicks, book a free trial with the plan already filled in.
+              </p>
+            </div>
+            <div className={s.playGrid}>
+              <ProgramFinder />
+              <BurnMeter />
+            </div>
           </section>
 
           <section className={s.section} id="coaches" aria-labelledby="coaches-title">

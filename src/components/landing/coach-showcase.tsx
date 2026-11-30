@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import type { CoachProfile } from '@/lib/landing-content';
 import { AssistantButton } from '@/components/assistant/assistant';
 import { InstagramGlyph } from './social-icons';
@@ -24,6 +25,9 @@ const initials = (name: string) =>
     .map((part) => part[0]!.toUpperCase())
     .join('');
 const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
+/** Short name for the face wall; mockups keep their number ("Coach 05"). */
+const shortName = (coach: CoachProfile) =>
+  coach.sample ? coach.name.replace(/^Squad coach /, 'Coach ') : firstName(coach.name);
 
 function Portrait({
   coach,
@@ -41,8 +45,9 @@ function Portrait({
         <i />
       </span>
     );
-  // Uploaded photos come from the API; bundled ones are optimised by next/image.
-  const uploaded = coach.photo.startsWith('/api/');
+  // Uploaded photos come from the API and the mockup portrait is an SVG; bundled raster
+  // photos are optimised by next/image.
+  const uploaded = coach.photo.startsWith('/api/') || coach.photo.endsWith('.svg');
   return (
     <Image
       src={coach.photo}
@@ -163,12 +168,29 @@ function specialtyFilters(coaches: CoachProfile[]) {
     .map(([tag]) => tag);
 }
 
-export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
+export function CoachShowcase({
+  coaches,
+  directory = false,
+}: {
+  coaches: CoachProfile[];
+  /** The /coaches page: every coach in a searchable grid, no spotlight. */
+  directory?: boolean;
+}) {
   const spotlight = coaches.find((coach) => coach.featured) ?? coaches[0];
-  const roster = coaches;
-  const filters = useMemo(() => specialtyFilters(roster), [roster]);
+  const filters = useMemo(() => specialtyFilters(coaches), [coaches]);
+  const [query, setQuery] = useState('');
+  const roster = useMemo(() => {
+    const words = query.trim().toLowerCase();
+    if (!words) return coaches;
+    return coaches.filter((coach) =>
+      [coach.name, coach.title, coach.focus ?? '', ...coach.specialties]
+        .join(' ')
+        .toLowerCase()
+        .includes(words),
+    );
+  }, [coaches, query]);
   const [filter, setFilter] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(directory);
   const [open, setOpen] = useState<CoachProfile | null>(null);
   const closeDialog = useCallback(() => setOpen(null), []);
   const track = useRef<HTMLUListElement>(null);
@@ -207,51 +229,65 @@ export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
   if (!spotlight) return null;
   return (
     <div className={s.squad}>
-      <article className={s.spotlight}>
-        <div className={s.spotlightPhoto}>
-          <Portrait coach={spotlight} sizes="(max-width: 760px) 92vw, 40vw" priority />
-          <span className={s.spotlightBadge}>{spotlight.title}</span>
-        </div>
-        <div className={s.spotlightCopy}>
-          <span className={s.kicker}>Meet the founder</span>
-          <h3>{spotlight.name}</h3>
-          <p>{spotlight.bio}</p>
-          {spotlight.stats.length > 0 && (
-            <dl className={s.coachStats}>
-              {spotlight.stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt>{stat.label}</dt>
-                  <dd>{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <div className={s.coachDialogActions}>
-            <AssistantButton
-              className={s.ctaPrimary}
-              preset={{ intent: 'demo', coach: spotlight.name }}
-            >
-              Train with {firstName(spotlight.name)} <ArrowUpRight size={17} aria-hidden="true" />
-            </AssistantButton>
-            {spotlight.instagram && (
-              <a
-                className={s.ctaGhost}
-                href={`https://www.instagram.com/${spotlight.instagram}/`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <InstagramGlyph /> @{spotlight.instagram}
-              </a>
-            )}
+      {!directory && (
+        <article className={s.spotlight}>
+          <div className={s.spotlightPhoto}>
+            <Portrait coach={spotlight} sizes="(max-width: 760px) 92vw, 40vw" priority />
+            <span className={s.spotlightBadge}>{spotlight.title}</span>
           </div>
-        </div>
-      </article>
+          <div className={s.spotlightCopy}>
+            <span className={s.kicker}>Meet the founder</span>
+            <h3>{spotlight.name}</h3>
+            <p>{spotlight.bio}</p>
+            {spotlight.stats.length > 0 && (
+              <dl className={s.coachStats}>
+                {spotlight.stats.map((stat) => (
+                  <div key={stat.label}>
+                    <dt>{stat.label}</dt>
+                    <dd>{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div className={s.coachDialogActions}>
+              <AssistantButton
+                className={s.ctaPrimary}
+                preset={{ intent: 'demo', coach: spotlight.name }}
+              >
+                Train with {firstName(spotlight.name)} <ArrowUpRight size={17} aria-hidden="true" />
+              </AssistantButton>
+              {spotlight.instagram && (
+                <a
+                  className={s.ctaGhost}
+                  href={`https://www.instagram.com/${spotlight.instagram}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <InstagramGlyph /> @{spotlight.instagram}
+                </a>
+              )}
+            </div>
+          </div>
+        </article>
+      )}
 
       <div className={s.rosterHead}>
         <h3>
-          The roster <span>{roster.length}</span>
+          {directory ? 'Coach directory' : 'The roster'} <span>{coaches.length}</span>
         </h3>
-        {roster.length >= 8 && filters.length > 1 && (
+        {directory && (
+          <label className={s.coachSearch}>
+            <Search size={16} aria-hidden="true" />
+            <span className={s.visuallyHidden}>Search coaches</span>
+            <input
+              type="search"
+              value={query}
+              placeholder="Search by name or specialty"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        )}
+        {coaches.length >= 8 && filters.length > 1 && (
           <div className={s.filterRow} role="group" aria-label="Filter coaches by specialty">
             <button
               type="button"
@@ -274,14 +310,16 @@ export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
             ))}
           </div>
         )}
-        <div className={s.carouselNav}>
-          <button type="button" aria-label="Previous coaches" onClick={() => scrollBy(-1)}>
-            <ChevronLeft size={20} aria-hidden="true" />
-          </button>
-          <button type="button" aria-label="Next coaches" onClick={() => scrollBy(1)}>
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-        </div>
+        {!directory && (
+          <div className={s.carouselNav}>
+            <button type="button" aria-label="Previous coaches" onClick={() => scrollBy(-1)}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <button type="button" aria-label="Next coaches" onClick={() => scrollBy(1)}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
 
       <ul
@@ -311,11 +349,16 @@ export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
           </li>
         ))}
       </ul>
-      <p className={s.carouselCount} aria-hidden="true">
-        {String(Math.min(page + 1, limited.length)).padStart(2, '0')} /{' '}
-        {String(limited.length).padStart(2, '0')}
-      </p>
-      {visible.length > DESKTOP_LIMIT && (
+      {directory && !visible.length && (
+        <p className={s.directoryEmpty}>No coach matches “{query}”. Try another specialty.</p>
+      )}
+      {!directory && (
+        <p className={s.carouselCount} aria-hidden="true">
+          {String(Math.min(page + 1, limited.length)).padStart(2, '0')} /{' '}
+          {String(limited.length).padStart(2, '0')}
+        </p>
+      )}
+      {!directory && visible.length > DESKTOP_LIMIT && (
         <div className={s.rosterMore}>
           <button
             type="button"
@@ -325,10 +368,13 @@ export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
           >
             {showAll ? 'Show fewer coaches' : `Show all ${visible.length} coaches`}
           </button>
+          <Link className={s.ctaGhost} href="/coaches">
+            Open the coach directory <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       )}
 
-      {roster.length >= 6 && (
+      {!directory && roster.length >= 6 && (
         <div className={s.faceWall} aria-hidden="true">
           <div className={s.faceTrack}>
             {[...roster, ...roster].map((coach, index) => (
@@ -336,7 +382,7 @@ export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
                 <span className={s.faceImage}>
                   <Portrait coach={coach} sizes="56px" />
                 </span>
-                {firstName(coach.name)}
+                {shortName(coach)}
               </span>
             ))}
           </div>

@@ -403,7 +403,8 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
   async function importBuiltIn() {
     setBusy(true);
     try {
-      for (const coach of builtInCoaches) {
+      // Real coaches only; the mockup placeholders are not copied.
+      for (const coach of builtInCoaches.filter((item) => !item.sample)) {
         let imageId: string | null = null;
         if (coach.photo) {
           const response = await fetch(coach.photo);

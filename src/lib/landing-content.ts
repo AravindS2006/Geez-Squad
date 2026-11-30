@@ -98,8 +98,60 @@ export const studioInfo = {
   phone: studioContact.phone,
   email: studioContact.email,
   mapsQuery: 'Geez Squad Saligramam Chennai',
+  /** The studio's Facebook page URL; the Facebook tile shows once this is set. */
+  facebook: '' as string,
   yearsOfExcellence: '15+',
 };
+
+export type GallerySource = 'studio' | 'instagram' | 'facebook' | 'google' | 'maps';
+
+export type GalleryShot = {
+  /** An image under public/ (for example public/images/social/…). */
+  src: string;
+  alt: string;
+  source: GallerySource;
+  caption: string;
+  /** The post or listing the photo came from, when it should link back. */
+  href?: string;
+};
+
+/**
+ * Photos for the animated "Who we are" gallery. Add the studio's own social media photos here
+ * (save them under public/images/social/ as .webp, about 900 px on the long side) with their
+ * source, and the gallery rotates through them with a badge for where each came from.
+ */
+export const studioGallery: GalleryShot[] = [
+  {
+    src: '/images/studio-founders.webp',
+    alt: 'Geez Squad coaches celebrating with a client at the studio',
+    source: 'studio',
+    caption: 'Celebrating a client win',
+  },
+  {
+    src: '/coaches/jeeva.webp',
+    alt: 'Jeeva Sundaramoorthy, founder of Geez Squad',
+    source: 'studio',
+    caption: 'Founder Jeeva on the floor',
+  },
+  {
+    src: '/coaches/peter-pradeep.webp',
+    alt: 'Peter Pradeep, Geez Squad head coach',
+    source: 'studio',
+    caption: '10× Mr. Tamil Nadu, head coach',
+  },
+  {
+    src: '/coaches/madhumitha.webp',
+    alt: 'Madhumitha, Geez Squad aerobic trainer',
+    source: 'studio',
+    caption: 'Kickboxing & aerobics',
+  },
+  {
+    src: '/coaches/nandha.webp',
+    alt: 'Nandha, Geez Squad head coach',
+    source: 'studio',
+    caption: 'Discipline, every session',
+  },
+];
 
 export const coaches: CoachProfile[] = [
   {
@@ -157,6 +209,50 @@ export const coaches: CoachProfile[] = [
     focus: 'Combat & cardio',
   },
 ];
+
+/**
+ * Mockup profiles for the rest of the team (the studio has 20+ coaches). Each uses the same
+ * posed mockup portrait and a placeholder bio, and shows a "Sample" tag until the studio
+ * replaces it with the coach's real photo, name and bio (Administration → Showcase, or this
+ * list). "Start from current coaches" skips them.
+ */
+const MOCKUP_ROLES: { title: string; focus: CoachFocus; specialties: string[] }[] = [
+  { title: 'Strength coach', focus: 'Strength', specialties: ['Strength', 'Powerlifting'] },
+  { title: 'Mobility coach', focus: 'Mobility', specialties: ['Mobility', 'Yoga'] },
+  {
+    title: 'Transformation coach',
+    focus: 'Transformation',
+    specialties: ['Fat loss', 'Transformation'],
+  },
+  {
+    title: 'HIIT & conditioning coach',
+    focus: 'Combat & cardio',
+    specialties: ['HIIT', 'Conditioning'],
+  },
+  { title: 'Nutrition coach', focus: 'Nutrition', specialties: ['Nutrition', 'Meal plans'] },
+  { title: 'Personal trainer', focus: 'Strength', specialties: ['Personal training', 'Strength'] },
+];
+
+export const MOCKUP_COACH_PHOTO = '/coaches/mockup-pose.svg';
+
+export const mockupCoaches: CoachProfile[] = Array.from({ length: 18 }, (_, index) => {
+  const role = MOCKUP_ROLES[index % MOCKUP_ROLES.length];
+  const number = String(index + 5).padStart(2, '0');
+  return {
+    id: `mockup-${number}`,
+    name: `Squad coach ${number}`,
+    title: role.title,
+    bio: `Profile coming soon. A certified Geez Squad ${role.title.toLowerCase()}; photo, name and bio will be added by the studio.`,
+    specialties: role.specialties,
+    stats: [],
+    photo: MOCKUP_COACH_PHOTO,
+    focus: role.focus,
+    sample: true,
+  };
+});
+
+/** The full fallback roster: the real coaches first, then the mockups. */
+export const allCoaches: CoachProfile[] = [...coaches, ...mockupCoaches];
 
 export const achievers: Achiever[] = [
   {

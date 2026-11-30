@@ -21,8 +21,10 @@ This release implements that feedback. It is the source of truth for the new con
 
 ## Contracts that changed
 
-- **Counting (`profile-v12`)**: reach 65% of the coach-approved range and spend at least
-  65% of the cycle in an acceptable position to count. Shortfalls count as partial
+- **Counting (`profile-v12`)**: reach 65% of the coach-approved range to count. A rep
+  is rejected as a different movement only when over 35% of it is in an invalid position
+  and it ends invalid, or when 60% or more of it is invalid (`WRONG_MOVEMENT_SHARE`), so
+  brief landmark noise on a slow device never costs a rep. Shortfalls count as partial
   (`partialReps`) and lower rep quality. Too-fast reps (under `FAST_REP_SHARE` of the
   minimum duration) and mostly-invalid cycles are rejected. The synthetic regression table
   in `tests/pose-regression.test.ts` was re-derived for v12. It is still synthetic, not

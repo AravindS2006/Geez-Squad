@@ -67,6 +67,9 @@
   font-size: var(--fs-sm);
   counter-reset: step;
 }
+.steps li svg {
+  flex: none;
+}
 .steps li {
   display: flex;
   align-items: center;
@@ -82,4 +85,56 @@
   color: var(--success);
   font-size: var(--fs-sm);
   font-weight: 600;
+}
+.compact {
+  position: relative;
+  max-width: 340px;
+  margin: 0;
+  padding: 12px 12px 12px 14px;
+  box-shadow: var(--shadow-3);
+}
+.compact .copy {
+  padding-right: 36px;
+}
+.compact .install {
+  min-height: 44px;
+}
+.dismiss {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.dismiss:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+.updateBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 12px;
+}
+.updateBanner button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-1);
+  font-weight: 800;
+  cursor: pointer;
+}
+.updateBanner button:focus-visible {
+  outline: 3px solid var(--surface-1);
+  outline-offset: 2px;
 }

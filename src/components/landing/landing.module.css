@@ -3076,73 +3076,284 @@
   border-color: var(--lx-lime);
   opacity: 1;
 }
-.socialTiles {
+/* Social cards: Instagram profile, Google Maps, Google reviews (and Facebook when set). */
+.socialCards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
-.socialTiles a {
-  display: flex;
-  align-items: center;
+.instaCard,
+.mapCard,
+.reviewCard,
+.fbCard {
+  position: relative;
+  display: grid;
+  align-content: start;
   gap: 10px;
-  min-height: 56px;
-  padding: 10px 12px;
-  border: 1px solid var(--lx-line);
-  border-radius: 14px;
-  background: var(--lx-glass);
+  min-width: 0;
+  padding: 14px;
+  border-radius: 20px;
   color: var(--lx-text);
   text-decoration: none;
+  overflow: hidden;
   transition:
     transform var(--dur) var(--ease),
-    border-color var(--dur) var(--ease);
+    box-shadow var(--dur) var(--ease);
 }
-.socialTiles a:hover {
-  border-color: var(--lx-lime);
-  transform: translateY(-3px);
+.instaCard:hover,
+.mapCard:hover,
+.reviewCard:hover,
+.fbCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 40px -22px rgb(0 0 0 / 45%);
 }
-.socialTiles strong {
-  display: block;
-  font-size: 13px;
+.instaCard {
+  grid-column: 1 / -1;
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--lx-card), var(--lx-card)) padding-box,
+    linear-gradient(120deg, #feda75, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5) border-box;
+  background-size:
+    100% 100%,
+    300% 300%;
+  animation: instaBorder 8s ease-in-out infinite;
 }
-.socialTiles small {
-  color: var(--lx-muted);
-  font-size: 12px;
+@keyframes instaBorder {
+  50% {
+    background-position:
+      0 0,
+      100% 100%;
+  }
 }
-.socialIcon {
-  position: relative;
+.instaHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.storyRing {
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(#feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5, #feda75);
+  animation: spin 6s linear infinite;
+}
+.storyRing svg {
+  border: 3px solid var(--lx-card);
+  border-radius: 50%;
+  animation: spin 6s linear infinite reverse;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.instaWho {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.instaWho strong {
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.instaWho small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lx-muted);
+  font-size: 12px;
+}
+.followPill {
+  flex: none;
+  padding: 9px 16px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, #d62976, #962fbf);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.instaGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.instaCell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--lx-card-2);
+  overflow: hidden;
+}
+.instaCell img {
+  object-fit: cover;
+  transition: transform 0.5s var(--ease);
+}
+.instaCard:hover .instaCell img {
+  transform: scale(1.08);
+}
+.instaHeart {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  color: #fff;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 45%));
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+  transition:
+    opacity 0.25s var(--ease),
+    transform 0.35s var(--ease);
+}
+.instaCell:hover .instaHeart {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.15);
+}
+.mapCard,
+.reviewCard,
+.fbCard {
+  border: 1px solid var(--lx-line);
+  background: var(--lx-card);
+}
+.mapArt {
+  position: relative;
+  display: block;
+  height: 86px;
+  margin: -14px -14px 0;
+  overflow: hidden;
+}
+.mapArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mapLand {
+  fill: #e8f0e3;
+}
+.mapRoadMain {
+  fill: none;
+  stroke: #fbd46d;
+  stroke-width: 7;
+}
+.mapRoad {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+}
+.mapPark {
+  fill: #c7e3b8;
+}
+.mapPin {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  color: #ea4335;
+  transform: translateX(-50%);
+  animation: pinDrop 2.4s var(--ease) infinite;
+}
+@keyframes pinDrop {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  12% {
+    transform: translate(-50%, -12px);
+  }
+  24% {
+    transform: translate(-50%, 0);
+  }
+}
+.mapPulse {
+  position: absolute;
+  left: 50%;
+  top: 46px;
+  width: 16px;
+  height: 6px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: rgb(234 67 53 / 45%);
+  animation: ping 2.4s ease-out infinite;
+}
+.cardText {
+  display: grid;
+  gap: 2px;
+}
+.cardText strong {
+  font-size: 15px;
+}
+.cardText small {
+  color: var(--lx-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cardGo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lx-text);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.googleBadge,
+.fbBadge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #fff;
+  color: #4285f4;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+}
+.fbBadge {
+  background: #1877f2;
   color: #fff;
 }
-.socialIcon[data-source='instagram'] {
-  background: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af);
+.googleBar {
+  display: flex;
+  gap: 3px;
+  height: 4px;
 }
-.socialIcon[data-source='maps'] {
-  background: #1a73e8;
+.googleBar i {
+  flex: 1;
+  border-radius: 2px;
+  background: #4285f4;
+  transform-origin: left;
+  animation: barGrow 2.8s var(--ease) infinite;
 }
-.socialIcon[data-source='google'] {
+.googleBar i:nth-child(2) {
   background: #ea4335;
+  animation-delay: 0.15s;
 }
-.socialIcon[data-source='facebook'] {
-  background: #1877f2;
+.googleBar i:nth-child(3) {
+  background: #fbbc05;
+  animation-delay: 0.3s;
 }
-.mapPing {
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  box-shadow: 0 0 0 0 rgb(26 115 232 / 55%);
-  animation: ping 2s ease-out infinite;
+.googleBar i:nth-child(4) {
+  background: #34a853;
+  animation-delay: 0.45s;
+}
+@keyframes barGrow {
+  0% {
+    transform: scaleX(0.2);
+  }
+  40%,
+  100% {
+    transform: scaleX(1);
+  }
 }
 @keyframes ping {
   to {
     box-shadow: 0 0 0 12px rgb(26 115 232 / 0%);
+    opacity: 0;
+    transform: scale(2.4);
   }
 }
 

@@ -165,7 +165,7 @@ export function GeezLogo({
   label = 'Geez Squad',
 }: {
   tone?: 'light' | 'ink';
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'nav' | 'md' | 'lg';
   wordmark?: boolean;
   layout?: 'stacked' | 'inline';
   animated?: boolean;

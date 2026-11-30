@@ -175,44 +175,12 @@
   box-shadow: 0 6px 24px #0003;
 }
 .app-install {
+  /* Position only; the card inside (install-app-card.module.css) carries the look. */
   position: fixed;
   z-index: 50;
   right: 18px;
   top: max(10px, env(safe-area-inset-top));
-  max-width: 300px;
-  background: #f7f6f3;
-  color: #282725;
-  border: 1px solid #bcbbb8;
-  border-radius: 10px;
-  font-size: var(--fs-md);
-  box-shadow: 0 4px 18px #0001;
-}
-.app-install summary {
-  cursor: pointer;
-  padding: 12px 48px 12px 12px;
-  min-height: 44px;
-}
-.app-install p {
-  padding: 0 12px;
-  line-height: 1.6;
-}
-.app-install button:not(.install-dismiss) {
-  margin: 0 12px 12px;
-}
-.app-install .install-dismiss {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 10px;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: #282725;
-  cursor: pointer;
+  max-width: 340px;
 }
 body:has([aria-modal='true']) .app-install {
   display: none;

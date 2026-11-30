@@ -20,6 +20,9 @@
 .sm {
   --dot: 10px;
 }
+.nav {
+  --dot: 13px;
+}
 .md {
   --dot: 14px;
 }
@@ -117,6 +120,9 @@
   padding-left: 0;
   font-size: calc(var(--dot) * 1.5);
   letter-spacing: 0.12em;
+  /* Bebas caps sit high in their line box; this centres them on the circles. */
+  line-height: 0.82;
+  padding-top: 0.1em;
 }
 .light .word {
   color: #d9d9d6;

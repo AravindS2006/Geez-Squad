@@ -1,32 +1,51 @@
 'use client';
 /**
- * "Get the app" card on the login page. One tap installs where the browser supports it
- * (Chrome, Edge, Samsung Internet on Android and desktop); iPhone Safari and other browsers get
- * the two steps to add it to the home screen. Hidden once the app runs installed.
+ * "Get the app" card. The full card sits on the login page; the compact one floats inside the
+ * signed-in app. One tap installs where the browser supports it (Chrome, Edge, Samsung
+ * Internet on Android and desktop); iPhone Safari and other browsers get the two steps to add
+ * it to the home screen. Hidden once the app runs installed.
  */
 import { useState } from 'react';
-import { Check, Download, MoreVertical, PlusSquare, Share, Smartphone } from 'lucide-react';
+import { Check, Download, MoreVertical, PlusSquare, Share, Smartphone, X } from 'lucide-react';
 import { GeezMark } from './geez-mark';
 import { promptInstall, useInstallState } from './pwa-install-store';
 import s from './install-app-card.module.css';
 
-export function InstallAppCard() {
+export function InstallAppCard({
+  compact = false,
+  onDismiss,
+}: {
+  compact?: boolean;
+  onDismiss?: () => void;
+}) {
   const { prompt, installed, platform } = useInstallState();
   const [accepted, setAccepted] = useState(false);
   const [steps, setSteps] = useState(false);
+  const titleId = compact ? 'install-title-compact' : 'install-title';
   if (installed) return null;
   return (
-    <aside className={s.card} aria-labelledby="install-title">
+    <aside className={compact ? `${s.card} ${s.compact}` : s.card} aria-labelledby={titleId}>
       <span className={s.icon} aria-hidden="true">
-        <GeezMark size={48} animated />
+        <GeezMark size={compact ? 40 : 48} animated />
       </span>
       <div className={s.copy}>
-        <h2 id="install-title">Get the Geez Squad app</h2>
+        <h2 id={titleId}>{compact ? 'Install Geez Squad' : 'Get the Geez Squad app'}</h2>
         <p>
-          Free. Opens from your home screen, full screen and fast, with check-in, workouts and your
-          coach one tap away.
+          {compact
+            ? 'One tap from your home screen, full screen and fast.'
+            : 'Free. Opens from your home screen, full screen and fast, with check-in, workouts and your coach one tap away.'}
         </p>
       </div>
+      {onDismiss && (
+        <button
+          type="button"
+          className={s.dismiss}
+          aria-label="Dismiss install suggestion"
+          onClick={onDismiss}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      )}
       {accepted ? (
         <p className={s.done} role="status">
           <Check size={16} aria-hidden="true" /> Installing. Find Geez Squad on your home screen.

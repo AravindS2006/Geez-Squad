@@ -378,15 +378,8 @@ export const monthlyChallenges: MonthlyChallenge[] = [
   },
 ];
 
+/** The Geez method explorer; the first entry is selected by default. */
 export const movements: Movement[] = [
-  {
-    id: 'deep-squat-reach',
-    name: 'Deep squat reach',
-    kind: 'Mobility',
-    figure: 'squathold',
-    benefit: 'Opens ankles, hips and the upper back in one position you will use every day.',
-    cues: ['Heels down, knees wide', 'Chest proud, reach long', 'Breathe into the bottom'],
-  },
   {
     id: 'worlds-greatest',
     name: 'World’s greatest stretch',
@@ -398,6 +391,14 @@ export const movements: Movement[] = [
       'Rotate and reach to the sky',
       'Eyes follow the hand',
     ],
+  },
+  {
+    id: 'deep-squat-reach',
+    name: 'Deep squat reach',
+    kind: 'Mobility',
+    figure: 'squathold',
+    benefit: 'Opens ankles, hips and the upper back in one position you will use every day.',
+    cues: ['Heels down, knees wide', 'Chest proud, reach long', 'Breathe into the bottom'],
   },
   {
     id: 'hip-flexor',

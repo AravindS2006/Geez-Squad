@@ -4,7 +4,7 @@ export type LandingTheme = 'dark' | 'light';
 /** Cookie that remembers the visitor's landing theme, read on the server so nothing flashes. */
 export const LANDING_THEME_COOKIE = 'geez-landing-theme';
 
-/** Anything but an explicit "light" keeps the studio's black look. */
+/** White is the default; the studio's black look only when the visitor chose it. */
 export function landingTheme(value: string | undefined | null): LandingTheme {
-  return value === 'light' ? 'light' : 'dark';
+  return value === 'dark' ? 'dark' : 'light';
 }

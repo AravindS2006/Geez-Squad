@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { MapPin, Pause, Play } from 'lucide-react';
+import { ArrowUpRight, Heart, MapPin, Pause, Play } from 'lucide-react';
+import { GeezMark } from '@/components/geez-mark';
 import type { GallerySource, GalleryShot } from '@/lib/landing-content';
 import { FacebookGlyph, GoogleGlyph, InstagramGlyph } from './social-icons';
 import s from './landing.module.css';
@@ -143,59 +144,94 @@ export function StudioGallery({
           ))}
         </div>
       )}
-      <ul className={s.socialTiles} aria-label="Geez Squad online">
-        <li>
-          <a
-            href={`https://www.instagram.com/${instagram}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className={s.socialIcon} data-source="instagram">
-              <InstagramGlyph size={20} />
+      <div className={s.socialCards} aria-label="Geez Squad online" role="group">
+        <a
+          className={s.instaCard}
+          href={`https://www.instagram.com/${instagram}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className={s.instaHead}>
+            <span className={s.storyRing} aria-hidden="true">
+              <GeezMark size={44} />
             </span>
-            <span>
+            <span className={s.instaWho}>
               <strong>@{instagram}</strong>
-              <small>Workouts, wins & reels</small>
+              <small>
+                <InstagramGlyph size={13} /> Workouts, client wins & reels
+              </small>
             </span>
-          </a>
-        </li>
-        <li>
-          <a href={maps} target="_blank" rel="noopener noreferrer">
-            <span className={s.socialIcon} data-source="maps">
-              <MapPin size={20} aria-hidden="true" />
-              <i className={s.mapPing} aria-hidden="true" />
+            <span className={s.followPill}>Follow</span>
+          </span>
+          <span className={s.instaGrid} aria-hidden="true">
+            {shots.slice(0, 3).map((shot) => (
+              <span key={shot.src} className={s.instaCell}>
+                <Image
+                  src={shot.src}
+                  alt=""
+                  fill
+                  sizes="120px"
+                  unoptimized={shot.src.endsWith('.svg')}
+                />
+                <Heart className={s.instaHeart} size={22} fill="currentColor" />
+              </span>
+            ))}
+          </span>
+        </a>
+        <a className={s.mapCard} href={maps} target="_blank" rel="noopener noreferrer">
+          <span className={s.mapArt} aria-hidden="true">
+            <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">
+              <rect width="160" height="90" className={s.mapLand} />
+              <path d="M-5 62 C40 50 70 72 165 40" className={s.mapRoadMain} />
+              <path d="M30 -5 L52 95 M108 -5 L96 95 M-5 22 L165 30" className={s.mapRoad} />
+              <circle cx="128" cy="70" r="14" className={s.mapPark} />
+            </svg>
+            <span className={s.mapPin}>
+              <MapPin size={26} fill="currentColor" />
             </span>
-            <span>
-              <strong>Google Maps</strong>
-              <small>{area}</small>
-            </span>
-          </a>
-        </li>
-        <li>
-          <a href={reviews} target="_blank" rel="noopener noreferrer">
-            <span className={s.socialIcon} data-source="google">
-              <GoogleGlyph size={20} />
-            </span>
-            <span>
-              <strong>Google reviews</strong>
-              <small>Read what members say</small>
-            </span>
-          </a>
-        </li>
+            <i className={s.mapPulse} />
+          </span>
+          <span className={s.cardText}>
+            <strong>Find us on Google Maps</strong>
+            <small>{area}</small>
+          </span>
+          <span className={s.cardGo}>
+            Directions <ArrowUpRight size={15} aria-hidden="true" />
+          </span>
+        </a>
+        <a className={s.reviewCard} href={reviews} target="_blank" rel="noopener noreferrer">
+          <span className={s.googleBadge} aria-hidden="true">
+            <GoogleGlyph size={26} />
+          </span>
+          <span className={s.cardText}>
+            <strong>Google reviews</strong>
+            <small>Read what members say, or leave yours</small>
+          </span>
+          <span className={s.googleBar} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className={s.cardGo}>
+            Read reviews <ArrowUpRight size={15} aria-hidden="true" />
+          </span>
+        </a>
         {facebook && (
-          <li>
-            <a href={facebook} target="_blank" rel="noopener noreferrer">
-              <span className={s.socialIcon} data-source="facebook">
-                <FacebookGlyph size={20} />
-              </span>
-              <span>
-                <strong>Facebook</strong>
-                <small>Studio news & events</small>
-              </span>
-            </a>
-          </li>
+          <a className={s.fbCard} href={facebook} target="_blank" rel="noopener noreferrer">
+            <span className={s.fbBadge} aria-hidden="true">
+              <FacebookGlyph size={24} />
+            </span>
+            <span className={s.cardText}>
+              <strong>Facebook</strong>
+              <small>Studio news & events</small>
+            </span>
+            <span className={s.cardGo}>
+              Like the page <ArrowUpRight size={15} aria-hidden="true" />
+            </span>
+          </a>
         )}
-      </ul>
+      </div>
     </div>
   );
 }

@@ -3850,6 +3850,30 @@
   }
 }
 
+/* Touch screens: every chip, tab and call to action is at least 44px to tap. */
+@media (pointer: coarse) {
+  :is(
+    .orbitTab,
+    .orbitPause,
+    .galleryPause,
+    .burnChip,
+    .filterChip,
+    .ctaGhost,
+    .ctaInk,
+    .ctaWhatsApp,
+    .ctaOutlineDark,
+    .skip
+  ) {
+    min-height: 44px;
+  }
+  :is(.orbitPause, .galleryPause) {
+    min-width: 44px;
+  }
+  /* Safari on iPhone zooms into fields under 16px. */
+  .coachSearch input {
+    font-size: 16px !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .landing *,
   .landing *::before,

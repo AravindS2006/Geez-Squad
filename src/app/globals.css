@@ -366,6 +366,7 @@ small {
 }
 .error-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -443,6 +444,7 @@ small {
 .app-layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .navigation-close {
   display: none;
@@ -710,6 +712,7 @@ small {
 }
 .coach-stage:fullscreen .coach-primary-feed {
   height: calc(100vh - 110px);
+  height: calc(100dvh - 110px);
 }
 @media (max-width: 760px) {
   .navigation-close {
@@ -849,6 +852,10 @@ small {
 @media (max-width: 760px) {
   .main-shell.has-quick-access {
     padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Toasts sit above the quick-access bar instead of on top of it. */
+  body:has(.main-shell.has-quick-access) .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-quick-access {
     position: fixed;
@@ -1835,7 +1842,7 @@ small {
 }
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
@@ -2732,6 +2739,7 @@ small {
 }
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: #fff;
@@ -2744,6 +2752,7 @@ small {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .auth-story > .brand {
   align-self: flex-start;

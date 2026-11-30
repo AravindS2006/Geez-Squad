@@ -314,6 +314,22 @@ body:has([aria-modal='true']) .app-install {
   width: 44px;
   height: 44px;
 }
+@media (max-width: 760px) {
+  /* The seven days take the full width on phones; the week arrows move to a row below. */
+  .nutrition-days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .nutrition-days .icon-button {
+    grid-row: 2;
+    grid-column: 1 / 4;
+    justify-self: start;
+  }
+  .nutrition-days .icon-button:last-child {
+    grid-column: 5 / 8;
+    justify-self: end;
+  }
+}
 .nutrition-day {
   display: grid;
   justify-items: center;

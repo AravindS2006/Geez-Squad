@@ -742,3 +742,45 @@ input[type='radio'] {
   color: var(--text-3);
   font-size: var(--fs-xs);
 }
+
+/* ---------- Touch screens (iPhone first) ---------- */
+/* Every control is at least 44px to tap, the iOS guideline. Camera practice and the live
+   room keep their measured geometry (excluded by the same scope as the rules above). */
+@media (pointer: coarse) {
+  :is(
+    .button,
+    .button.small-button,
+    .icon-button,
+    .text-link,
+    .segmented button,
+    .ops-tabs button,
+    .ops-chart-footer button,
+    .auth-switch button,
+    .sidebar .nav-item
+  ):not(:is(.meeting-practice, .live-studio, [data-assistant]) *) {
+    min-height: 44px;
+  }
+  :is(.icon-button, .notification-button):not(
+    :is(.meeting-practice, .live-studio, [data-assistant]) *
+  ) {
+    min-width: 44px;
+    height: auto;
+    min-height: 44px;
+  }
+  .demo-banner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+/* Safari on iPhone zooms the page into any field whose text is under 16px, and stays zoomed.
+   Touch screens only, so desktop sizes are unchanged. */
+@media (pointer: coarse) {
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']),
+    select,
+    textarea
+  ) {
+    font-size: max(16px, 1em) !important;
+  }
+}

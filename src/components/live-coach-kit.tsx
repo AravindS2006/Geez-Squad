@@ -182,7 +182,7 @@ export function IntervalTimer({
             checked={announce}
             onChange={(event) => setAnnounce(event.target.checked)}
           />
-          Announce Work/Rest to the class
+          Announce Work/Rest in the session
         </label>
       </div>
     </section>

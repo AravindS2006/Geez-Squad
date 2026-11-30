@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, User, Users } from 'lucide-react';
 import { MAX_CLASS_CLIENTS } from '@/lib/class-policy';
 import { localDateTime, parseSessionTime } from '@/lib/session-timing';
 import type { ClassView, WorkspaceData } from '@/lib/types';
@@ -95,11 +95,18 @@ export function ScheduleForm({
       <div className="session-mode" role="radiogroup" aria-label="Session type">
         {(
           [
-            ['solo', '1-on-1 coaching', 'One trainee, your full attention. Recommended.'],
+            ['solo', '1-on-1 coaching', 'One trainee, your full attention.'],
             ['squad', 'Small squad', `Two to ${MAX_CLASS_CLIENTS} trainees in one call.`],
           ] as const
         ).map(([value, label, hint]) => (
           <label key={value} className="session-mode-option" data-selected={mode === value}>
+            <span className="session-mode-icon" aria-hidden="true">
+              {value === 'solo' ? <User size={20} /> : <Users size={20} />}
+            </span>
+            <span>
+              <strong>{label}</strong>
+              <small>{hint}</small>
+            </span>
             <input
               type="radio"
               name="sessionMode"
@@ -114,10 +121,6 @@ export function ScheduleForm({
                 } else setCapacity((current) => Math.max(2, current));
               }}
             />
-            <span>
-              <strong>{label}</strong>
-              <small>{hint}</small>
-            </span>
           </label>
         ))}
       </div>
@@ -223,7 +226,7 @@ export function ScheduleForm({
         of them when the session ends.
         {session && ' Changes appear on the enrolled trainees’ calendars after you save.'}
       </p>
-      <h3>
+      <h3 className="participant-heading">
         {mode === 'solo' ? 'Choose your trainee' : 'Squad trainees'}{' '}
         <span className="subtle">
           {selectedCount} of {mode === 'solo' ? 1 : MAX_CLASS_CLIENTS} selected
@@ -243,7 +246,7 @@ export function ScheduleForm({
                   setCapacity((value) => Math.max(value, data.clients.length));
               }}
             />{' '}
-            Include all clients
+            Include all trainees
           </label>
           <button
             type="button"
@@ -273,6 +276,8 @@ export function ScheduleForm({
           .filter((client) => client.name.toLowerCase().includes(search.toLowerCase()))
           .map((client, index) => (
             <label key={client.id}>
+              <Avatar name={client.name} small index={index} />
+              <span className="participant-name">{client.name}</span>
               <input
                 type={mode === 'solo' ? 'radio' : 'checkbox'}
                 name={mode === 'solo' ? 'soloTrainee' : undefined}
@@ -285,8 +290,6 @@ export function ScheduleForm({
                 }
                 onChange={(event) => pick(client.id, event.target.checked)}
               />
-              <Avatar name={client.name} small index={index} />
-              {client.name}
             </label>
           ))}
       </div>

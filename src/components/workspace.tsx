@@ -900,6 +900,11 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           {coach && !admin && activeView === 'classes' && <HostedClasses />}
           {activeView === 'benefits' && !data.demo && (
             <>
+              <PageHeading
+                eyebrow="YOUR STUDIO"
+                title="My membership & classes"
+                text="Your membership, studio class bookings and visits."
+              />
               <MemberMembership />
               <MyBookings />
             </>
@@ -987,7 +992,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                       {upcoming[0]
                         ? `${dateLabel(upcoming[0].startsAt)} · ${timeLabel(upcoming[0].startsAt)}${studioTimeLabel(upcoming[0].startsAt) ? ` (studio ${studioTimeLabel(upcoming[0].startsAt)})` : ''} · ${upcoming[0].duration} min`
                         : coach
-                          ? 'Bring your clients together for a session that moves them forward.'
+                          ? 'Schedule a 1-on-1 session and move each trainee forward.'
                           : 'Your coach’s sessions will appear here. Practice locally while you wait.'}
                     </p>
                     {upcoming[0] && (
@@ -996,8 +1001,11 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                           <Avatar key={p.id} name={p.name} index={i} small />
                         ))}
                         <span>
-                          {upcoming[0].participantCount ?? upcoming[0].participants.length}{' '}
-                          {coach ? 'enrolled' : 'enrolled including you'}
+                          {(upcoming[0].participantCount ?? upcoming[0].participants.length) === 1
+                            ? coach
+                              ? `1-on-1 with ${upcoming[0].participants[0]?.name ?? 'your trainee'}`
+                              : '1-on-1 with your coach'
+                            : `${upcoming[0].participantCount ?? upcoming[0].participants.length} ${coach ? 'enrolled' : 'enrolled including you'}`}
                         </span>
                       </div>
                     )}
@@ -1091,7 +1099,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                         text={
                           admin
                             ? 'Add your first member and assign their membership.'
-                            : 'An admin can assign trainees to you from Team. You can still prepare plans and host appointed classes.'
+                            : 'An admin can assign trainees to you from Team. You can still prepare plans and host the sessions you are given.'
                         }
                         action={
                           admin ? (
@@ -1144,7 +1152,16 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             </>
           )}
           {coach && !data.demo && activeView === 'clients' && <InPersonTrainees />}
-          {coach && activeView === 'check-ins' && <CheckInRegister data={data} />}
+          {coach && activeView === 'check-ins' && (
+            <>
+              <PageHeading
+                eyebrow="DAILY COACHING"
+                title="Check-ins"
+                text="How each trainee is feeling today: energy, soreness, sleep and recovery."
+              />
+              <CheckInRegister data={data} />
+            </>
+          )}
           {activeView === 'clients' && (
             <>
               <PageHeading
@@ -1981,8 +1998,10 @@ function SessionRows({
             <span>
               {timeLabel(c.startsAt)}–
               {timeLabel(new Date(Date.parse(c.startsAt) + c.duration * 60000).toISOString())} ·{' '}
-              {c.duration} min · {c.participantCount ?? c.participants.length}{' '}
-              {(c.participantCount ?? c.participants.length) === 1 ? 'participant' : 'participants'}
+              {c.duration} min ·{' '}
+              {c.capacity === 1
+                ? '1-on-1'
+                : `${c.participantCount ?? c.participants.length} ${(c.participantCount ?? c.participants.length) === 1 ? 'participant' : 'participants'}`}
             </span>
             {studioTimeLabel(c.startsAt) && (
               <small className="session-zone">

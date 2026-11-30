@@ -3726,21 +3726,20 @@
 }
 
 @media (max-width: 760px) {
-  /* Room for the theme toggle, login and trial in the phone header: the logo takes the width
-     left over (about 10.5px circles at 390px wide, 14px on the largest phones). */
+  /* Phone header: logo, theme toggle and login only. The free trial stays one tap away in the
+     hero ("Book a free trial"), so the logo can be large and clear. */
   .header {
     gap: 12px;
   }
+  .header .ctaSmall {
+    display: none;
+  }
   .header .brand > span {
-    --dot: clamp(9px, 13.2vw - 41px, 14px);
+    --dot: 20px;
   }
   .header .loginLink {
     padding: 0 6px;
     font-size: 13px;
-    white-space: nowrap;
-  }
-  .header .ctaSmall {
-    padding: 0 14px;
     white-space: nowrap;
   }
   .playGrid,

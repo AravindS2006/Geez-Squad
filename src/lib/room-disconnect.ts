@@ -62,14 +62,15 @@ export function disconnectPolicy(reason: number | undefined): DisconnectPolicy {
   if (code === R.PARTICIPANT_REMOVED)
     return {
       kind: 'removed',
-      message: 'You were removed from the class video. If your access changed, contact your coach.',
+      message:
+        'You were removed from the session video. If your access changed, contact your coach.',
       offerRejoin: true,
       autoRejoin: false,
     };
   if (code === R.ROOM_DELETED || code === R.ROOM_CLOSED)
     return {
       kind: 'ended',
-      message: 'Class video ended.',
+      message: 'The session video ended.',
       offerRejoin: false,
       autoRejoin: false,
     };

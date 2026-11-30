@@ -7,7 +7,7 @@
  * iPhone Safari and other browsers get the two steps to add it to the home screen. Hidden once
  * the app runs installed.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Download,
@@ -33,6 +33,27 @@ export function InstallAppCard({
   const { prompt, installed, platform } = useInstallState();
   const [accepted, setAccepted] = useState(false);
   const [steps, setSteps] = useState(false);
+  // Chromium browsers (Chrome, Brave, Edge, Samsung Internet) announce that the app can be
+  // installed only after the visitor has used the page for a moment. A tap before that waits
+  // for the announcement and then opens the install popup, instead of showing menu steps.
+  const [waiting, setWaiting] = useState(false);
+  const usesPrompt = platform === 'android' || platform === 'desktop';
+  useEffect(() => {
+    if (!waiting) return;
+    if (prompt) {
+      void promptInstall().then((ok) => {
+        setWaiting(false);
+        setAccepted(ok);
+      });
+      return;
+    }
+    // Browsers that never announce it (Firefox, some others) get the menu steps.
+    const timer = window.setTimeout(() => {
+      setWaiting(false);
+      setSteps(true);
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, [waiting, prompt]);
   const titleId = compact ? 'install-title-compact' : 'install-title';
   if (installed) return null;
   return (
@@ -68,6 +89,14 @@ export function InstallAppCard({
           className={s.install}
           onClick={() => void promptInstall().then((ok) => setAccepted(ok))}
         >
+          <Download size={18} aria-hidden="true" /> Install app
+        </button>
+      ) : waiting ? (
+        <p className={s.waiting} role="status">
+          <Download size={16} aria-hidden="true" /> Opening the installer…
+        </p>
+      ) : usesPrompt && !steps ? (
+        <button type="button" className={s.install} onClick={() => setWaiting(true)}>
           <Download size={18} aria-hidden="true" /> Install app
         </button>
       ) : platform === 'android-inapp' ? (

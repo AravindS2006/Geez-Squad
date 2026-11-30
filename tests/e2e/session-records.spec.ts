@@ -76,7 +76,7 @@ test('shared session survives login, rescheduling reaches an open room, and endi
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/studio/${soon.id}$`));
     await expect(
-      page.getByText('Start the class when you are ready.', { exact: false }),
+      page.getByText('Start the session when you are ready.', { exact: false }),
     ).toBeVisible();
     const workspace = await (await page.request.get('/api/workspace')).json();
     const current = workspace.classes.find((entry: { id: string }) => entry.id === soon.id);
@@ -111,7 +111,7 @@ test('shared session survives login, rescheduling reaches an open room, and endi
       true,
     );
     await page.screenshot({ path: 'docs/screenshots/session-waiting-mobile.png', fullPage: true });
-    await page.getByRole('button', { name: 'Start class', exact: true }).click();
+    await page.getByRole('button', { name: 'Start session', exact: true }).click();
     await expect(page.getByRole('button', { name: 'End session', exact: true })).toBeVisible();
     await db.classSession.update({
       where: { id: soon.id },

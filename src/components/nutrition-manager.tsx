@@ -198,7 +198,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
   const form = editing ?? prefill;
   return (
     <section className="nutrition-workspace">
-      <div className="section-title">
+      <div className="page-heading">
         <div>
           <span className="eyebrow">EVERYDAY NUTRITION</span>
           <h1>Nutrition</h1>

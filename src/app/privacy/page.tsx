@@ -22,12 +22,12 @@ export default function PrivacyPage() {
         recorded. The model estimates body landmarks and compares limited geometry rules. Browser
         camera permission is requested only when you enable the camera.
       </p>
-      <h2>Joining a live group class</h2>
+      <h2>Joining a live coaching session</h2>
       <p>
         After you consent and join, LiveKit carries your camera and microphone streams to enrolled
-        participants in that group class. This is a shared group experience: other participants can
-        see and hear your enabled devices. You can mute, switch off your camera, or leave the video
-        room. The app does not record classes.
+        participants in that session: your coach and, in a small squad session, the other trainees.
+        They can see and hear your enabled devices. You can mute, switch off your camera, or leave
+        the video room. The app does not record sessions.
       </p>
       <h2>Movement summaries</h2>
       <p>

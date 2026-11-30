@@ -84,6 +84,20 @@
   gap: 8px;
   line-height: 1.5;
 }
+.waiting {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 .done {
   grid-column: 1 / -1;
   display: flex;

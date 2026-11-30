@@ -71,9 +71,13 @@ export async function promptInstall(): Promise<boolean> {
   if (!event) return false;
   try {
     await event.prompt();
-    const choice = await event.userChoice;
-    return choice.outcome === 'accepted';
-  } finally {
-    set({ prompt: null });
+  } catch (error) {
+    // Called too long after the tap (no user activation): keep the event so the next tap
+    // opens the dialog. An event that was already used cannot be shown again.
+    if ((error as Error)?.name === 'InvalidStateError') set({ prompt: null });
+    return false;
   }
+  set({ prompt: null });
+  const choice = await event.userChoice;
+  return choice.outcome === 'accepted';
 }

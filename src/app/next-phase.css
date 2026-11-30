@@ -186,15 +186,18 @@ body:has([aria-modal='true']) .app-install {
   display: none;
 }
 @media (max-width: 760px) {
+  /* On phones the card sits in the page after the content instead of floating over it, so it
+     never covers a button. It keeps clear of the fixed quick-access bar at the bottom. */
   .app-install {
-    top: auto;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    right: 12px;
-    max-width: calc(100% - 24px);
+    position: static;
+    max-width: none;
+    margin: 0 12px calc(16px + env(safe-area-inset-bottom));
   }
-  /* Clear the floating "Ask Geez" assistant button. */
-  body:has([data-assistant-launcher]) .app-install {
-    bottom: calc(84px + env(safe-area-inset-bottom));
+  body:has(.main-shell.has-quick-access) .app-install {
+    margin-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  body:has(.app-install) .main-shell.has-quick-access {
+    padding-bottom: 16px;
   }
 }
 .operations-insights {

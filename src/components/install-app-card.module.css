@@ -107,6 +107,12 @@
 .compact .install {
   min-height: 44px;
 }
+@media (max-width: 760px) {
+  /* In the page flow on phones (see .app-install): the full width of the content. */
+  .compact {
+    max-width: none;
+  }
+}
 .dismiss {
   position: absolute;
   top: 4px;

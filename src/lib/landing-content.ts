@@ -134,24 +134,70 @@ export const studioGallery: GalleryShot[] = [
     caption: 'Celebrating a client win',
   },
   {
-    src: '/coaches/peter-pradeep.webp',
+    src: '/coaches/Peter.PNG',
     alt: 'Peter Pradeep, Geez Squad head coach',
     source: 'studio',
     caption: '10× Mr. Tamil Nadu, head coach',
   },
   {
-    src: '/coaches/madhumitha.webp',
+    src: '/coaches/Madhumitha.PNG',
     alt: 'Madhumitha, Geez Squad aerobic trainer',
     source: 'studio',
     caption: 'Kickboxing & aerobics',
   },
   {
-    src: '/coaches/nandha.webp',
+    src: '/coaches/Nandha.PNG',
     alt: 'Nandha, Geez Squad head coach',
     source: 'studio',
     caption: 'Discipline, every session',
   },
+  // Founder and coaches with clients, as posted on the studio's Instagram.
+  {
+    src: '/images/PHOTO-2023-11-14-11-30-29.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'Squad moments',
+  },
+  {
+    src: '/images/PHOTO-2023-11-14-11-31-39.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'On the studio floor',
+  },
+  {
+    src: '/images/PHOTO-2023-11-14-11-36-28.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'Training with the squad',
+  },
+  {
+    src: '/images/PHOTO-2023-11-14-11-37-14.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'Gym-floor selfie',
+  },
+  {
+    src: '/images/PHOTO-2023-11-14-11-48-48.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'Coach and client',
+  },
+  {
+    src: '/images/PHOTO-2023-11-14-12-00-09.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'Celebrating a client win',
+  },
+  {
+    src: '/images/PHOTO-2023-11-14-12-00-10.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
+    source: 'instagram',
+    caption: 'After the session',
+  },
 ];
+
+/** Bio shown until a coach's designation and story are filled in. */
+const PROFILE_PENDING = 'Designation and profile coming soon.';
 
 export const coaches: CoachProfile[] = [
   {
@@ -179,7 +225,7 @@ export const coaches: CoachProfile[] = [
       { label: 'Years coaching', value: '6+' },
       { label: 'Certified', value: 'ACE' },
     ],
-    photo: '/coaches/nandha.webp',
+    photo: '/coaches/Nandha.PNG',
     focus: 'Strength',
   },
   {
@@ -192,7 +238,7 @@ export const coaches: CoachProfile[] = [
       { label: 'Years coaching', value: '9' },
       { label: 'Mr. Tamil Nadu', value: '10×' },
     ],
-    photo: '/coaches/peter-pradeep.webp',
+    photo: '/coaches/Peter.PNG',
     focus: 'Strength',
   },
   {
@@ -205,8 +251,73 @@ export const coaches: CoachProfile[] = [
       { label: 'Kickboxing', value: 'WKF' },
       { label: 'Karate medals', value: 'National' },
     ],
-    photo: '/coaches/madhumitha.webp',
+    photo: '/coaches/Madhumitha.PNG',
     focus: 'Combat & cardio',
+  },
+  // Coaches with their studio portrait; designation, bio and specialties are added later
+  // (Administration → Showcase, or here).
+  {
+    id: 'arun-kumar',
+    name: 'Arun Kumar',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/Arun_kumar.PNG',
+  },
+  {
+    id: 'deepika',
+    name: 'Deepika',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/Deepika.PNG',
+  },
+  {
+    id: 'hari-vignesh',
+    name: 'Hari Vignesh',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/Hari_vignesh.PNG',
+  },
+  {
+    id: 'jayapal',
+    name: 'Jayapal',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/Jayapal.PNG',
+  },
+  {
+    id: 'sankari',
+    name: 'Sankari',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/Sankari.png',
+  },
+  {
+    id: 'vihaan',
+    name: 'Vihaan',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/Vihaan.png',
+  },
+  {
+    id: 'hariharan',
+    name: 'Hariharan',
+    title: 'Geez Squad coach',
+    bio: PROFILE_PENDING,
+    specialties: [],
+    stats: [],
+    photo: '/coaches/hariharan.PNG',
   },
 ];
 
@@ -235,21 +346,24 @@ const MOCKUP_ROLES: { title: string; focus: CoachFocus; specialties: string[] }[
 
 export const MOCKUP_COACH_PHOTO = '/coaches/mockup-pose.svg';
 
-export const mockupCoaches: CoachProfile[] = Array.from({ length: 18 }, (_, index) => {
-  const role = MOCKUP_ROLES[index % MOCKUP_ROLES.length];
-  const number = String(index + 5).padStart(2, '0');
-  return {
-    id: `mockup-${number}`,
-    name: `Squad coach ${number}`,
-    title: role.title,
-    bio: `Profile coming soon. A certified Geez Squad ${role.title.toLowerCase()}; photo, name and bio will be added by the studio.`,
-    specialties: role.specialties,
-    stats: [],
-    photo: MOCKUP_COACH_PHOTO,
-    focus: role.focus,
-    sample: true,
-  };
-});
+export const mockupCoaches: CoachProfile[] = Array.from(
+  { length: Math.max(0, 20 - coaches.length) },
+  (_, index) => {
+    const role = MOCKUP_ROLES[index % MOCKUP_ROLES.length];
+    const number = String(index + coaches.length + 1).padStart(2, '0');
+    return {
+      id: `mockup-${number}`,
+      name: `Squad coach ${number}`,
+      title: role.title,
+      bio: `Profile coming soon. A certified Geez Squad ${role.title.toLowerCase()}; photo, name and bio will be added by the studio.`,
+      specialties: role.specialties,
+      stats: [],
+      photo: MOCKUP_COACH_PHOTO,
+      focus: role.focus,
+      sample: true,
+    };
+  },
+);
 
 /** The full fallback roster: the real coaches first, then the mockups. */
 export const allCoaches: CoachProfile[] = [...coaches, ...mockupCoaches];

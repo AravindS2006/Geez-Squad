@@ -62,7 +62,7 @@ describe('public showcase selection', () => {
   it('falls back to the built-in content when nothing is configured', () => {
     const view = publicShowcase([], now);
     expect(view.coaches).toBe(allCoaches);
-    // The four real coaches lead; the rest of the 20+ roster are marked mockups.
+    // The real coaches lead; mockups fill the roster up to 20 and are marked as samples.
     expect(view.coaches.slice(0, coaches.length)).toEqual(coaches);
     expect(view.coaches.length).toBeGreaterThanOrEqual(20);
     expect(view.coaches.slice(coaches.length).every((coach) => coach.sample)).toBe(true);

@@ -66,7 +66,11 @@ export function AppInstall() {
   }, []);
   // The workspace: the signed-in app, the sample studio and a studio's own pages.
   const inApp = /^\/(app|demo|studio)(\/|$)/.test(pathname ?? '');
-  const offerInstall = inApp && !installed && !dismissed && (!!prompt || platform === 'ios-safari');
+  const offerInstall =
+    inApp &&
+    !installed &&
+    !dismissed &&
+    (!!prompt || platform === 'ios-safari' || platform === 'android-inapp');
   return (
     <>
       {offline && (

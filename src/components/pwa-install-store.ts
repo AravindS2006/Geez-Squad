@@ -5,13 +5,14 @@
  * (the root layout's AppInstall imports it) and any component can read it.
  */
 import { useSyncExternalStore } from 'react';
+import { installPlatform, type InstallPlatform } from '@/lib/install-platform';
 
 export type InstallEvent = Event & {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 };
 
-export type InstallPlatform = 'ios-safari' | 'ios-other' | 'android' | 'desktop';
+export type { InstallPlatform };
 
 type InstallState = {
   prompt: InstallEvent | null;
@@ -29,12 +30,7 @@ function set(next: Partial<InstallState>) {
 }
 
 function detectPlatform(): InstallPlatform {
-  const agent = navigator.userAgent;
-  const ios =
-    /iPhone|iPad|iPod/.test(agent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios) return /CriOS|FxiOS|EdgiOS|OPiOS/.test(agent) ? 'ios-other' : 'ios-safari';
-  return /Android/.test(agent) ? 'android' : 'desktop';
+  return installPlatform(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
 }
 
 function start() {

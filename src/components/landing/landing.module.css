@@ -20,6 +20,8 @@
   --lx-lime: var(--accent);
   /* Lime used as text or icon colour (darkened in the light theme for contrast). */
   --lx-lime-ink: var(--lx-lime);
+  /* Sky used as text colour (darkened in the light theme for contrast). */
+  --lx-sky-ink: var(--gz-sky);
   --lx-header: rgb(5 5 5 / 72%);
   --lx-glass: rgb(255 255 255 / 4%);
   --lx-glass-2: rgb(255 255 255 / 8%);
@@ -149,10 +151,16 @@
 }
 .brand {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   min-height: 44px;
   color: var(--lx-text);
   text-decoration: none;
+}
+/* The header logo reads at a glance: up to 22px circles. Beside the full navigation it grows
+   only as far as the links still fit on one line (14px at 1240px wide, 22px from about 1310px). */
+.header .brand > span {
+  --dot: clamp(14px, 12vw - 135px, 22px);
 }
 .nav {
   display: flex;
@@ -1256,10 +1264,15 @@
 }
 .explorerKind[data-kind='Workout'] {
   background: rgb(156 207 255 / 16%);
-  color: var(--gz-sky);
+  color: var(--lx-sky-ink);
 }
+/* The selected tab's chip is always near-black, so it keeps the bright colours in both themes. */
 .explorerItem[aria-selected='true'] .explorerKind {
   background: var(--lx-ink);
+  color: var(--lx-lime);
+}
+.explorerItem[aria-selected='true'] .explorerKind[data-kind='Workout'] {
+  color: var(--gz-sky);
 }
 .explorerStage {
   display: grid;
@@ -1709,7 +1722,8 @@
   padding: 3px 8px;
   border-radius: var(--radius-full);
   background: rgb(0 0 0 / 70%);
-  color: var(--lx-text);
+  /* A dark pill in both themes, so its text stays light. */
+  color: var(--gz-paper);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -2751,6 +2765,10 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
+  /* The navigation links are hidden here, so the logo has room for its full size. */
+  .header .brand > span {
+    --dot: 22px;
+  }
   .nav {
     display: none;
   }
@@ -3708,9 +3726,13 @@
 }
 
 @media (max-width: 760px) {
-  /* Room for the theme toggle, login and trial in the phone header. */
+  /* Room for the theme toggle, login and trial in the phone header: the logo takes the width
+     left over (about 10.5px circles at 390px wide, 14px on the largest phones). */
+  .header {
+    gap: 12px;
+  }
   .header .brand > span {
-    --dot: 9px;
+    --dot: clamp(9px, 13.2vw - 41px, 14px);
   }
   .header .loginLink {
     padding: 0 6px;
@@ -3747,6 +3769,7 @@
   --lx-dim: #5c5c57;
   --lx-faint: #7d7d77;
   --lx-lime-ink: #3f6212;
+  --lx-sky-ink: #1d4f91;
   --lx-header: rgb(247 247 244 / 82%);
   --lx-glass: rgb(0 0 0 / 4%);
   --lx-glass-2: rgb(0 0 0 / 6%);

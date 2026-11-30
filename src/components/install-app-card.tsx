@@ -2,11 +2,23 @@
 /**
  * "Get the app" card. The full card sits on the login page; the compact one floats inside the
  * signed-in app. One tap installs where the browser supports it (Chrome, Edge, Samsung
- * Internet on Android and desktop); iPhone Safari and other browsers get the two steps to add
- * it to the home screen. Hidden once the app runs installed.
+ * Internet on Android and desktop); an app's built-in browser on Android (WhatsApp, Instagram),
+ * which cannot install at all, gets one tap to reopen the page in Chrome, where Install works;
+ * iPhone Safari and other browsers get the two steps to add it to the home screen. Hidden once
+ * the app runs installed.
  */
 import { useState } from 'react';
-import { Check, Download, MoreVertical, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import {
+  Check,
+  Download,
+  ExternalLink,
+  MoreVertical,
+  PlusSquare,
+  Share,
+  Smartphone,
+  X,
+} from 'lucide-react';
+import { chromeIntentUrl } from '@/lib/install-platform';
 import { GeezMark } from './geez-mark';
 import { promptInstall, useInstallState } from './pwa-install-store';
 import s from './install-app-card.module.css';
@@ -58,6 +70,15 @@ export function InstallAppCard({
         >
           <Download size={18} aria-hidden="true" /> Install app
         </button>
+      ) : platform === 'android-inapp' ? (
+        <>
+          <a className={s.install} href={chromeIntentUrl(window.location.href)}>
+            <ExternalLink size={18} aria-hidden="true" /> Open in Chrome to install
+          </a>
+          <p className={s.note}>
+            This app’s browser can’t install apps. Chrome installs in one tap.
+          </p>
+        </>
       ) : (
         <button
           type="button"

@@ -45,8 +45,16 @@
   color: var(--surface-1);
   font-size: var(--fs-md);
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition: transform var(--dur-fast) var(--ease);
+}
+.note {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: center;
 }
 .install:hover {
   transform: translateY(-1px);

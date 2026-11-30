@@ -188,8 +188,11 @@ test('PWA installs public assets, avoids private caches, and opens an offline fa
     await context.setOffline(true);
     await page.goto('http://localhost:3000/app');
     await expect(page.getByRole('heading', { name: 'Catch your breath.' })).toBeVisible();
-    await context.setOffline(false);
+    // Try again while still offline keeps the fallback; the page retries by itself once the
+    // connection is back (public/offline.js listens for `online`).
     await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Catch your breath.' })).toBeVisible();
+    await context.setOffline(false);
     await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
   } finally {
     await context.close();

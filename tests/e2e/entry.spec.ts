@@ -47,9 +47,15 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await name.fill('Asha');
   await expect(name).toHaveValue('Asha');
   await assistant.getByRole('button', { name: 'Continue' }).click();
+  // The contact number is required next; the country code is chosen from the visitor's zone.
+  await assistant.getByRole('combobox', { name: 'Country code' }).selectOption('+91');
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
   await expect(assistant.getByText(/Asha! Great to meet you/)).toBeVisible();
   await assistant.getByRole('button', { name: /At the studio/ }).click();
   await assistant.getByRole('button', { name: /Build strength/ }).click();
+  // Height and weight are optional.
+  await assistant.getByRole('button', { name: 'Skip', exact: true }).click();
   await assistant.getByRole('button', { name: /Evening/ }).click();
   await expect(assistant.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute(
     'href',

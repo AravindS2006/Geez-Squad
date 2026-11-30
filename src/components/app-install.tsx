@@ -9,7 +9,7 @@ import s from './install-app-card.module.css';
 /**
  * Registers the service worker, shows the offline banner, offers a new version as soon as it is
  * ready ("Update ready · Refresh", instead of waiting for every window to close), and, inside
- * the signed-in app only, a compact install card. The public landing page never shows install;
+ * the workspace only (/app, the /demo sample studio and /studio pages), a compact install card. The public landing page never shows install;
  * the login page has the full card.
  */
 export function AppInstall() {
@@ -64,7 +64,8 @@ export function AppInstall() {
       document.removeEventListener('visibilitychange', checkForUpdate);
     };
   }, []);
-  const inApp = pathname?.startsWith('/app') ?? false;
+  // The workspace: the signed-in app, the sample studio and a studio's own pages.
+  const inApp = /^\/(app|demo|studio)(\/|$)/.test(pathname ?? '');
   const offerInstall = inApp && !installed && !dismissed && (!!prompt || platform === 'ios-safari');
   return (
     <>

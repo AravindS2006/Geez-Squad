@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   achievers as fallbackAchievers,
   allCoaches as fallbackCoaches,
+  coaches as builtInCoaches,
   monthlyChallenges,
   type Achiever,
   type CoachProfile,
@@ -175,9 +176,28 @@ export function nextMonth(month: string) {
   return value === 12 ? `${year + 1}-01` : `${year}-${String(value + 1).padStart(2, '0')}`;
 }
 
+/** Coach names compare without case or extra spaces ("Hari  Vignesh" = "hari vignesh"). */
+export function coachKey(name: string) {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * The real built-in coaches (never the mockups) that have no Showcase entry under their name,
+ * published or not. The admin's list leads and these follow, so a coach added to the roster
+ * in code appears before the admin copies them; an unpublished entry hides a coach.
+ */
+export function missingBuiltInCoaches(entries: Pick<ShowcaseEntry, 'kind' | 'name'>[]) {
+  const named = new Set(
+    entries.filter((entry) => entry.kind === 'coach').map((entry) => coachKey(entry.name)),
+  );
+  return builtInCoaches.filter((coach) => !coach.sample && !named.has(coachKey(coach.name)));
+}
+
 /**
  * The public view: published entries only, ordered by the admin, with the built-in content
- * for any section the admin has not configured.
+ * for any section the admin has not configured. Configured coaches are followed by the real
+ * built-in coaches the admin has not added yet. Pass every entry (published or not): only
+ * published ones are shown, and unpublished coach entries hide their built-in namesake.
  */
 export function publicShowcase(entries: ShowcaseEntry[], now: Date): PublicShowcase {
   const published = entries
@@ -205,7 +225,12 @@ export function publicShowcase(entries: ShowcaseEntry[], now: Date): PublicShowc
   const upcoming = scheduled(nextMonth(month));
 
   return {
-    coaches: coachEntries.length ? coachEntries.map(coachFromEntry) : fallbackCoaches,
+    coaches: coachEntries.length
+      ? [
+          ...coachEntries.map(coachFromEntry),
+          ...missingBuiltInCoaches(entries).map((coach) => ({ ...coach, featured: false })),
+        ]
+      : fallbackCoaches,
     achievers: chosenAchievers.length ? chosenAchievers.map(achieverFromEntry) : fallbackAchievers,
     achieversMonth: chosenAchievers.length ? achieversMonth : null,
     challenge: current ? challengeFromEntry(current) : monthlyChallenges[monthIndex],

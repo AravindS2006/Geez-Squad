@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  coachKey,
   nextMonth,
   publicShowcase,
   showcaseCommandSchema,
@@ -79,10 +80,29 @@ describe('public showcase selection', () => {
       ],
       now,
     );
-    expect(view.coaches.map((coach) => coach.name)).toEqual(['First', 'Second']);
+    // The admin's coaches lead; built-in real coaches not yet added follow, never featured.
+    expect(view.coaches.slice(0, 2).map((coach) => coach.name)).toEqual(['First', 'Second']);
+    expect(view.coaches.slice(2).map((coach) => coach.name)).toEqual(
+      coaches.filter((coach) => !coach.sample).map((coach) => coach.name),
+    );
+    expect(view.coaches.slice(2).some((coach) => coach.featured || coach.sample)).toBe(false);
     expect(view.coaches[0].featured).toBe(true);
     expect(view.coaches[0].photo).toBe('/api/showcase/images/img1');
     expect(view.coaches[0].stats).toEqual([{ label: 'Experience', value: '9 years' }]);
+  });
+  it('does not repeat a built-in coach the admin added, and an unpublished entry hides one', () => {
+    const [first, second] = coaches;
+    const view = publicShowcase(
+      [
+        entry({ name: ` ${first.name.toUpperCase()} `, position: 0 }),
+        entry({ name: second.name, position: 1, published: false }),
+      ],
+      now,
+    );
+    const names = view.coaches.map((coach) => coach.name);
+    expect(names.filter((name) => coachKey(name) === coachKey(first.name))).toHaveLength(1);
+    expect(names).not.toContain(second.name);
+    expect(view.coaches.every((coach) => !coach.sample)).toBe(true);
   });
   it('picks this month’s achievers, else the most recent earlier month, never a future one', () => {
     const achievers = [

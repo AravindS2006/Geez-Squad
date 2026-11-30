@@ -3,9 +3,10 @@
  * `currentColor` so the circle's style decides its colour, and every moving part has a
  * class from landing.module.css whose keyframes stop under reduced motion.
  */
+import { useId } from 'react';
 import s from './landing.module.css';
 
-export type OrbitSet = 'fuel' | 'mood';
+export type OrbitSet = 'fuel' | 'gear' | 'mood';
 export type OrbitIcon = {
   id: string;
   label: string;
@@ -20,6 +21,128 @@ const stroke = {
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
 };
+
+function Dumbbell() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artLift}>
+        <rect x="14" y="36" width="11" height="28" rx="4" fill="currentColor" />
+        <rect x="26" y="41" width="8" height="18" rx="3" fill="currentColor" />
+        <rect x="34" y="47.5" width="32" height="5" rx="2.5" fill="currentColor" />
+        <rect x="66" y="41" width="8" height="18" rx="3" fill="currentColor" />
+        <rect x="75" y="36" width="11" height="28" rx="4" fill="currentColor" />
+      </g>
+      <g className={s.artSparks} {...stroke} strokeWidth={3.5}>
+        <path d="M30 22l-4-6M50 18v-8M70 22l4-6" />
+      </g>
+      <path className={s.artShadow} d="M30 86h40" {...stroke} strokeWidth={4} opacity={0.35} />
+    </svg>
+  );
+}
+
+function Kettlebell() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artTrail} {...stroke} strokeWidth={2.5} opacity={0.4}>
+        <path d="M18 66q32 26 64 0" strokeDasharray="3 7" />
+      </g>
+      <g className={s.artSwing}>
+        <path d="M50 6v16" {...stroke} strokeWidth={3} strokeDasharray="2 5" />
+        <path d="M38 40c0-12 24-12 24 0" {...stroke} strokeWidth={6} />
+        <path
+          d="M30 62c0-14 9-22 20-22s20 8 20 22c0 8-4 14-8 17H38c-4-3-8-9-8-17z"
+          fill="currentColor"
+        />
+        <text
+          x="50"
+          y="68"
+          textAnchor="middle"
+          className={s.artBellText}
+          fontSize="13"
+          fontWeight="800"
+        >
+          16
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+function Barbell() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g className={s.artPress}>
+        <rect x="6" y="47" width="88" height="5" rx="2.5" fill="currentColor" />
+        <g className={s.artPlatesL}>
+          <rect x="12" y="30" width="9" height="39" rx="3" fill="currentColor" />
+          <rect x="22" y="36" width="6" height="27" rx="2" fill="currentColor" />
+        </g>
+        <g className={s.artPlatesR}>
+          <rect x="72" y="36" width="6" height="27" rx="2" fill="currentColor" />
+          <rect x="79" y="30" width="9" height="39" rx="3" fill="currentColor" />
+        </g>
+      </g>
+      <g className={s.artSparks} {...stroke} strokeWidth={3}>
+        <path d="M40 84h20M44 92h12" />
+      </g>
+    </svg>
+  );
+}
+
+function SkipRope() {
+  // The rope is a loop from hand to hand. Flipping it about the hands' height reads as the
+  // rope turning: under the feet, flat at the hands, then over the head. The jumper is in
+  // the air each time the rope passes under the feet.
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path className={s.artSkipShadow} d="M38 92h24" {...stroke} strokeWidth={3} opacity={0.4} />
+      <g className={s.artSkipper}>
+        <g className={s.artSkipRope}>
+          <path d="M30 50C30 102 70 102 70 50" {...stroke} strokeWidth={2.5} />
+        </g>
+        <circle cx="50" cy="22" r="7" fill="currentColor" />
+        <path
+          d="M50 30v24M50 36l-14 12M50 36l14 12M50 54l-7 18M50 54l7 18"
+          {...stroke}
+          strokeWidth={4.5}
+        />
+        <rect x="27" y="45" width="6" height="10" rx="2.5" fill="currentColor" />
+        <rect x="67" y="45" width="6" height="10" rx="2.5" fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
+
+function BattleRopes() {
+  // Two ropes run from the hands to an anchor. Waves travel from the hands to the anchor
+  // inside a clip window (the lower rope a quarter wave behind), so both ends stay fixed
+  // while the hands pump and the ropes never cross.
+  const clip = useId();
+  const wave = 'M-20 0q10-11 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0';
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <clipPath id={clip}>
+          <rect x="30" y="20" width="54" height="60" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`} {...stroke} strokeWidth={3.5}>
+        <g transform="translate(0 42)">
+          <path className={s.artRopeWave} d={wave} />
+        </g>
+        <g transform="translate(-10 62)">
+          <path className={s.artRopeWave} d={wave} />
+        </g>
+      </g>
+      <rect x="82" y="36" width="8" height="32" rx="3" fill="currentColor" />
+      <g className={s.artRopeArms}>
+        <circle cx="14" cy="34" r="6.5" fill="currentColor" />
+        <path d="M15 41l6 16M21 57l-8 17M21 57l9 17" {...stroke} strokeWidth={4.5} />
+        <path d="M16 45l14-3M16 47l14 15" {...stroke} strokeWidth={3.5} />
+      </g>
+    </svg>
+  );
+}
 
 function SaladBowl() {
   return (
@@ -205,6 +328,16 @@ export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> 
       { id: 'apple', label: 'Fresh fruit', caption: 'Real food first', Art: AppleArt },
     ],
   },
+  gear: {
+    label: 'Gear',
+    icons: [
+      { id: 'lift', label: 'Lift', caption: 'Dumbbell strength', Art: Dumbbell },
+      { id: 'swing', label: 'Swing', caption: 'Kettlebell power', Art: Kettlebell },
+      { id: 'press', label: 'Press', caption: 'Barbell strength', Art: Barbell },
+      { id: 'skip', label: 'Skip', caption: 'Rope cardio', Art: SkipRope },
+      { id: 'ropes', label: 'Ropes', caption: 'Battle-rope burn', Art: BattleRopes },
+    ],
+  },
   mood: {
     label: 'Mood',
     icons: [
@@ -217,5 +350,5 @@ export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> 
   },
 };
 
-/** Fuel leads; the hero switches between the two sets continuously. */
-export const ORBIT_SET_ORDER: OrbitSet[] = ['fuel', 'mood'];
+/** Fuel leads; the hero moves on to Gear and Mood and keeps cycling. */
+export const ORBIT_SET_ORDER: OrbitSet[] = ['fuel', 'gear', 'mood'];

@@ -1,0 +1,215 @@
+/* Calorie tracker on the nutrition page. Light surface, tokens only. */
+.tracker {
+  display: grid;
+  gap: 18px;
+  margin: 16px 0;
+  padding: clamp(16px, 2.4vw, 24px);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-2);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.link:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 32px);
+}
+.ring {
+  --share: 0;
+  --fill: var(--accent);
+  display: grid;
+  place-items: center;
+  width: 168px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--fill) calc(var(--share) * 360deg), var(--surface-2) 0);
+  transition: background var(--dur) var(--ease);
+}
+.ring[data-status='near'] {
+  --fill: var(--success);
+}
+.ring[data-status='over'] {
+  --fill: var(--warning);
+}
+.ring > span {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-1);
+  text-align: center;
+}
+.ring b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+.ring small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.summary {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-1);
+}
+.summary dt {
+  color: var(--text-2);
+}
+.summary dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.summary dd[data-over] {
+  color: var(--danger);
+}
+.meals {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meals li {
+  display: grid;
+  grid-template-columns: 24px 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+}
+.mealName {
+  font-weight: 600;
+}
+.mealBar {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.mealBar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-1);
+  transition: width var(--dur) var(--ease);
+}
+.meals b {
+  min-width: 70px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.week {
+  display: grid;
+  gap: 8px;
+}
+.weekFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.weekFacts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.weekFacts b {
+  color: var(--text-1);
+}
+.estimator {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed var(--border-2);
+  border-radius: var(--radius-md);
+}
+.estimatorLead {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.fields input,
+.fields select {
+  min-height: 44px;
+}
+.estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.estimate b {
+  font-size: var(--fs-lg);
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .summary,
+  .meals {
+    width: 100%;
+  }
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,47 @@
+/* The "G" mark. Colours match public/icon.svg. */
+.mark {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.tile {
+  fill: #111;
+}
+.g {
+  stroke: #fff;
+}
+.dot {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.animated .g {
+  stroke-dasharray: 100;
+  animation: draw 1.1s var(--ease) both;
+}
+.animated .dot {
+  animation:
+    pop 0.5s 0.9s var(--ease) both,
+    pulse 2.4s 1.6s ease-in-out infinite;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animated .g,
+  .animated .dot {
+    animation: none;
+  }
+}

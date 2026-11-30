@@ -45,7 +45,7 @@ describe('nonce content security policy', () => {
     expect(policy).toContain("media-src 'self' blob:");
   });
   it('gives static worker documents a same-origin policy without inline scripts', async () => {
-    const policy = await staticPolicy('/(pose-worker\\.js|sw\\.js|offline\\.html)');
+    const policy = await staticPolicy('/(pose-worker\\.js|sw\\.js|offline\\.html|offline\\.js)');
     expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'");
     expect(policy).not.toContain('strict-dynamic');
     expect(policy.split('; ').find((d) => d.startsWith('script-src'))).not.toContain(

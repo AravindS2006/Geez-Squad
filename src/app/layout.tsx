@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   title: { default: 'Geez Squad — Stronger, together.', template: '%s · Geez Squad' },
   description,
   applicationName: 'Geez Squad',
-  icons: { icon: '/icon.svg', apple: '/pwa/icon-192.png' },
+  icons: { icon: '/icon.svg', apple: { url: '/pwa/apple-touch-icon.png', sizes: '180x180' } },
   appleWebApp: { capable: true, title: 'Geez Squad', statusBarStyle: 'default' },
   openGraph: {
     type: 'website',

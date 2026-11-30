@@ -1,18 +1,15 @@
 'use client';
 import { useEffect, useId, useRef } from 'react';
 import { X, ArrowUpRight, Dumbbell } from 'lucide-react';
-/** The Geez Squad mark: the studio's five circles beside the wordmark. */
+import { GeezLogo } from './geez-logo';
+/**
+ * The app's brand: the animated five-circle logo (equipment → food → mood glyphs) beside the
+ * wordmark, in the graphite tone for the light workspace.
+ */
 export function Brand() {
   return (
     <span className="brand">
-      <span className="brand-icon brand-dots" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="brand-word">Geez Squad</span>
+      <GeezLogo tone="ink" size="nav" layout="inline" label="Geez Squad" />
     </span>
   );
 }

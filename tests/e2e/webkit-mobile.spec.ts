@@ -132,9 +132,9 @@ test('iPhone practice and meeting controls remain usable with manual fallback', 
   await expect(page).not.toHaveURL(/view=practice/);
   await page.goto('/demo?view=sessions');
   await page.getByRole('button', { name: 'Open studio', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Class video gallery' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Session video gallery' })).toBeVisible();
   await page.getByRole('button', { name: 'Workout queue', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Class workout sequence' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Session workout sequence' })).toBeVisible();
   await page.getByRole('button', { name: 'Close panel' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(

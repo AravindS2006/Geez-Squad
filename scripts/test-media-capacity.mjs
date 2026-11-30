@@ -341,7 +341,7 @@ try {
     );
     if ((index + 1) % 5 === 0) console.log(`${index + 1}/${count} camera publishers joined.`);
   }
-  await expect(coach.getByLabel('Class monitoring summary')).toContainText(
+  await expect(coach.getByLabel('Session monitoring summary')).toContainText(
     `${count}/${count} online`,
   );
   await expect

@@ -20,13 +20,14 @@ test('the public home introduces the studio and keeps the workspace protected', 
 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Geez Squad' })).toBeVisible();
-  // The five logo circles lead with Fuel and switch between Fuel and Mood (no gear set).
+  // The five logo circles lead with Fuel and cycle through Fuel, Gear (equipment) and Mood.
   const sets = page.getByRole('group', { name: 'Choose what the circles show' });
   await expect(sets.getByRole('button', { name: 'Fuel', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(sets.getByRole('button', { name: 'Gear', exact: true })).toHaveCount(0);
+  await sets.getByRole('button', { name: 'Gear', exact: true }).click();
+  await expect(page.getByRole('list', { name: /^Gear:/ }).getByRole('listitem')).toHaveCount(5);
   await sets.getByRole('button', { name: 'Mood', exact: true }).click();
   await expect(page.getByRole('list', { name: /^Mood:/ }).getByRole('listitem')).toHaveCount(5);
   await sets.getByRole('button', { name: 'Fuel', exact: true }).click();
@@ -41,13 +42,24 @@ test('the public home introduces the studio and keeps the workspace protected', 
   // The assistant hands visitors to WhatsApp on the studio's number.
   await page.getByRole('button', { name: 'Book a free trial' }).first().click();
   const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
+  // The name comes first, is visible while typed, and is used in the message.
+  const name = assistant.getByRole('textbox', { name: 'Your name' });
+  await name.fill('Asha');
+  await expect(name).toHaveValue('Asha');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
+  // The contact number is required next; the country code is chosen from the visitor's zone.
+  await assistant.getByRole('combobox', { name: 'Country code' }).selectOption('+91');
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
+  await expect(assistant.getByText(/Asha! Great to meet you/)).toBeVisible();
   await assistant.getByRole('button', { name: /At the studio/ }).click();
   await assistant.getByRole('button', { name: /Build strength/ }).click();
+  // Height and weight are optional.
+  await assistant.getByRole('button', { name: 'Skip', exact: true }).click();
   await assistant.getByRole('button', { name: /Evening/ }).click();
-  await assistant.getByRole('button', { name: 'Skip' }).click();
   await expect(assistant.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute(
     'href',
-    /^https:\/\/wa\.me\/919600064354\?text=/,
+    /^https:\/\/wa\.me\/919600064354\?text=.*Name%3A%20Asha/,
   );
   await page.keyboard.press('Escape');
   await expect(assistant).toHaveCount(0);

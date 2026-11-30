@@ -70,11 +70,11 @@ export default function TermsPage() {
         history. Raw camera frames and body landmarks are not stored with your history.
       </p>
       <p>
-        When you consent and join a live group class, your camera and microphone streams are carried
-        over LiveKit to the other enrolled participants in that class. They can see and hear your
+        When you consent and join a live coaching session, your camera and microphone streams are
+        carried over LiveKit to the other participants in that session. They can see and hear your
         enabled devices. You can mute, switch off your camera or leave at any time. The app does not
-        record classes. The <Link href="/privacy">privacy guide</Link> describes what is stored, who
-        can see it and how long it is kept.
+        record sessions. The <Link href="/privacy">privacy guide</Link> describes what is stored,
+        who can see it and how long it is kept.
       </p>
 
       <h2>Not medical advice; exercise risk</h2>

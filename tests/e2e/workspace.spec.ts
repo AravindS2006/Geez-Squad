@@ -32,7 +32,7 @@ test('sample studio supports navigation, plan edits, scheduling, and an isolated
     .check();
   // Six sample clients exceed the five-trainee squad limit, so "Include all" stays off.
   await expect(
-    page.getByRole('dialog').getByRole('checkbox', { name: 'Include all clients' }),
+    page.getByRole('dialog').getByRole('checkbox', { name: 'Include all trainees' }),
   ).toBeDisabled();
   await page.getByRole('dialog').getByRole('button', { name: 'Schedule session' }).click();
   await expect(page.getByText('Mindful movement', { exact: true })).toBeVisible();
@@ -45,12 +45,12 @@ test('sample studio supports navigation, plan edits, scheduling, and an isolated
   await expect(page.getByRole('button', { name: /^Focus Ava Thompson/ })).toBeVisible();
   await page.getByRole('button', { name: 'Coach tools', exact: true }).click();
   await page.getByLabel('Coaching cue', { exact: true }).fill('Move under control.');
-  await page.getByRole('button', { name: 'Send class cue' }).click();
+  await page.getByRole('button', { name: 'Send session cue' }).click();
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(page.getByText('Move under control.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close panel', exact: true }).click();
-  await page.getByRole('button', { name: 'Pause class' }).click();
+  await page.getByRole('button', { name: 'Pause session' }).click();
   await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
   expect(errors).toEqual([]);
 });

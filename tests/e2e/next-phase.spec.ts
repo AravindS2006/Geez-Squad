@@ -179,14 +179,20 @@ test('PWA installs public assets, avoids private caches, and opens an offline fa
         )
       ).flat();
     });
-    expect(cached.sort()).toEqual(
-      ['/offline.html', '/pwa/icon-192.png', '/pwa/icon-512.png'].sort(),
-    );
+    // Only public files and content-hashed build assets are cached: never pages or APIs.
+    const publicFiles = ['/offline.html', '/offline.js', '/pwa/icon-192.png', '/pwa/icon-512.png'];
+    for (const file of publicFiles) expect(cached).toContain(file);
+    expect(
+      cached.filter((path) => !publicFiles.includes(path) && !path.startsWith('/_next/static/')),
+    ).toEqual([]);
     await context.setOffline(true);
     await page.goto('http://localhost:3000/app');
-    await expect(page.getByRole('heading', { name: 'Your squad will be here.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Catch your breath.' })).toBeVisible();
+    // Try again while still offline keeps the fallback; the page retries by itself once the
+    // connection is back (public/offline.js listens for `online`).
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Catch your breath.' })).toBeVisible();
     await context.setOffline(false);
-    await page.getByRole('link', { name: 'Try connecting again' }).click();
     await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
   } finally {
     await context.close();

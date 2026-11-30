@@ -38,7 +38,7 @@ const config: NextConfig = {
         ],
       },
       {
-        source: '/(pose-worker\\.js|sw\\.js|offline\\.html)',
+        source: '/(pose-worker\\.js|sw\\.js|offline\\.html|offline\\.js)',
         headers: [{ key: 'Content-Security-Policy', value: staticPolicy }],
       },
       {

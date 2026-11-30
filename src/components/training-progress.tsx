@@ -210,7 +210,7 @@ export function TrainingProgress({
     .filter((item) => item.participants.length > 0);
   return (
     <div className="training-progress">
-      <div className="progress-toolbar">
+      <div className="page-heading">
         <div>
           <span className="eyebrow">TRAINING & CONSISTENCY</span>
           <h1>Insights</h1>

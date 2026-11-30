@@ -130,10 +130,10 @@ test('coach gallery enlarges feeds and keeps floating controls in view', async (
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/demo?view=sessions');
   await page.getByRole('button', { name: 'Open studio', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Class video gallery' })).toBeVisible();
-  const start = page.getByRole('button', { name: 'Start class', exact: true });
+  await expect(page.getByRole('group', { name: 'Session video gallery' })).toBeVisible();
+  const start = page.getByRole('button', { name: 'Start session', exact: true });
   if (await start.count()) await start.click();
-  await expect(page.getByRole('button', { name: 'Pause class', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause session', exact: true })).toBeVisible();
   // Layout stress fixture matching the extra action rendered after a LiveKit join.
   // It exercises wrapping; it does not claim a real external video-room connection.
   await page.locator('.meeting-session-buttons').evaluate((group) => {
@@ -176,12 +176,12 @@ test('coach gallery enlarges feeds and keeps floating controls in view', async (
       .boundingBox())!;
     expect(workout.x).toBeGreaterThan(back.x + back.width);
     await page.getByRole('button', { name: 'Workout queue', exact: true }).click();
-    await expect(page.getByRole('navigation', { name: 'Class workout sequence' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Session workout sequence' })).toBeVisible();
     // The coach has one movement picker at every width: the one in this panel.
     await expect(page.getByLabel('Workout exercise')).toBeVisible();
     await expect(page.getByLabel('Current exercise')).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('navigation', { name: 'Class workout sequence' })).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Session workout sequence' })).toBeHidden();
     const a11y = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();

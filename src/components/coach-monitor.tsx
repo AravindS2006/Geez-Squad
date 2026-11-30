@@ -200,7 +200,7 @@ export function CoachMonitor({
   return (
     <div className={`coach-monitor ${selected ? 'has-inspector' : ''}`}>
       <div className="monitor-toolbar">
-        <div className="monitor-summary" aria-label="Class monitoring summary">
+        <div className="monitor-summary" aria-label="Session monitoring summary">
           <strong>
             {remote.filter((p) => item.participants.some((t) => t.id === p.identity)).length}/
             {item.participants.length} online
@@ -314,7 +314,7 @@ export function CoachMonitor({
               } as CSSProperties
             }
             role="group"
-            aria-label="Class video gallery"
+            aria-label="Session video gallery"
           >
             {visible.map((p, i) => {
               const person = people.get(p.id),
@@ -438,7 +438,7 @@ export function CoachMonitor({
             {!visible.length && !item.participants.length && (
               <div className="monitor-empty">
                 <strong>Waiting for trainees</strong>
-                <span>Enrolled trainees appear here as soon as the class roster has members.</span>
+                <span>Your trainees appear here as soon as they are added to this session.</span>
               </div>
             )}
             {!visible.length && !!item.participants.length && (

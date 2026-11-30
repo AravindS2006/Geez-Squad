@@ -111,6 +111,17 @@ describe('service worker pose cache', () => {
     );
   });
 
+  it('caches hashed build assets but never APIs or pages', async () => {
+    const worker = loadWorker();
+    const chunk = '/_next/static/chunks/app-1a2b3c.js';
+    expect(await (await worker.request(chunk))!.text()).toBe('model');
+    expect(await (await worker.request(chunk))!.text()).toBe('model');
+    expect(worker.fetches).toHaveLength(1);
+    expect([...worker.stores.keys()]).toContain('geez-static-v1');
+    expect(await worker.request('/api/workspace')).toBeUndefined();
+    expect(await worker.request('/app')).toBeUndefined();
+  });
+
   it('leaves unversioned, query and range requests to the network', async () => {
     const worker = loadWorker();
     expect(await worker.request('/models/pose_landmarker_full.task')).toBeUndefined();

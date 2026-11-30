@@ -1,0 +1,237 @@
+'use client';
+/**
+ * "Who we are" gallery: a large photo that cross-fades through the studio's photos with a slow
+ * Ken Burns drift, a strip of thumbnails to jump between them, a source badge (studio,
+ * Instagram, Facebook, Google, Maps) on each, and live tiles that open the studio's Instagram,
+ * Google Maps listing and reviews. Hovering or focusing holds the current photo; reduced motion
+ * stops the rotation and the drift.
+ */
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { ArrowUpRight, Heart, MapPin, Pause, Play } from 'lucide-react';
+import { GeezMark } from '@/components/geez-mark';
+import type { GallerySource, GalleryShot } from '@/lib/landing-content';
+import { FacebookGlyph, GoogleGlyph, InstagramGlyph } from './social-icons';
+import s from './landing.module.css';
+
+const ROTATE_MS = 4200;
+
+const SOURCE: Record<
+  GallerySource,
+  { label: string; Icon: (p: { size?: number }) => React.JSX.Element }
+> = {
+  studio: { label: 'At the studio', Icon: ({ size }) => <MapPin size={size} aria-hidden="true" /> },
+  instagram: { label: 'Instagram', Icon: InstagramGlyph },
+  facebook: { label: 'Facebook', Icon: FacebookGlyph },
+  google: { label: 'Google', Icon: GoogleGlyph },
+  maps: { label: 'Google Maps', Icon: ({ size }) => <MapPin size={size} aria-hidden="true" /> },
+};
+
+export function StudioGallery({
+  shots,
+  years,
+  instagram,
+  facebook,
+  maps,
+  reviews,
+  area,
+}: {
+  shots: GalleryShot[];
+  years: string;
+  instagram: string;
+  facebook: string;
+  maps: string;
+  reviews: string;
+  area: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(!!media?.matches);
+    update();
+    media?.addEventListener('change', update);
+    return () => media?.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (held || paused || reduced || shots.length < 2) return;
+    const timer = setInterval(() => setIndex((value) => (value + 1) % shots.length), ROTATE_MS);
+    return () => clearInterval(timer);
+  }, [held, paused, reduced, shots.length]);
+  const current = shots[index];
+  if (!current) return null;
+  const source = SOURCE[current.source];
+  return (
+    <div
+      className={s.gallery}
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <figure className={s.galleryStage}>
+        {shots.map((shot, i) => (
+          <span
+            key={shot.src}
+            className={s.galleryFrame}
+            data-active={i === index || undefined}
+            aria-hidden={i !== index}
+          >
+            <Image
+              src={shot.src}
+              alt={i === index ? shot.alt : ''}
+              fill
+              sizes="(max-width: 760px) 92vw, 40vw"
+              priority={i === 0}
+              unoptimized={shot.src.endsWith('.svg')}
+            />
+          </span>
+        ))}
+        <span className={s.galleryShade} aria-hidden="true" />
+        <figcaption className={s.galleryCaption} key={current.src} aria-live="polite">
+          <span className={s.gallerySource}>
+            <source.Icon size={14} /> {source.label}
+          </span>
+          {current.href ? (
+            <a href={current.href} target="_blank" rel="noopener noreferrer">
+              {current.caption}
+            </a>
+          ) : (
+            <strong>{current.caption}</strong>
+          )}
+        </figcaption>
+        <div className={s.yearsBadge}>
+          <b>{years}</b>
+          <span>Years of excellence</span>
+        </div>
+        {!reduced && shots.length > 1 && (
+          <button
+            type="button"
+            className={s.galleryPause}
+            aria-label={paused ? 'Play the photos' : 'Pause the photos'}
+            aria-pressed={paused}
+            onClick={() => setPaused((value) => !value)}
+          >
+            {paused ? (
+              <Play size={14} aria-hidden="true" />
+            ) : (
+              <Pause size={14} aria-hidden="true" />
+            )}
+          </button>
+        )}
+      </figure>
+      {shots.length > 1 && (
+        <div className={s.galleryThumbs} role="group" aria-label="Studio photos">
+          {shots.map((shot, i) => (
+            <button
+              key={shot.src}
+              type="button"
+              className={s.galleryThumb}
+              aria-pressed={i === index}
+              aria-label={`Show photo ${i + 1}: ${shot.caption}`}
+              onClick={() => setIndex(i)}
+            >
+              <Image
+                src={shot.src}
+                alt=""
+                fill
+                sizes="72px"
+                unoptimized={shot.src.endsWith('.svg')}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={s.socialCards} aria-label="Geez Squad online" role="group">
+        <a
+          className={s.instaCard}
+          href={`https://www.instagram.com/${instagram}/`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className={s.instaHead}>
+            <span className={s.storyRing} aria-hidden="true">
+              <GeezMark size={44} />
+            </span>
+            <span className={s.instaWho}>
+              <strong>@{instagram}</strong>
+              <small>
+                <InstagramGlyph size={13} /> Workouts, client wins & reels
+              </small>
+            </span>
+            <span className={s.followPill}>Follow</span>
+          </span>
+          <span className={s.instaGrid} aria-hidden="true">
+            {shots.slice(0, 3).map((shot) => (
+              <span key={shot.src} className={s.instaCell}>
+                <Image
+                  src={shot.src}
+                  alt=""
+                  fill
+                  sizes="120px"
+                  unoptimized={shot.src.endsWith('.svg')}
+                />
+                <Heart className={s.instaHeart} size={22} fill="currentColor" />
+              </span>
+            ))}
+          </span>
+        </a>
+        <a className={s.mapCard} href={maps} target="_blank" rel="noopener noreferrer">
+          <span className={s.mapArt} aria-hidden="true">
+            <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice">
+              <rect width="160" height="90" className={s.mapLand} />
+              <path d="M-5 62 C40 50 70 72 165 40" className={s.mapRoadMain} />
+              <path d="M30 -5 L52 95 M108 -5 L96 95 M-5 22 L165 30" className={s.mapRoad} />
+              <circle cx="128" cy="70" r="14" className={s.mapPark} />
+            </svg>
+            <span className={s.mapPin}>
+              <MapPin size={26} fill="currentColor" />
+            </span>
+            <i className={s.mapPulse} />
+          </span>
+          <span className={s.cardText}>
+            <strong>Find us on Google Maps</strong>
+            <small>{area}</small>
+          </span>
+          <span className={s.cardGo}>
+            Directions <ArrowUpRight size={15} aria-hidden="true" />
+          </span>
+        </a>
+        <a className={s.reviewCard} href={reviews} target="_blank" rel="noopener noreferrer">
+          <span className={s.googleBadge} aria-hidden="true">
+            <GoogleGlyph size={26} />
+          </span>
+          <span className={s.cardText}>
+            <strong>Google reviews</strong>
+            <small>Read what members say, or leave yours</small>
+          </span>
+          <span className={s.googleBar} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className={s.cardGo}>
+            Read reviews <ArrowUpRight size={15} aria-hidden="true" />
+          </span>
+        </a>
+        {facebook && (
+          <a className={s.fbCard} href={facebook} target="_blank" rel="noopener noreferrer">
+            <span className={s.fbBadge} aria-hidden="true">
+              <FacebookGlyph size={24} />
+            </span>
+            <span className={s.cardText}>
+              <strong>Facebook</strong>
+              <small>Studio news & events</small>
+            </span>
+            <span className={s.cardGo}>
+              Like the page <ArrowUpRight size={15} aria-hidden="true" />
+            </span>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}

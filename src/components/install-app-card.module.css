@@ -1,0 +1,172 @@
+/* The login page's install card. Light surface, brand mark, one big action. */
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  width: 100%;
+  max-width: 440px;
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(190 242 100 / 22%), transparent 60%), var(--surface-1);
+  box-shadow: var(--shadow-2);
+}
+.icon {
+  display: grid;
+  place-items: center;
+}
+.icon svg {
+  border-radius: 12px;
+}
+.copy h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.copy p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.install {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--text-1);
+  color: var(--surface-1);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
+}
+.note {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.install:hover {
+  transform: translateY(-1px);
+}
+.install:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.steps {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  list-style: none;
+  font-size: var(--fs-sm);
+  counter-reset: step;
+}
+.steps li.hint {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.steps li svg {
+  flex: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.5;
+}
+.waiting {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.done {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--success);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.compact {
+  position: relative;
+  max-width: 340px;
+  margin: 0;
+  padding: 12px 12px 12px 14px;
+  box-shadow: var(--shadow-3);
+}
+.compact .copy {
+  padding-right: 36px;
+}
+.compact .install {
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  /* In the page flow on phones (see .app-install): the full width of the content. */
+  .compact {
+    max-width: none;
+  }
+}
+.dismiss {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.dismiss:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+.updateBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 12px;
+}
+.updateBanner button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--text-1);
+  font-weight: 800;
+  cursor: pointer;
+}
+.updateBanner button:focus-visible {
+  outline: 3px solid var(--surface-1);
+  outline-offset: 2px;
+}

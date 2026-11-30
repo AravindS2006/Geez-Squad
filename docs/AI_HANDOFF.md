@@ -1,7 +1,8 @@
 # Geez Squad: project context for coding agents
 
-Last reconciled with source: 30 November 2026 (second client feedback release, see
-`CLIENT_FEEDBACK_2026-11-30.md`; the first is `CLIENT_FEEDBACK_2026-11-29.md`). Start here and in the root
+Last reconciled with source: 30 November 2026 (third client feedback round, see
+`CLIENT_FEEDBACK_2026-11-30-ROUND-3.md`, which wins over the second, `CLIENT_FEEDBACK_2026-11-30.md`;
+the first is `CLIENT_FEEDBACK_2026-11-29.md`). Start here and in the root
 `AGENTS.md`; `CLAUDE.md` imports that entry point. Source and current test results
 take precedence over claims in older phase reports. Read the current user request
 and Git status before making changes, and preserve work belonging to the user.

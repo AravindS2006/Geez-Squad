@@ -1035,7 +1035,7 @@ export function Studio({
         <p>
           {item.status === 'scheduled'
             ? coach
-              ? 'Start the class when you are ready. Trainees can wait here.'
+              ? 'Start the session when you are ready. Anyone who joins early waits here.'
               : 'Waiting for your coach to start. This page updates automatically.'
             : item.status === 'live'
               ? seconds >= item.duration * 60
@@ -1045,8 +1045,8 @@ export function Studio({
                   : connected
                     ? 'Connected · your meeting controls are below.'
                     : coach
-                      ? 'Class is live. Join video to connect with your trainees.'
-                      : 'Class is live. Join video to see and hear your coach.'
+                      ? 'Session is live. Join video to connect with your trainees.'
+                      : 'Session is live. Join video to see and hear your coach.'
               : 'This session has ended.'}
         </p>
         {!demo && !ended && (
@@ -1087,7 +1087,7 @@ export function Studio({
     if (panel.presentation === 'sheet' || panel.presentation === 'side-sheet') panel.close();
   };
   const workoutContent = (
-    <nav className="room-workout-list" aria-label="Class workout sequence">
+    <nav className="room-workout-list" aria-label="Session workout sequence">
       {roomFeatures.meeting && coach && (
         <label>
           Movement
@@ -1111,7 +1111,7 @@ export function Studio({
         </label>
       )}
       {!item.workout?.length && (
-        <p>Choose a movement for this class. Trainees control their own sets.</p>
+        <p>Choose a movement for this session. Trainees control their own sets.</p>
       )}
       {item.workout?.map((block, index) => (
         <button
@@ -1174,7 +1174,7 @@ export function Studio({
           value={focus || ''}
           onChange={(e) => setFocus(e.target.value || null)}
         >
-          <option value="">Everyone in class</option>
+          <option value="">Everyone in the session</option>
           {item.participants.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -1229,7 +1229,7 @@ export function Studio({
         />
         <button className="button lime full" disabled={!cue.trim() || item.status !== 'live'}>
           <Send size={17} />
-          Send {focus ? 'personal' : 'class'} cue
+          Send {focus ? 'personal' : 'session'} cue
         </button>
       </form>
       {focused?.helpRequested && (
@@ -1266,7 +1266,7 @@ export function Studio({
     <section className="chat-panel meeting-chat">
       <div className="chat-messages" aria-live="polite">
         {!messages.length ? (
-          <p className="microcopy">Send a message to the class.</p>
+          <p className="microcopy">Send a message to this session.</p>
         ) : (
           messages.map((m) => (
             <div
@@ -1298,7 +1298,7 @@ export function Studio({
       >
         <input
           aria-label="Session message"
-          placeholder="Message your class…"
+          placeholder="Message this session…"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={600}
@@ -1942,7 +1942,7 @@ export function Studio({
             <div
               className="meeting-call-buttons meeting-class-buttons"
               role="group"
-              aria-label="Class"
+              aria-label="Session"
             >
               {!coach && (
                 <button
@@ -1963,18 +1963,18 @@ export function Studio({
                   onClick={() => void control('start')}
                 >
                   <Play size={16} />
-                  Start class
+                  Start session
                 </button>
               )}
               {coach && item.status === 'live' && (
                 <button
                   className="button outline"
                   disabled={busy}
-                  aria-label={item.paused ? 'Resume' : 'Pause class'}
+                  aria-label={item.paused ? 'Resume' : 'Pause session'}
                   onClick={() => void control(item.paused ? 'resume' : 'pause')}
                 >
                   {item.paused ? <Play size={17} /> : <Pause size={17} />}
-                  <span>{item.paused ? 'Resume' : 'Pause class'}</span>
+                  <span>{item.paused ? 'Resume' : 'Pause session'}</span>
                 </button>
               )}
               {!demo && !connected && item.status === 'live' && (
@@ -2044,7 +2044,7 @@ export function Studio({
                   <button
                     className="button meeting-leave"
                     aria-label="Leave video"
-                    title="Leave the video call. The class keeps running for everyone else."
+                    title="Leave the video call. The session keeps running for everyone else."
                     onClick={async () => {
                       joinGeneration.current++;
                       cancelRejoin.current?.();
@@ -2066,7 +2066,7 @@ export function Studio({
                   <button
                     className="button danger meeting-end"
                     aria-label="End session"
-                    title="End the class for every trainee"
+                    title="End this session for everyone in it"
                     onClick={() => setEnding(true)}
                   >
                     <CircleStop size={17} />
@@ -2128,8 +2128,8 @@ export function Studio({
       {ending && (
         <Modal title="Wrap up this session?" onClose={() => setEnding(false)}>
           <p>
-            End the class for everyone and close the video room. Tracked summaries stay in your
-            studio history.
+            End the session for everyone in it and close the video room. Tracked summaries stay in
+            your studio history.
           </p>
           <div className="form-actions">
             <button className="button outline" onClick={() => setEnding(false)}>

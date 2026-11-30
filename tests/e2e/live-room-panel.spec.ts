@@ -23,7 +23,7 @@ const inside = (inner: Box, outer: Box) =>
 async function openDemoRoom(page: Page) {
   await page.goto('/demo?view=sessions');
   await page.getByRole('button', { name: 'Open studio', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Class video gallery' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Session video gallery' })).toBeVisible();
 }
 
 async function noDocumentScroll(page: Page) {
@@ -122,7 +122,7 @@ test('coach panel docks, resizes, floats and docks again without remounting the 
 
   // The layout survives a reload.
   await page.reload();
-  await expect(page.getByRole('group', { name: 'Class video gallery' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Session video gallery' })).toBeVisible();
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(page.locator('#room-panel')).toHaveAttribute('data-presentation', 'floating');
   await page.getByRole('button', { name: 'Dock panel' }).click();

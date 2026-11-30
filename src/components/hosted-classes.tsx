@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { fetchJson } from '@/lib/client';
 import { useTimeFormat } from './time-provider';
+import { PageHeading } from './ui';
 type Classes = {
   classes: {
     id: string;
@@ -47,57 +48,59 @@ export function HostedClasses() {
     }
   }
   return (
-    <section className="panel hosted-classes">
-      <h1>Your hosted studio classes</h1>
-      <p>
-        Roster access is limited to these classes. Long-term coaching profiles follow primary
-        assignments.
-      </p>
-      {error && (
-        <p className="inline-error" role="alert">
-          {error}
-        </p>
-      )}
-      {data?.classes.map((c) => (
-        <article className="studio-request" key={c.id}>
-          <div>
-            <h2>{c.title}</h2>
-            <p>
-              {dateLabel(c.startsAt)} · {timeLabel(c.startsAt)} · {c.location} · {c.status}
-            </p>
-            <details>
-              <summary>Class roster · {c.bookings.length} booked</summary>
-              <ul>
-                {c.bookings.map((b) => (
-                  <li key={b.id}>{b.member.name}</li>
-                ))}
-              </ul>
-            </details>
-          </div>
-          {c.status === 'scheduled' && (
-            <div className="form-actions">
-              <button
-                className="button outline"
-                disabled={busy || Date.parse(c.startsAt) > Date.now()}
-                onClick={() => void act(c.id, 'complete')}
-              >
-                Mark complete
-              </button>
-              <button
-                className="button outline"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm('Cancel this class and release all bookings?'))
-                    void act(c.id, 'cancel');
-                }}
-              >
-                Cancel class
-              </button>
+    <>
+      <PageHeading
+        eyebrow="AT THE STUDIO"
+        title="Studio classes"
+        text="Classes an admin appointed you to host. Roster access is limited to these classes."
+      />
+      <section className="panel hosted-classes">
+        {error && (
+          <p className="inline-error" role="alert">
+            {error}
+          </p>
+        )}
+        {data?.classes.map((c) => (
+          <article className="studio-request" key={c.id}>
+            <div>
+              <h2>{c.title}</h2>
+              <p>
+                {dateLabel(c.startsAt)} · {timeLabel(c.startsAt)} · {c.location} · {c.status}
+              </p>
+              <details>
+                <summary>Class roster · {c.bookings.length} booked</summary>
+                <ul>
+                  {c.bookings.map((b) => (
+                    <li key={b.id}>{b.member.name}</li>
+                  ))}
+                </ul>
+              </details>
             </div>
-          )}
-        </article>
-      ))}
-      {data?.classes.length === 0 && <p>An admin can appoint you as a class host.</p>}
-    </section>
+            {c.status === 'scheduled' && (
+              <div className="form-actions">
+                <button
+                  className="button outline"
+                  disabled={busy || Date.parse(c.startsAt) > Date.now()}
+                  onClick={() => void act(c.id, 'complete')}
+                >
+                  Mark complete
+                </button>
+                <button
+                  className="button outline"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm('Cancel this class and release all bookings?'))
+                      void act(c.id, 'cancel');
+                  }}
+                >
+                  Cancel class
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+        {data?.classes.length === 0 && <p>An admin can appoint you as a class host.</p>}
+      </section>
+    </>
   );
 }

@@ -55,6 +55,10 @@ export function Messages({
   const [sending, setSending] = useState(false);
   const bubbles = useRef<HTMLDivElement>(null);
   const demoThreads = useRef<Record<string, MessageView[]>>({});
+  // The conversation on screen. A thread response for anyone else (a slow request that
+  // finishes after the member switched people) is dropped, so one person's messages never
+  // show under another person's name.
+  const openPeer = useRef<string | null>(initialPeerId);
 
   // The sample workspace shows in-memory conversations once hydrated (they use the clock).
   const hydrated = useSyncExternalStore(
@@ -96,16 +100,18 @@ export function Messages({
             readAt: null,
           },
         ];
-        setThread([...demoThreads.current[id]]);
+        if (openPeer.current === id) setThread([...demoThreads.current[id]]);
         return;
       }
       try {
         const data = await fetchJson<{ messages: MessageView[] }>(
           `/api/messages?with=${encodeURIComponent(id)}`,
         );
+        if (openPeer.current !== id) return;
         setThread(data.messages);
         setContacts((list) => list?.map((c) => (c.id === id ? { ...c, unread: 0 } : c)) ?? list);
       } catch (err) {
+        if (openPeer.current !== id) return;
         setError(err instanceof Error ? err.message : 'This conversation is unavailable.');
       }
     },
@@ -124,6 +130,15 @@ export function Messages({
       clearInterval(timer);
     };
   }, [loadContacts, workspace.demo]);
+
+  // Switching people clears the previous thread and draft before the new one loads.
+  const openConversation = useCallback((id: string | null) => {
+    openPeer.current = id;
+    setPeer(id);
+    setThread([]);
+    setDraft('');
+    setError('');
+  }, []);
 
   useEffect(() => {
     if (!peer) return;
@@ -152,6 +167,7 @@ export function Messages({
       mine: true,
       readAt: null,
     };
+    const to = peer;
     setThread((t) => [...t, local]);
     if (workspace.demo) {
       demoThreads.current[peer] = [...(demoThreads.current[peer] ?? []), local];
@@ -162,11 +178,12 @@ export function Messages({
       await fetchJson('/api/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recipientId: peer, text }),
+        body: JSON.stringify({ recipientId: to, text }),
       });
-      await loadThread(peer);
+      await loadThread(to);
       void loadContacts();
     } catch (err) {
+      if (openPeer.current !== to) return;
       setError(err instanceof Error ? err.message : 'Message not sent. Please retry.');
       setThread((t) => t.filter((m) => m.id !== local.id));
       setDraft(text);
@@ -205,7 +222,9 @@ export function Messages({
               type="button"
               className={s.contact}
               aria-current={c.id === peer}
-              onClick={() => setPeer(c.id)}
+              onClick={() => {
+                if (c.id !== peer) openConversation(c.id);
+              }}
             >
               <span className={s.avatar} data-staff={c.role !== 'trainee'} aria-hidden="true">
                 {initials(c.name)}
@@ -232,7 +251,7 @@ export function Messages({
                   type="button"
                   className={`icon-button ${s.back}`}
                   aria-label="Back to conversations"
-                  onClick={() => setPeer(null)}
+                  onClick={() => openConversation(null)}
                 >
                   <ArrowLeft size={18} />
                 </button>

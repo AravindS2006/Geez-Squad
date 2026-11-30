@@ -43,7 +43,7 @@ describe('disconnect policy', () => {
     for (const reason of [DisconnectReason.ROOM_DELETED, DisconnectReason.ROOM_CLOSED])
       expect(disconnectPolicy(reason)).toMatchObject({
         kind: 'ended',
-        message: 'Class video ended.',
+        message: 'The session video ended.',
         autoRejoin: false,
         offerRejoin: false,
       });

@@ -1,4 +1,5 @@
-/* The five-circle Geez Squad logo. Sizes scale from one custom property. */
+/* The five-circle Geez Squad logo. Sizes scale from one custom property. Each circle flips
+   through equipment → food → mood glyphs (9 s cycle, staggered per circle). */
 .logo {
   --dot: 14px;
   display: inline-flex;
@@ -19,6 +20,9 @@
 .sm {
   --dot: 10px;
 }
+.nav {
+  --dot: 13px;
+}
 .md {
   --dot: 14px;
 }
@@ -30,10 +34,69 @@
   gap: calc(var(--dot) * 0.18);
 }
 .circles i {
+  position: relative;
   display: block;
   width: var(--dot);
   height: var(--dot);
   border-radius: 50%;
+  perspective: calc(var(--dot) * 4);
+}
+.glyph {
+  position: absolute;
+  inset: 19%;
+  width: 62%;
+  height: 62%;
+  opacity: 0;
+  backface-visibility: hidden;
+  animation: glyphCycle 9s calc(var(--g) * 3s + var(--c) * 0.18s) var(--ease) infinite both;
+}
+.light .glyph {
+  color: #111;
+}
+.ink .glyph {
+  color: #f5f5f4;
+}
+/* Each glyph owns a third of the cycle: flip in, hold, flip out. */
+@keyframes glyphCycle {
+  0% {
+    opacity: 0;
+    transform: rotateY(90deg) scale(0.5);
+  }
+  4%,
+  29% {
+    opacity: 1;
+    transform: rotateY(0) scale(1);
+  }
+  31% {
+    opacity: 1;
+    transform: rotateY(0) scale(1.12);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: rotateY(-90deg) scale(0.5);
+  }
+}
+/* A light sweep across each circle as its glyph changes. */
+.circles i::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 70%) 48%, transparent 64%);
+  background-size: 260% 100%;
+  content: '';
+  mix-blend-mode: soft-light;
+  animation: sweep 3s calc(var(--c) * 0.18s) ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sweep {
+  0%,
+  70% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -40% 0;
+  }
 }
 .light .circles i {
   background: radial-gradient(circle at 34% 30%, #fff 0 18%, #e7e7e4 48%, #a9a9a4 100%);
@@ -57,6 +120,9 @@
   padding-left: 0;
   font-size: calc(var(--dot) * 1.5);
   letter-spacing: 0.12em;
+  /* Bebas caps sit high in their line box; this centres them on the circles. */
+  line-height: 0.82;
+  padding-top: 0.1em;
 }
 .light .word {
   color: #d9d9d6;
@@ -65,27 +131,54 @@
   color: var(--text-1);
 }
 .animated .circles i {
-  animation: bob 2.4s ease-in-out infinite;
+  animation: bob 2.4s calc(var(--c) * 0.12s) ease-in-out infinite;
 }
-.animated .circles i:nth-child(2) {
-  animation-delay: 0.12s;
-}
-.animated .circles i:nth-child(3) {
-  animation-delay: 0.24s;
-}
-.animated .circles i:nth-child(4) {
-  animation-delay: 0.36s;
-}
-.animated .circles i:nth-child(5) {
-  animation-delay: 0.48s;
+.animated.light .circles i {
+  animation:
+    bob 2.4s calc(var(--c) * 0.12s) ease-in-out infinite,
+    glow 3s calc(var(--c) * 0.18s) ease-in-out infinite;
 }
 @keyframes bob {
   50% {
     transform: translateY(calc(var(--dot) * -0.18));
   }
 }
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow:
+      inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18)
+        rgb(0 0 0 / 22%),
+      0 0 calc(var(--dot) * 0.5) rgb(255 255 255 / 12%);
+  }
+  33% {
+    box-shadow:
+      inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18)
+        rgb(0 0 0 / 22%),
+      0 0 calc(var(--dot) * 0.9) rgb(190 242 100 / 45%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .animated .circles i {
+  .animated .circles i,
+  .animated.light .circles i,
+  .circles i::after {
     animation: none;
   }
+  .glyph {
+    animation: none;
+  }
+  .glyph:first-child {
+    opacity: 1;
+  }
+}
+
+/* The landing page's white theme turns the white-circle logo into the graphite one. */
+:global([data-landing-theme='light']) .light .circles i {
+  background: radial-gradient(circle at 34% 30%, #6b6b66 0 14%, #2a2a28 52%, #0b0b0b 100%);
+}
+:global([data-landing-theme='light']) .light .glyph {
+  color: #f5f5f4;
+}
+:global([data-landing-theme='light']) .light .word {
+  color: var(--text-1);
 }

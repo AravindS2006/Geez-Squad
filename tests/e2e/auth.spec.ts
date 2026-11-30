@@ -107,13 +107,13 @@ test('session controls wait for delayed client scripts before accepting a click'
     await expect(page.locator('.live-studio')).toBeVisible();
     await expect(
       page
-        .getByRole('button', { name: 'Start class', includeHidden: true })
+        .getByRole('button', { name: 'Start session', includeHidden: true })
         .click({ timeout: 500 }),
     ).rejects.toThrow(/Timeout/);
     const beforeReady = await page.request.get(`http://localhost:3000/api/classes/${session.id}`);
     expect((await beforeReady.json()).status).toBe('scheduled');
     releaseScripts();
-    await page.getByRole('button', { name: 'Start class', exact: true }).click();
+    await page.getByRole('button', { name: 'Start session', exact: true }).click();
     await expect(page.getByRole('button', { name: 'End session', exact: true })).toBeVisible();
   } finally {
     releaseScripts();
@@ -218,7 +218,7 @@ test('a trainee follows an invitation through signup, onboarding, enrollment, an
       },
       { timeout: 15000 },
     );
-    await coach.getByRole('button', { name: 'Start class', exact: true }).click();
+    await coach.getByRole('button', { name: 'Start session', exact: true }).click();
     const startResponse = await startResponsePromise;
     expect(startResponse.status(), JSON.stringify(await startResponse.json())).toBe(200);
     await expect(coach.getByRole('button', { name: 'End session', exact: true })).toBeVisible();

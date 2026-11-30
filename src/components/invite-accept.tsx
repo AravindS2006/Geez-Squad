@@ -13,7 +13,7 @@ export function InviteAccept({ code }: { code: string }) {
         <h1>Let’s move together.</h1>
         <p>
           Accept this invitation with the email address your coach invited. This gives your coach
-          access to your class summaries.
+          access to your session summaries.
         </p>
         <button
           className="button lime"

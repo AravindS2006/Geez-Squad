@@ -104,9 +104,15 @@ textarea {
   resize: vertical;
   min-height: 90px;
 }
-input[type='checkbox'] {
-  width: 17px;
-  min-height: 17px;
+/* Checkboxes and radios keep their native size: the text-field rule above (width 100%,
+   44px height, padding) would otherwise stretch them into large circles. */
+input[type='checkbox'],
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
   accent-color: #4f7233;
   flex-shrink: 0;
 }
@@ -366,6 +372,7 @@ small {
 }
 .error-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -443,6 +450,7 @@ small {
 .app-layout {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .navigation-close {
   display: none;
@@ -710,6 +718,7 @@ small {
 }
 .coach-stage:fullscreen .coach-primary-feed {
   height: calc(100vh - 110px);
+  height: calc(100dvh - 110px);
 }
 @media (max-width: 760px) {
   .navigation-close {
@@ -849,6 +858,10 @@ small {
 @media (max-width: 760px) {
   .main-shell.has-quick-access {
     padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Toasts sit above the quick-access bar instead of on top of it. */
+  body:has(.main-shell.has-quick-access) .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-quick-access {
     position: fixed;
@@ -1786,24 +1799,7 @@ small {
 .invite-result p {
   font-size: var(--fs-md);
 }
-.participant-picker {
-  max-height: 210px;
-  overflow: auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-}
-.participant-picker > label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 9px;
-  font-size: 10px;
-  font-weight: 400;
-}
+
 .plan-blocks {
   display: flex;
   flex-direction: column;
@@ -1835,7 +1831,7 @@ small {
 }
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
@@ -1864,6 +1860,7 @@ small {
   max-width: 500px;
   width: calc(100% - 32px);
   max-height: 90vh;
+  max-height: 90dvh;
   padding: 0;
   color: var(--ink);
   border-radius: 17px;
@@ -1881,6 +1878,7 @@ small {
   border-radius: 17px;
   padding: 29px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow: auto;
   box-shadow: 0 25px 100px #11201d24;
 }
@@ -2732,6 +2730,7 @@ small {
 }
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: #fff;
@@ -2744,6 +2743,7 @@ small {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 .auth-story > .brand {
   align-self: flex-start;
@@ -3569,9 +3569,6 @@ small {
     font-size: var(--fs-xs);
   }
   .form-two {
-    grid-template-columns: 1fr;
-  }
-  .participant-picker {
     grid-template-columns: 1fr;
   }
   .plan-block {
@@ -6851,8 +6848,9 @@ body:has(:is(.meeting-room, .meeting-practice)) .app-install {
   margin-top: 0;
   padding-top: 0;
 }
+/* Both dashboard cards in this row share its height, so neither leaves a gap below it. */
 .dashboard-middle {
-  align-items: start;
+  align-items: stretch;
 }
 .session-hero {
   min-height: 320px;

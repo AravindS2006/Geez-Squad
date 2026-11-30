@@ -128,7 +128,7 @@ export const studioGallery: GalleryShot[] = [
     caption: 'Celebrating a client win',
   },
   {
-    src: '/coaches/jeeva.webp',
+    src: '/coaches/Jeeva.png',
     alt: 'Jeeva Sundaramoorthy, founder of Geez Squad',
     source: 'studio',
     caption: 'Founder Jeeva on the floor',
@@ -164,7 +164,7 @@ export const coaches: CoachProfile[] = [
       { label: 'Years coaching', value: '15+' },
       { label: 'Certified', value: 'ACE · FMTC · HFI' },
     ],
-    photo: '/coaches/jeeva.webp',
+    photo: '/coaches/Jeeva.png',
     instagram: 'geezsquad2.0',
     focus: 'Transformation',
     featured: true,

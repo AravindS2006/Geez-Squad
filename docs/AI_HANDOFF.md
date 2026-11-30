@@ -1,7 +1,7 @@
 # Geez Squad: project context for coding agents
 
-Last reconciled with source: 29 November 2026 (client feedback release, see
-`CLIENT_FEEDBACK_2026-11-29.md`). Start here and in the root
+Last reconciled with source: 30 November 2026 (second client feedback release, see
+`CLIENT_FEEDBACK_2026-11-30.md`; the first is `CLIENT_FEEDBACK_2026-11-29.md`). Start here and in the root
 `AGENTS.md`; `CLAUDE.md` imports that entry point. Source and current test results
 take precedence over claims in older phase reports. Read the current user request
 and Git status before making changes, and preserve work belonging to the user.
@@ -81,7 +81,11 @@ actual local camera analysis when enabled, with no saved customer history.
 | Nutrition | `nutrition-manager.tsx`, `nutrition.ts`, `nutrition-access.ts`, `/api/nutrition` |
 | Session and weekly reports | `session-report.ts` (pure builders, calorie estimate, weaknesses), `corrective-plan.ts`, `report-server.ts` (authorized loading), `report-email.ts`, `/api/session-reports`, `/api/weekly-report`, `/api/weekly-report/cron`, `session-reports.tsx`, `weekly-report.tsx`, `report-card.tsx`, `demo-reports.ts` (sample data for `/demo` only) |
 | Community and chat | `community.ts` (schemas, leaderboard), `community-access.ts` (who may post, moderate and message whom), `/api/community`, `/api/messages`, `community.tsx`, `messages.tsx` |
-| Public landing page | `src/app/page.tsx`, `src/components/landing/*` (hero circles, adaptive logo, movement explorer, coach showcase, challenges), `brand-moments.ts` (time of day, time zone and festival calendar), `landing-content.ts` (editable coaches, achievers, monthly challenges, studio info) |
+| Public landing page | `src/app/page.tsx`, `src/components/landing/*` (five logo circles, movement explorer, programs, coach showcase, world clock, challenge join flow), `brand-moments.ts` (time of day and festival tint), `landing-content.ts` (built-in fallback content), `contact.ts` (the only contact phone/email) |
+| Showcase (admin-managed landing content) | `showcase.ts` (schemas, public selection, fallbacks), `showcase-server.ts`, `/api/showcase`, `/api/showcase/images`, `showcase-manager.tsx` (Administration → Showcase) |
+| Assistant | `assistant/assistant.tsx` ("Ask Geez", `AssistantButton`), `assistant-flow.ts`, `challenge-pass.ts`, `studio-time.ts` |
+| In-studio coaching | `studio-floor.ts` (mobility screen, floor sessions, calendar), `studio-floor-access.ts`, `studio-check-in.ts`, `/api/studio-floor`, `/api/my-studio`, `studio-floor.tsx` (coach), `trainee-profile.tsx`, `activity-calendar.tsx` |
+| Live coach kit | `live-coaching.ts`, `live-coach-kit.tsx` (one-tap cues, interval timer) used by `studio.tsx` and `coach-monitor.tsx` |
 | Account lifecycle | `/api/export`, `/api/account` (self-service deletion), `account-deletion.ts`, `account-deletion-policy.ts`, `account-deletion.tsx` |
 | Persistence | `prisma/schema.prisma`, paired `prisma/migrations/` and `prisma/postgres/migrations/`, `src/lib/db.ts` |
 | PWA | `src/app/manifest.ts`, `public/sw.js`, `public/offline.html`, `app-install.tsx` |

@@ -33,7 +33,7 @@ function sampleContacts(workspace: WorkspaceData): ContactView[] {
     ...p,
     unread: i === 0 ? 2 : 0,
     last: {
-      text: i === 0 ? 'Felt the duck walks in my quads all day 😅' : 'See you at 6!',
+      text: i === 0 ? 'Hips feel so much freer after today’s mobility flow 🙌' : 'See you at 6!',
       createdAt: new Date(Date.now() - (i + 1) * 3600000).toISOString(),
       mine: i !== 0,
     },
@@ -90,7 +90,7 @@ export function Messages({
           },
           {
             id: 'd2',
-            text: 'Felt the duck walks in my quads all day 😅',
+            text: 'Hips feel so much freer after today’s mobility flow 🙌',
             createdAt: new Date(Date.now() - 3600000).toISOString(),
             mine: !(workspace.permissions?.coach ?? workspace.user.role === 'coach'),
             readAt: null,

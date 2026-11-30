@@ -79,7 +79,7 @@ function sampleFeed(workspace: WorkspaceData): CommunityFeed {
       post(
         'p2',
         'win',
-        'Finally did 10 duck-walk lengths without stopping! 🦆',
+        'Held a 2-minute deep squat for the first time! 🙌',
         { id: people[0]?.id ?? 'a', name: people[0]?.name ?? 'Squad member', staff: false },
         95,
         41,

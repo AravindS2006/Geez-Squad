@@ -2,11 +2,21 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import '@/app/auth.css';
-import { ArrowUpRight, Eye, EyeOff, ArrowRight, Check } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  CalendarCheck,
+  ClipboardPen,
+  Globe2,
+  Gauge,
+} from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
-import { Brand } from './ui';
+import { mailLink, phoneLink, studioContact } from '@/lib/contact';
+import { GeezLogo } from './geez-logo';
+import { AssistantButton, AssistantProvider } from './assistant/assistant';
 import { accountDestination, loginDestination } from '@/lib/login-destination';
 export function AuthForm({
   testingMode,
@@ -153,227 +163,241 @@ export function AuthForm({
     }
   }
   return (
-    <main className="auth-page auth-studio">
-      <section className="auth-story">
-        <Link href="/" aria-label="Geez Squad home">
-          <Brand />
-        </Link>
-        <div>
-          <span className="eyebrow">YOUR STUDIO. YOUR SQUAD.</span>
-          <h2>
-            A place to move.
-            <br />
-            <em>A reason to return.</em>
-          </h2>
-          <p>Your memberships, classes and coaching, together in one place.</p>
-          <div className="auth-photo">
-            <Image
-              src="/images/studio-hero.png"
-              alt=""
-              fill
-              sizes="(min-width: 900px) 45vw, 1px"
-              priority
-            />
+    <AssistantProvider launcher={false}>
+      <main className="auth-page auth-studio">
+        <section className="auth-story">
+          <span className="auth-rings" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <Link href="/" className="auth-logo" aria-label="Geez Squad home">
+            <GeezLogo tone="light" size="md" animated label="" />
+          </Link>
+          <div className="auth-story-body">
+            <span className="auth-kicker">Celebrity fitness studio · Chennai</span>
+            <h2>
+              Train. Track. <em>Transform.</em>
+            </h2>
+            <p>Your studio visits, coaching, live sessions and progress, in one place.</p>
+            <ul className="auth-features">
+              <li>
+                <CalendarCheck size={18} aria-hidden="true" />
+                Studio check-in and your attendance calendar
+              </li>
+              <li>
+                <ClipboardPen size={18} aria-hidden="true" />
+                Every floor session your coach logs
+              </li>
+              <li>
+                <Gauge size={18} aria-hidden="true" />
+                Your Geez mobility score, re-checked as you improve
+              </li>
+              <li>
+                <Globe2 size={18} aria-hidden="true" />
+                Live 1-on-1 coaching in your own time zone
+              </li>
+            </ul>
           </div>
-          <div className="auth-benefits">
+          <div className="auth-story-foot">
+            <AssistantButton className="auth-trial" preset={{ intent: 'demo' }}>
+              New here? Book a free trial <ArrowUpRight size={16} aria-hidden="true" />
+            </AssistantButton>
             <span>
-              <Check size={16} /> Memberships
-            </span>
-            <span>
-              <Check size={16} /> Classes & coaching
-            </span>
-            <span>
-              <Check size={16} /> Your progress
+              <a href={phoneLink()}>{studioContact.phone}</a> ·{' '}
+              <a href={mailLink('Geez Squad account help')}>{studioContact.email}</a>
             </span>
           </div>
-        </div>
-        <span className="auth-foot">STRONGER, TOGETHER.</span>
-      </section>
-      <section className="auth-content">
-        <Link href="/demo" className="text-link auth-demo">
-          Explore the sample studio <ArrowUpRight size={16} />
-        </Link>
-        <form onSubmit={submit} className="auth-form">
-          <span className="eyebrow">GEEZ SQUAD / YOUR ACCOUNT</span>
-          <h1>
-            {mode === 'verify'
-              ? 'Check your inbox.'
-              : mode === 'signup'
-                ? 'Your stronger starts here.'
-                : mode === 'forgot'
-                  ? 'A fresh start.'
-                  : mode === 'reset'
-                    ? 'Set your new password.'
-                    : 'Welcome back.'}
-          </h1>
-          <p>
-            {mode === 'verify'
-              ? 'Confirm your email to keep your studio records private.'
-              : mode === 'signup'
-                ? 'Use your personal email. Your coach can connect you to the studio after you sign up.'
-                : mode === 'login'
-                  ? 'Your studio is ready when you are.'
-                  : 'Let’s get you back to your studio.'}
-          </p>
-          {params.get('error') && (
-            <p className="inline-error" role="alert">
-              This email link is invalid or expired. Request a new verification or password reset
-              link.
-            </p>
-          )}
-          {testingMode && (
-            <p className="inline-notice" role="status">
-              Testing mode: email verification is off. Use your own email and save your password;
-              email recovery is unavailable.
-            </p>
-          )}
-          {mode === 'signup' && (
-            <label>
-              Your name
-              <input
-                name="name"
-                required
-                minLength={2}
-                maxLength={80}
-                autoComplete="name"
-                placeholder="Alex Morgan"
-              />
-            </label>
-          )}
-          {mode !== 'reset' && (
-            <label>
-              Email address
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="you@example.com"
-              />
-            </label>
-          )}
-          {mode !== 'forgot' && mode !== 'verify' && (
-            <label>
-              Password
-              <div className="password-field">
-                <input
-                  name="password"
-                  type={visible ? 'text' : 'password'}
-                  required
-                  minLength={mode === 'login' ? 1 : 12}
-                  maxLength={128}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  placeholder={mode === 'signup' ? 'At least 12 characters' : 'Your password'}
-                />
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={visible ? 'Hide password' : 'Show password'}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </label>
-          )}
-          {mode === 'login' && passwordResetEnabled && (
-            <button
-              type="button"
-              className="text-link forgot"
-              onClick={() => {
-                setMode('forgot');
-                setError('');
-              }}
-            >
-              Forgot password?
-            </button>
-          )}
-          {error && (
-            <p className="inline-error" role="alert">
-              {error}
-            </p>
-          )}
-          {reference && (
-            <button
-              type="button"
-              className="text-link auth-reference"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(reference);
-                  setNotice('Support reference copied.');
-                } catch {
-                  setNotice(`Support reference: ${reference}`);
-                }
-              }}
-            >
-              Copy support reference
-            </button>
-          )}
-          {notice && (
-            <p className="inline-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {mode === 'signup' && (
-            <p className="microcopy">
-              By creating an account you agree to the <Link href="/terms">Terms</Link> and{' '}
-              <Link href="/privacy">Privacy</Link> guide.
-            </p>
-          )}
-          <button className="button dark full" disabled={busy}>
-            {busy
-              ? 'Please wait…'
-              : mode === 'verify'
-                ? 'Resend verification email'
+        </section>
+        <section className="auth-content">
+          <Link href="/demo" className="text-link auth-demo">
+            Explore the sample studio <ArrowUpRight size={16} />
+          </Link>
+          <form onSubmit={submit} className="auth-form">
+            <span className="eyebrow">GEEZ SQUAD / YOUR ACCOUNT</span>
+            <h1>
+              {mode === 'verify'
+                ? 'Check your inbox.'
                 : mode === 'signup'
-                  ? 'Create account'
+                  ? 'Your stronger starts here.'
+                  : mode === 'forgot'
+                    ? 'A fresh start.'
+                    : mode === 'reset'
+                      ? 'Set your new password.'
+                      : 'Welcome back.'}
+            </h1>
+            <p>
+              {mode === 'verify'
+                ? 'Confirm your email to keep your studio records private.'
+                : mode === 'signup'
+                  ? 'Use your personal email. Your coach can connect you to the studio after you sign up.'
                   : mode === 'login'
-                    ? 'Sign in'
-                    : mode === 'forgot'
-                      ? 'Send reset link'
-                      : 'Update password'}
-            <ArrowRight size={17} />
-          </button>
-          {!signupEnabled && (
-            <p className="inline-notice" role="status">
-              New account registration and password reset are temporarily unavailable. You can
-              explore the sample studio above.
+                    ? 'Your studio is ready when you are.'
+                    : 'Let’s get you back to your studio.'}
             </p>
-          )}
-          {mode === 'login' && passwordResetEnabled && (
-            <button
-              type="button"
-              className="text-link"
-              onClick={() => {
-                setMode('verify');
-                setError('');
-                setNotice('');
-              }}
-            >
-              Need to verify your email?
-            </button>
-          )}
-          {(signupEnabled || mode !== 'login') && (
-            <p className="auth-switch">
-              {mode === 'login' ? 'New to Geez Squad?' : 'Already have an account?'}{' '}
+            {params.get('error') && (
+              <p className="inline-error" role="alert">
+                This email link is invalid or expired. Request a new verification or password reset
+                link.
+              </p>
+            )}
+            {testingMode && (
+              <p className="inline-notice" role="status">
+                Testing mode: email verification is off. Use your own email and save your password;
+                email recovery is unavailable.
+              </p>
+            )}
+            {mode === 'signup' && (
+              <label>
+                Your name
+                <input
+                  name="name"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
+                  placeholder="Alex Morgan"
+                />
+              </label>
+            )}
+            {mode !== 'reset' && (
+              <label>
+                Email address
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                />
+              </label>
+            )}
+            {mode !== 'forgot' && mode !== 'verify' && (
+              <label>
+                Password
+                <div className="password-field">
+                  <input
+                    name="password"
+                    type={visible ? 'text' : 'password'}
+                    required
+                    minLength={mode === 'login' ? 1 : 12}
+                    maxLength={128}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    placeholder={mode === 'signup' ? 'At least 12 characters' : 'Your password'}
+                  />
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={visible ? 'Hide password' : 'Show password'}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </label>
+            )}
+            {mode === 'login' && passwordResetEnabled && (
               <button
                 type="button"
+                className="text-link forgot"
                 onClick={() => {
-                  setMode(mode === 'login' ? 'signup' : 'login');
+                  setMode('forgot');
+                  setError('');
+                }}
+              >
+                Forgot password?
+              </button>
+            )}
+            {error && (
+              <p className="inline-error" role="alert">
+                {error}
+              </p>
+            )}
+            {reference && (
+              <button
+                type="button"
+                className="text-link auth-reference"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(reference);
+                    setNotice('Support reference copied.');
+                  } catch {
+                    setNotice(`Support reference: ${reference}`);
+                  }
+                }}
+              >
+                Copy support reference
+              </button>
+            )}
+            {notice && (
+              <p className="inline-notice" role="status">
+                {notice}
+              </p>
+            )}
+            {mode === 'signup' && (
+              <p className="microcopy">
+                By creating an account you agree to the <Link href="/terms">Terms</Link> and{' '}
+                <Link href="/privacy">Privacy</Link> guide.
+              </p>
+            )}
+            <button className="button dark full" disabled={busy}>
+              {busy
+                ? 'Please wait…'
+                : mode === 'verify'
+                  ? 'Resend verification email'
+                  : mode === 'signup'
+                    ? 'Create account'
+                    : mode === 'login'
+                      ? 'Sign in'
+                      : mode === 'forgot'
+                        ? 'Send reset link'
+                        : 'Update password'}
+              <ArrowRight size={17} />
+            </button>
+            {!signupEnabled && (
+              <p className="inline-notice" role="status">
+                New account registration and password reset are temporarily unavailable. You can
+                explore the sample studio above.
+              </p>
+            )}
+            {mode === 'login' && passwordResetEnabled && (
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  setMode('verify');
                   setError('');
                   setNotice('');
                 }}
               >
-                {mode === 'login' ? 'Create account' : 'Sign in'}
+                Need to verify your email?
               </button>
+            )}
+            {(signupEnabled || mode !== 'login') && (
+              <p className="auth-switch">
+                {mode === 'login' ? 'New to Geez Squad?' : 'Already have an account?'}{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === 'login' ? 'signup' : 'login');
+                    setError('');
+                    setNotice('');
+                  }}
+                >
+                  {mode === 'login' ? 'Create account' : 'Sign in'}
+                </button>
+              </p>
+            )}
+            <p className="microcopy">
+              For adults 18+. Camera coaching supports general fitness; your coach remains in
+              charge. <Link href="/privacy">Privacy & camera use</Link> ·{' '}
+              <Link href="/terms">Terms</Link>
             </p>
-          )}
-          <p className="microcopy">
-            For adults 18+. Camera coaching supports general fitness; your coach remains in charge.{' '}
-            <Link href="/privacy">Privacy & camera use</Link> · <Link href="/terms">Terms</Link>
-          </p>
-        </form>
-      </section>
-    </main>
+          </form>
+        </section>
+      </main>
+    </AssistantProvider>
   );
 }

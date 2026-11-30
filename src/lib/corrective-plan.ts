@@ -70,17 +70,12 @@ const d = (exercise: ExerciseId, sets: number, reps: number, rest = 30): Drill =
 /** Corrective drills per movement family and issue. Seconds for timed drills, reps otherwise. */
 const DRILLS: Record<Family, Partial<Record<WeaknessIssue, Drill[]>> & { base: Drill[] }> = {
   squat: {
-    range: [
-      d('anklerocks', 2, 10),
-      d('deepsquathold', 3, 30),
-      d('duckwalk', 3, 20),
-      d('cossacksquat', 2, 6),
-    ],
+    range: [d('anklerocks', 2, 10), d('deepsquathold', 3, 30), d('cossacksquat', 2, 6)],
     form: [d('glutebridge', 3, 12), d('wallsit', 3, 30), d('deepsquathold', 2, 30)],
     tempo: [d('wallsit', 3, 30), d('squat', 2, 8, 60)],
-    endurance: [d('duckwalk', 3, 30), d('wallsit', 3, 40)],
+    endurance: [d('wallsit', 3, 40), d('glutebridge', 3, 15)],
     asymmetry: [d('reverselunge', 3, 8), d('cossacksquat', 2, 6)],
-    base: [d('deepsquathold', 2, 30), d('duckwalk', 2, 20)],
+    base: [d('deepsquathold', 2, 30), d('anklerocks', 2, 10)],
   },
   hinge: {
     range: [d('hamstringstretch', 3, 30), d('inchworm', 2, 6), d('worldsgreatest', 2, 6)],
@@ -126,7 +121,7 @@ const DRILLS: Record<Family, Partial<Record<WeaknessIssue, Drill[]>> & { base: D
     base: [d('skipping', 2, 30)],
   },
   other: {
-    base: [d('catcow', 2, 8), d('worldsgreatest', 2, 6), d('duckwalk', 2, 20)],
+    base: [d('catcow', 2, 8), d('worldsgreatest', 2, 6), d('hip9090', 2, 6)],
   },
 };
 

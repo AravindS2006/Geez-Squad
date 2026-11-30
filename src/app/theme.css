@@ -266,13 +266,16 @@ input[type='radio'] {
 }
 .page-heading .eyebrow::before,
 .ops-eyebrow > span {
-  background: #84cc16;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 :is(.page-heading, .ops-heading) h1 {
-  font-size: 30px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-family: var(--font-athletic);
+  font-size: clamp(34px, 3.2vw, 44px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 :is(.page-heading, .ops-heading) p {
   margin-top: 8px;
@@ -701,4 +704,37 @@ input[type='radio'] {
   flex-wrap: wrap;
   gap: 8px;
   margin: 12px 0 4px;
+}
+
+/* ---------- Brand mark (five circles + wordmark) ---------- */
+.brand .brand-dots {
+  width: auto;
+  height: auto;
+  gap: 3px;
+  margin-right: 4px;
+}
+.brand-dots i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #6b6b66 0 14%, #2a2a28 52%, #0b0b0b 100%);
+}
+.brand-word {
+  font-family: var(--font-athletic);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sidebar .brand {
+  gap: 8px;
+}
+
+/* Online clients abroad see their own time first and the studio's (IST) beside it. */
+.session-zone {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
 }

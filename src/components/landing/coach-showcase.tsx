@@ -1,218 +1,348 @@
 'use client';
 /**
- * Coach showcase: a branded poster mockup (photo, name, GEEZ SQUAD frame) that tilts
- * with the pointer, plus the coach's bio, specialties and social links. Coaches are
- * chosen with tabs; arrow keys move between them.
+ * Meet the squad leaders. A founder spotlight, then the whole roster as photo cards in the
+ * studio's own style (dark portrait, name in condensed caps, bio revealed on hover or focus).
+ * Built for 20+ coaches: specialty filters, a snap carousel on phones, "show all" on larger
+ * screens, a scrolling wall of faces, and a profile dialog with a "Train with" button that
+ * opens the assistant.
  */
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ArrowUpRight, Mail } from 'lucide-react';
-import { coaches, studioInfo, type CoachProfile } from '@/lib/landing-content';
-import { InstagramGlyph, WhatsAppGlyph, YouTubeGlyph } from './social-icons';
+import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import type { CoachProfile } from '@/lib/landing-content';
+import { AssistantButton } from '@/components/assistant/assistant';
+import { InstagramGlyph } from './social-icons';
 import s from './landing.module.css';
 
-function subscribeMotion(change: () => void) {
-  const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  media?.addEventListener('change', change);
-  return () => media?.removeEventListener('change', change);
-}
+const DESKTOP_LIMIT = 8;
 
-function initials(name: string) {
-  return name
+const initials = (name: string) =>
+  name
     .split(/\s+/)
-    .map((part) => part[0])
+    .filter(Boolean)
     .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
+    .map((part) => part[0]!.toUpperCase())
+    .join('');
+const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
 
-function Portrait({ coach }: { coach: CoachProfile }) {
-  if (coach.photo)
+function Portrait({
+  coach,
+  sizes,
+  priority = false,
+}: {
+  coach: CoachProfile;
+  sizes: string;
+  priority?: boolean;
+}) {
+  if (!coach.photo)
     return (
-      <Image
-        src={coach.photo}
-        alt={`${coach.name}, ${coach.title}`}
-        fill
-        sizes="(max-width: 760px) 80vw, 360px"
-        className={s.posterPhoto}
-      />
+      <span className={s.portraitFallback} aria-hidden="true">
+        <span>{initials(coach.name)}</span>
+        <i />
+      </span>
     );
+  // Uploaded photos come from the API; bundled ones are optimised by next/image.
+  const uploaded = coach.photo.startsWith('/api/');
   return (
-    <svg
-      viewBox="0 0 240 300"
-      className={s.posterSilhouette}
-      role="img"
-      aria-label="Coach portrait placeholder"
-    >
-      <circle cx="120" cy="104" r="46" />
-      <path d="M30 300c4-70 42-112 90-112s86 42 90 112z" />
-      <path d="M58 228l-26-38 18-10 26 30M182 228l26-38-18-10-26 30" className={s.posterArms} />
-    </svg>
+    <Image
+      src={coach.photo}
+      alt={`${coach.name}, ${coach.title}`}
+      fill
+      sizes={sizes}
+      priority={priority}
+      unoptimized={uploaded}
+      className={s.portraitImage}
+    />
   );
 }
 
-function Poster({ coach }: { coach: CoachProfile }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const motion = useSyncExternalStore(
-    subscribeMotion,
-    () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-    () => false,
-  );
+function CoachDialog({ coach, onClose }: { coach: CoachProfile; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector<HTMLElement>('button')?.focus();
+    const handle = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'Tab') {
+        const items = Array.from(
+          panel.current?.querySelectorAll<HTMLElement>('button, a[href]') ?? [],
+        );
+        const first = items[0];
+        const last = items.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handle);
+    return () => {
+      window.removeEventListener('keydown', handle);
+      previous?.focus?.();
+    };
+  }, [onClose]);
   return (
-    <div
-      ref={ref}
-      className={s.posterStage}
-      onPointerMove={(event) => {
-        if (!motion || event.pointerType !== 'mouse' || !ref.current) return;
-        const box = ref.current.getBoundingClientRect();
-        setTilt({
-          x: ((event.clientY - box.top) / box.height - 0.5) * -10,
-          y: ((event.clientX - box.left) / box.width - 0.5) * 12,
-        });
-      }}
-      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
-    >
+    <div className={s.dialogLayer}>
+      <button
+        type="button"
+        className={s.dialogBackdrop}
+        aria-label="Close profile"
+        tabIndex={-1}
+        onClick={onClose}
+      />
       <div
-        className={s.poster}
-        data-accent={coach.accent}
-        style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
+        ref={panel}
+        className={s.coachDialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
       >
-        <span className={s.posterWord} aria-hidden="true">
-          GEEZ SQUAD
-        </span>
-        <div className={s.posterFrame}>
-          <Portrait coach={coach} />
-          <span className={s.posterInitials} aria-hidden="true">
-            {initials(coach.name)}
-          </span>
+        <button type="button" className={s.dialogClose} aria-label="Close" onClick={onClose}>
+          <X size={20} aria-hidden="true" />
+        </button>
+        <div className={s.coachDialogPhoto}>
+          <Portrait coach={coach} sizes="(max-width: 760px) 100vw, 420px" />
         </div>
-        <div className={s.posterCaption}>
-          <small>GEEZ SQUAD · COACH</small>
-          <strong>{coach.name}</strong>
-          <span>{coach.title}</span>
+        <div className={s.coachDialogCopy}>
+          <span className={s.kicker}>{coach.title}</span>
+          <h3 id={titleId}>{coach.name}</h3>
+          <p>{coach.bio}</p>
+          {coach.stats.length > 0 && (
+            <dl className={s.coachStats}>
+              {coach.stats.map((stat) => (
+                <div key={stat.label}>
+                  <dt>{stat.label}</dt>
+                  <dd>{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {coach.specialties.length > 0 && (
+            <ul className={s.chips} aria-label="Specialties">
+              {coach.specialties.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+          )}
+          <div className={s.coachDialogActions}>
+            <AssistantButton
+              className={s.ctaPrimary}
+              preset={{ intent: 'demo', coach: coach.name }}
+            >
+              Train with {firstName(coach.name)} <ArrowUpRight size={17} aria-hidden="true" />
+            </AssistantButton>
+            {coach.instagram && (
+              <a
+                className={s.ctaGhost}
+                href={`https://www.instagram.com/${coach.instagram}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <InstagramGlyph /> @{coach.instagram}
+              </a>
+            )}
+          </div>
         </div>
-        <div className={s.posterStats}>
-          {coach.stats.map((stat) => (
-            <span key={stat.label}>
-              <b>{stat.value}</b>
-              {stat.label}
-            </span>
-          ))}
-        </div>
-        {coach.sample && <span className={s.sampleTag}>Sample profile</span>}
       </div>
     </div>
   );
 }
 
-export function CoachShowcase() {
-  const [index, setIndex] = useState(0);
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const id = useId();
-  const coach = coaches[index];
-  const move = (next: number) => {
-    const wrapped = (next + coaches.length) % coaches.length;
-    setIndex(wrapped);
-    tabs.current[wrapped]?.focus();
+function specialtyFilters(coaches: CoachProfile[]) {
+  const counts = new Map<string, number>();
+  for (const coach of coaches)
+    for (const tag of new Set([coach.focus, ...coach.specialties].filter(Boolean) as string[]))
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 6)
+    .map(([tag]) => tag);
+}
+
+export function CoachShowcase({ coaches }: { coaches: CoachProfile[] }) {
+  const spotlight = coaches.find((coach) => coach.featured) ?? coaches[0];
+  const roster = coaches;
+  const filters = useMemo(() => specialtyFilters(roster), [roster]);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState<CoachProfile | null>(null);
+  const closeDialog = useCallback(() => setOpen(null), []);
+  const track = useRef<HTMLUListElement>(null);
+  const [page, setPage] = useState(0);
+  const visible = filter
+    ? roster.filter(
+        (coach) =>
+          coach.focus === filter ||
+          coach.specialties.some((tag) => tag.toLowerCase() === filter.toLowerCase()),
+      )
+    : roster;
+  const limited = showAll ? visible : visible.slice(0, DESKTOP_LIMIT);
+
+  useEffect(() => {
+    const node = track.current;
+    if (!node) return;
+    const update = () => {
+      const card = node.querySelector('li');
+      const width = card ? card.getBoundingClientRect().width + 14 : node.clientWidth;
+      setPage(Math.round(node.scrollLeft / Math.max(1, width)));
+    };
+    node.addEventListener('scroll', update, { passive: true });
+    return () => node.removeEventListener('scroll', update);
+  }, [filter, showAll]);
+
+  const scrollBy = (direction: number) => {
+    const node = track.current;
+    const card = node?.querySelector('li');
+    if (!node || !card) return;
+    node.scrollBy({
+      left: direction * (card.getBoundingClientRect().width + 14),
+      behavior: 'smooth',
+    });
   };
-  const whatsapp = coach.whatsapp || studioInfo.whatsapp;
+
+  if (!spotlight) return null;
   return (
-    <div className={s.coaches}>
-      <div className={s.coachTabs} role="tablist" aria-label="Geez Squad coaches">
-        {coaches.map((c, i) => (
-          <button
-            key={c.id}
-            ref={(el) => {
-              tabs.current[i] = el;
-            }}
-            role="tab"
-            id={`${id}-coach-${c.id}`}
-            aria-selected={i === index}
-            aria-controls={`${id}-coach-panel`}
-            tabIndex={i === index ? 0 : -1}
-            className={s.coachTab}
-            data-accent={c.accent}
-            onClick={() => setIndex(i)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-                event.preventDefault();
-                move(i + 1);
-              } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                move(i - 1);
-              }
-            }}
-          >
-            <span className={s.coachTabAvatar} aria-hidden="true">
-              {initials(c.name)}
-            </span>
-            <span>
-              <strong>{c.name}</strong>
-              <small>{c.title}</small>
-            </span>
-          </button>
-        ))}
-      </div>
-      <div
-        className={s.coachPanel}
-        role="tabpanel"
-        id={`${id}-coach-panel`}
-        aria-labelledby={`${id}-coach-${coach.id}`}
-      >
-        <Poster coach={coach} key={coach.id} />
-        <div className={s.coachBio}>
-          <span className={s.eyebrow}>{coach.title}</span>
-          <h3>{coach.name}</h3>
-          <p>{coach.bio}</p>
-          <ul className={s.chips} aria-label="Specialties">
-            {coach.specialties.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <div className={s.socials}>
-            {coach.instagram && (
+    <div className={s.squad}>
+      <article className={s.spotlight}>
+        <div className={s.spotlightPhoto}>
+          <Portrait coach={spotlight} sizes="(max-width: 760px) 92vw, 40vw" priority />
+          <span className={s.spotlightBadge}>{spotlight.title}</span>
+        </div>
+        <div className={s.spotlightCopy}>
+          <span className={s.kicker}>Meet the founder</span>
+          <h3>{spotlight.name}</h3>
+          <p>{spotlight.bio}</p>
+          {spotlight.stats.length > 0 && (
+            <dl className={s.coachStats}>
+              {spotlight.stats.map((stat) => (
+                <div key={stat.label}>
+                  <dt>{stat.label}</dt>
+                  <dd>{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className={s.coachDialogActions}>
+            <AssistantButton
+              className={s.ctaPrimary}
+              preset={{ intent: 'demo', coach: spotlight.name }}
+            >
+              Train with {firstName(spotlight.name)} <ArrowUpRight size={17} aria-hidden="true" />
+            </AssistantButton>
+            {spotlight.instagram && (
               <a
-                href={`https://www.instagram.com/${coach.instagram}/`}
+                className={s.ctaGhost}
+                href={`https://www.instagram.com/${spotlight.instagram}/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${coach.name} on Instagram (opens in a new tab)`}
               >
-                <InstagramGlyph /> @{coach.instagram}
-              </a>
-            )}
-            {whatsapp && (
-              <a
-                href={`https://wa.me/${whatsapp}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Message ${coach.name} on WhatsApp (opens in a new tab)`}
-              >
-                <WhatsAppGlyph /> WhatsApp
-              </a>
-            )}
-            {coach.youtube && (
-              <a
-                href={coach.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${coach.name} on YouTube (opens in a new tab)`}
-              >
-                <YouTubeGlyph /> YouTube
-              </a>
-            )}
-            {coach.email && (
-              <a href={`mailto:${coach.email}`}>
-                <Mail size={18} aria-hidden="true" /> Email
+                <InstagramGlyph /> @{spotlight.instagram}
               </a>
             )}
           </div>
-          <a className={s.ctaPrimary} href="/login">
-            Book 1-on-1 with {coach.name}
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </a>
+        </div>
+      </article>
+
+      <div className={s.rosterHead}>
+        <h3>
+          The roster <span>{roster.length}</span>
+        </h3>
+        {roster.length >= 8 && filters.length > 1 && (
+          <div className={s.filterRow} role="group" aria-label="Filter coaches by specialty">
+            <button
+              type="button"
+              aria-pressed={filter === null}
+              className={s.filterChip}
+              onClick={() => setFilter(null)}
+            >
+              All
+            </button>
+            {filters.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={filter === tag}
+                className={s.filterChip}
+                onClick={() => setFilter(tag)}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={s.carouselNav}>
+          <button type="button" aria-label="Previous coaches" onClick={() => scrollBy(-1)}>
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Next coaches" onClick={() => scrollBy(1)}>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
         </div>
       </div>
+
+      <ul
+        className={`${s.roster} ${showAll ? s.rosterAll : ''}`}
+        ref={track}
+        aria-label="Geez Squad coaches"
+      >
+        {limited.map((coach, index) => (
+          <li key={coach.id} style={{ '--i': index } as React.CSSProperties}>
+            <button
+              type="button"
+              className={s.coachCard}
+              onClick={() => setOpen(coach)}
+              aria-label={`${coach.name}, ${coach.title}. Open profile`}
+            >
+              <span className={s.coachCardPhoto}>
+                <Portrait coach={coach} sizes="(max-width: 760px) 72vw, 24vw" />
+              </span>
+              <span className={s.coachCardShade} aria-hidden="true" />
+              <span className={s.coachCardText}>
+                <strong>{coach.name}</strong>
+                <small>{coach.title}</small>
+                <span className={s.coachCardBio}>{coach.bio}</span>
+              </span>
+              {coach.sample && <span className={s.sampleTag}>Sample</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className={s.carouselCount} aria-hidden="true">
+        {String(Math.min(page + 1, limited.length)).padStart(2, '0')} /{' '}
+        {String(limited.length).padStart(2, '0')}
+      </p>
+      {visible.length > DESKTOP_LIMIT && (
+        <div className={s.rosterMore}>
+          <button
+            type="button"
+            className={s.ctaGhost}
+            aria-expanded={showAll}
+            onClick={() => setShowAll((value) => !value)}
+          >
+            {showAll ? 'Show fewer coaches' : `Show all ${visible.length} coaches`}
+          </button>
+        </div>
+      )}
+
+      {roster.length >= 6 && (
+        <div className={s.faceWall} aria-hidden="true">
+          <div className={s.faceTrack}>
+            {[...roster, ...roster].map((coach, index) => (
+              <span key={`${coach.id}-${index}`} className={s.face}>
+                <span className={s.faceImage}>
+                  <Portrait coach={coach} sizes="56px" />
+                </span>
+                {firstName(coach.name)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {open && <CoachDialog coach={open} onClose={closeDialog} />}
     </div>
   );
 }

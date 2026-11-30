@@ -108,6 +108,7 @@ When the domain is available, add it to Resend (a sending subdomain is suitable)
 | `RESEND_API_KEY`, `EMAIL_FROM` | Required only when delivery mode is `resend` |
 | `CRON_SECRET` | Protected scheduled cleanup |
 | `LOG_LEVEL` (optional) | Server log verbosity |
+| `LANDING_STUDIO_ID` (optional) | Studio whose Showcase (coaches, achievers, challenges) the public home page shows; defaults to the oldest active studio |
 | `POSE_MODEL_MIRROR_URL` (optional, build only) | HTTPS base URL that serves byte-identical `pose_landmarker_{lite,full,heavy}.task`, tried before Google storage. Files are accepted only when they match the pinned SHA-256 |
 | `POSE_MODEL_CACHE_DIR` (optional, build only) | Where verified models are reused between builds. The default `node_modules/.cache/geez-pose-models` is kept when the Vercel build cache restores `node_modules` (not guaranteed; a cache miss downloads again). CI caches `.cache/pose-models` |
 

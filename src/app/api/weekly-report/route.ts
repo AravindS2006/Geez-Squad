@@ -12,6 +12,7 @@ import { siteOrigin } from '@/lib/site';
 
 const id = z.string().min(1).max(100);
 const emailSchema = z.object({ action: z.literal('email'), userId: id.optional() });
+const STAFF_ONLY = 'Progress reports are emailed by your coach or the studio.';
 
 /** The trainee's own weekly report, or an assigned trainee's for their coach (or an admin). */
 async function get(request: Request) {
@@ -36,15 +37,19 @@ async function get(request: Request) {
   }
 }
 
-/** Email the weekly report to the trainee (themself, or by their coach). */
+/**
+ * Email the weekly report to a trainee. Only their primary coach or a studio admin may send
+ * it (studio's request); a trainee cannot email their own report.
+ */
 async function post(request: Request) {
   try {
     const actor = await requireUser();
     const data = emailSchema.parse(await readJson(request));
+    const userId = data.userId ?? actor.id;
+    if (userId === actor.id) throw new ApiError(403, STAFF_ONLY);
     await rateLimit(actor.id, 'weekly-report-email', 10);
     if (!getEmailPolicy(process.env).deliveryEnabled)
       throw new ApiError(503, 'Email delivery is not configured for this studio yet.');
-    const userId = data.userId ?? actor.id;
     const loaded = await db.$transaction(async (tx) => {
       const access = await studioAccess(actor.id, undefined, tx);
       const result = await loadWeeklyReport(tx, actor.id, userId, access?.studio ?? null);

@@ -5,7 +5,7 @@
  */
 import s from './landing.module.css';
 
-export type OrbitSet = 'gear' | 'fuel' | 'mood';
+export type OrbitSet = 'fuel' | 'mood';
 export type OrbitIcon = {
   id: string;
   label: string;
@@ -20,91 +20,6 @@ const stroke = {
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
 };
-
-function Dumbbell() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artLift}>
-        <rect x="16" y="38" width="10" height="26" rx="4" fill="currentColor" />
-        <rect x="27" y="43" width="7" height="16" rx="3" fill="currentColor" />
-        <rect x="34" y="48.5" width="32" height="5" rx="2.5" fill="currentColor" />
-        <rect x="66" y="43" width="7" height="16" rx="3" fill="currentColor" />
-        <rect x="74" y="38" width="10" height="26" rx="4" fill="currentColor" />
-      </g>
-      <g className={s.artSparks} {...stroke} strokeWidth={3.5}>
-        <path d="M30 24l-4-6M50 20v-7M70 24l4-6" />
-      </g>
-      <path d="M24 84h52" {...stroke} strokeWidth={3} opacity={0.45} />
-    </svg>
-  );
-}
-
-function Kettlebell() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artSwing}>
-        <path d="M50 8v16" {...stroke} strokeWidth={3} strokeDasharray="2 5" />
-        <path d="M38 40c0-12 24-12 24 0" {...stroke} strokeWidth={6} />
-        <path
-          d="M30 62c0-14 9-22 20-22s20 8 20 22c0 8-4 14-8 17H38c-4-3-8-9-8-17z"
-          fill="currentColor"
-        />
-        <text
-          x="50"
-          y="68"
-          textAnchor="middle"
-          className={s.artBellText}
-          fontSize="13"
-          fontWeight="800"
-        >
-          16
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-function SkipRope() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artRope}>
-        <ellipse cx="50" cy="52" rx="34" ry="36" {...stroke} strokeWidth={3.5} />
-      </g>
-      <g className={s.artJump}>
-        <circle cx="50" cy="26" r="7" fill="currentColor" />
-        <path d="M50 34v24M50 58l-8 16M50 58l8 16M50 40l-14 10M50 40l14 10" {...stroke} />
-      </g>
-      <path d="M26 90h48" {...stroke} strokeWidth={3} opacity={0.45} />
-    </svg>
-  );
-}
-
-function DuckWalk() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artBob}>
-        <circle cx="56" cy="34" r="7" fill="currentColor" />
-        <path d="M54 42l-6 20M48 62l16 2M64 64l-4 14M48 62l-14 4M34 66l2 12" {...stroke} />
-        <path d="M52 48l14 6" {...stroke} />
-      </g>
-      <g className={s.artGround} {...stroke} strokeWidth={3} opacity={0.5}>
-        <path d="M8 86h10M28 86h10M48 86h10M68 86h10M88 86h10" />
-      </g>
-    </svg>
-  );
-}
-
-function BattleRopes() {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artWave} {...stroke} strokeWidth={4.5}>
-        <path d="M-40 40q10-14 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
-        <path d="M-40 62q10 14 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
-      </g>
-      <circle cx="84" cy="51" r="6" fill="currentColor" />
-    </svg>
-  );
-}
 
 function SaladBowl() {
   return (
@@ -280,16 +195,6 @@ function Trophy() {
 }
 
 export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> = {
-  gear: {
-    label: 'Gear',
-    icons: [
-      { id: 'lift', label: 'Lift', caption: 'Dumbbell strength', Art: Dumbbell },
-      { id: 'swing', label: 'Swing', caption: 'Kettlebell power', Art: Kettlebell },
-      { id: 'duck', label: 'Duck walk', caption: 'The Geez classic', Art: DuckWalk },
-      { id: 'skip', label: 'Skip', caption: 'Rope cardio', Art: SkipRope },
-      { id: 'ropes', label: 'Ropes', caption: 'Battle-rope burn', Art: BattleRopes },
-    ],
-  },
   fuel: {
     label: 'Fuel',
     icons: [
@@ -312,4 +217,5 @@ export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> 
   },
 };
 
-export const ORBIT_SET_ORDER: OrbitSet[] = ['gear', 'fuel', 'mood'];
+/** Fuel leads; the hero switches between the two sets continuously. */
+export const ORBIT_SET_ORDER: OrbitSet[] = ['fuel', 'mood'];

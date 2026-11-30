@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
-import { Inter, Instrument_Serif } from 'next/font/google';
+import { Inter, Instrument_Serif, Bebas_Neue, Barlow } from 'next/font/google';
 import './tokens.css';
 import './globals.css';
 import './operations.css';
@@ -19,6 +19,20 @@ const serif = Instrument_Serif({
   weight: '400',
   style: ['normal', 'italic'],
   variable: '--font-serif',
+  display: 'swap',
+});
+// Brand display face (condensed athletic caps, as on the studio's earlier site) and its
+// companion text face for the public pages and page headings.
+const display = Bebas_Neue({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-bebas',
+  display: 'swap',
+});
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-barlow',
   display: 'swap',
 });
 
@@ -55,7 +69,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // request opts every page out of static prerendering.
   await connection();
   return (
-    <html lang="en" className={`${inter.variable} ${serif.variable}`}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${serif.variable} ${display.variable} ${barlow.variable}`}
+    >
       <body>
         <ToastProvider>
           <TimeProvider>{children}</TimeProvider>

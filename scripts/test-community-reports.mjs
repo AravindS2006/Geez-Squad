@@ -163,6 +163,9 @@ try {
   await request(otherCoach, `/api/weekly-report?userId=${member.id}`, undefined, 404);
   await request(classmate, `/api/weekly-report?userId=${member.id}`, undefined, 404);
   await request(rivalAdmin, `/api/weekly-report?userId=${member.id}`, undefined, 404);
+  // Only staff email progress reports: the trainee cannot email their own (studio's request).
+  await request(member, '/api/weekly-report', { action: 'email' }, 403);
+  await request(member, '/api/weekly-report', { action: 'email', userId: member.id }, 403);
 
   // Community: studio-scoped feed, author or staff moderation, staff-only challenges.
   await request(stranger, '/api/community', undefined, 403);

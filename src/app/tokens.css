@@ -9,6 +9,9 @@
   /* Typography */
   --font-sans: var(--font-inter), 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-display: var(--font-serif), Georgia, serif;
+  /* Brand faces: condensed athletic caps for big headings, Barlow for brand copy. */
+  --font-athletic: var(--font-bebas), 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  --font-brand: var(--font-barlow), var(--font-sans);
   --fs-2xs: 11px;
   --fs-xs: 12px;
   --fs-sm: 13px;
@@ -45,6 +48,14 @@
   --danger: #b3261e;
   --danger-soft: #fdecea;
   --focus-ring: #111111;
+  --accent-mid: #d9f99d;
+
+  /* Data colours (calendar dots, charts) */
+  --data-ink: #111111;
+  --data-green: #4d7c0f;
+  --data-blue: #2563eb;
+  --data-amber: #b45309;
+  --data-violet: #7c3aed;
 
   /* Shape, depth, motion */
   --radius-sm: 8px;

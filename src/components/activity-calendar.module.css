@@ -1,0 +1,178 @@
+/* Month activity calendar (trainee profile, studio floor member view). */
+.calendar {
+  --cal-visit: var(--data-ink);
+  --cal-session: var(--data-green);
+  --cal-workout: var(--data-blue);
+  --cal-checkin: var(--data-amber);
+  --cal-assessment: var(--data-violet);
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.head p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.nav {
+  display: flex;
+  gap: 4px;
+}
+.nav :global(.icon-button) {
+  width: 44px;
+  height: 44px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend b {
+  color: var(--text-1);
+}
+.legend i,
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cal-visit);
+}
+.legend [data-kind='session'] > i,
+.dots i[data-kind='session'] {
+  background: var(--cal-session);
+}
+.legend [data-kind='workout'] > i,
+.dots i[data-kind='workout'] {
+  background: var(--cal-workout);
+}
+.legend [data-kind='checkin'] > i,
+.dots i[data-kind='checkin'] {
+  background: var(--cal-checkin);
+}
+.legend [data-kind='assessment'] > i,
+.dots i[data-kind='assessment'] {
+  background: var(--cal-assessment);
+}
+.grid {
+  display: grid;
+  gap: 4px;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.weekday {
+  padding: 4px 0;
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.blank {
+  min-height: 48px;
+}
+.day {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.day:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.day:disabled {
+  color: var(--text-3);
+  background: transparent;
+  cursor: default;
+}
+.day[data-level='1'] {
+  background: var(--accent-soft);
+}
+.day[data-level='2'] {
+  background: var(--accent-mid);
+}
+.day[data-level='3'] {
+  background: var(--accent);
+}
+.day[data-today] {
+  border-color: var(--text-1);
+}
+.day[aria-pressed='true'] {
+  outline: 2px solid var(--text-1);
+  outline-offset: 1px;
+}
+.dots {
+  display: flex;
+  gap: 2px;
+  min-height: 8px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+}
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.detail strong {
+  color: var(--text-1);
+}
+@media (max-width: 760px) {
+  .calendar {
+    padding: 14px;
+  }
+  .day,
+  .blank {
+    min-height: 44px;
+  }
+  .row,
+  .grid {
+    gap: 3px;
+  }
+}

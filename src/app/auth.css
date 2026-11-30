@@ -1,120 +1,270 @@
+/*
+ * Sign in, sign up and password pages. A black brand panel (animated five-circle logo,
+ * condensed headline, what members get) beside a clean form card. No photography.
+ * Scoped to .auth-studio so the legacy .auth-* rules in globals.css do not leak in.
+ */
 .auth-studio.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100svh;
-  background: #faf9f6;
-  color: #2d2c2a;
-  grid-template-columns: 1fr 1fr;
+  background: var(--surface-app);
+  color: var(--text-1);
 }
 .auth-studio .auth-story {
-  padding: 38px 9% 30px;
-  background: #2d2c2a;
-  color: #faf9f6;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: max(36px, env(safe-area-inset-top)) 8% 32px;
+  background:
+    radial-gradient(70% 60% at 100% 0%, rgb(190 242 100 / 16%), transparent 60%),
+    radial-gradient(60% 50% at 0% 100%, rgb(124 58 237 / 14%), transparent 60%),
+    var(--surface-inverse);
+  color: var(--text-inverse);
+  overflow: hidden;
+  isolation: isolate;
 }
-.auth-studio .auth-story .brand {
-  color: #faf9f6;
-  font-size: 25px;
+.auth-studio .auth-rings {
+  position: absolute;
+  right: -12%;
+  bottom: -6%;
+  z-index: -1;
+  display: flex;
+  gap: 18px;
+  opacity: 0.08;
+  transform: rotate(-18deg);
 }
+.auth-studio .auth-rings i {
+  width: 140px;
+  height: 140px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  animation: authFloat 6s ease-in-out infinite;
+  animation-delay: calc(var(--n, 0) * -1.2s);
+}
+.auth-studio .auth-rings i:nth-child(2) {
+  --n: 1;
+}
+.auth-studio .auth-rings i:nth-child(3) {
+  --n: 2;
+}
+.auth-studio .auth-rings i:nth-child(4) {
+  --n: 3;
+}
+.auth-studio .auth-rings i:nth-child(5) {
+  --n: 4;
+}
+@keyframes authFloat {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+.auth-studio .auth-logo {
+  align-self: flex-start;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
+}
+/* Neutralise the legacy .auth-story > div spacing from globals.css. */
 .auth-studio .auth-story > div {
-  margin-top: 30px;
+  position: static;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.auth-studio .auth-story .auth-story-body {
+  display: grid;
+  align-content: center;
+  flex: 1;
+  gap: 18px;
+  max-width: 520px;
+}
+.auth-studio .auth-kicker {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 .auth-studio .auth-story h2 {
-  color: #faf9f6;
-  font-size: clamp(36px, 4.2vw, 64px);
-  line-height: 1.06;
-  letter-spacing: -2.4px;
-  margin: 20px 0;
+  margin: 0;
+  color: var(--text-inverse);
+  font-family: var(--font-athletic);
+  font-size: clamp(56px, 7vw, 112px);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 .auth-studio .auth-story h2 em {
-  color: #bdf961;
-  font-weight: 400;
+  display: block;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: transparent;
+  font-style: normal;
+  -webkit-text-stroke: 1.5px var(--accent);
 }
 .auth-studio .auth-story p {
-  color: #dddcd9;
-  font-size: 15px;
-  max-width: 350px;
+  margin: 0;
+  max-width: 420px;
+  color: rgb(250 250 249 / 75%);
+  font-size: var(--fs-lg);
+  line-height: 1.6;
 }
-.auth-studio .auth-story .eyebrow,
-.auth-studio .auth-story .auth-foot {
-  color: #dddcd9;
-  font-size: var(--fs-xs);
+.auth-studio .auth-features {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.auth-photo {
-  position: relative;
-  height: clamp(180px, 28vh, 320px);
-  margin-top: 28px;
-  border-radius: 120px 120px 8px 8px;
-  overflow: hidden;
+.auth-studio .auth-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-inverse);
+  font-size: var(--fs-md);
+  animation: authRise 0.6s var(--ease) both;
 }
-.auth-photo img {
-  object-fit: cover;
+.auth-studio .auth-features li:nth-child(2) {
+  animation-delay: 80ms;
 }
-.auth-studio .auth-benefits {
-  gap: 16px;
+.auth-studio .auth-features li:nth-child(3) {
+  animation-delay: 160ms;
+}
+.auth-studio .auth-features li:nth-child(4) {
+  animation-delay: 240ms;
+}
+@keyframes authRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.auth-studio .auth-features svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgb(190 242 100 / 14%);
+  color: var(--accent);
+}
+.auth-studio .auth-story-foot {
+  display: flex;
   flex-wrap: wrap;
-  color: #dddcd9;
-  margin-top: 23px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgb(250 250 249 / 70%);
+  font-size: var(--fs-sm);
+}
+.auth-studio .auth-story-foot a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.auth-studio .auth-trial {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-inverse);
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-studio .auth-trial:hover {
+  border-color: var(--accent);
+}
+.auth-studio .auth-trial:focus-visible,
+.auth-studio .auth-logo:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 .auth-studio .auth-content {
-  padding: 75px 11% 40px;
+  position: relative;
+  display: grid;
+  place-items: center;
   min-height: 100svh;
+  padding: 88px 8% 40px;
+}
+.auth-studio .auth-demo {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  right: 8%;
+  font-size: var(--fs-md);
 }
 .auth-studio .auth-form {
   width: 100%;
-  max-width: 430px;
-  margin: auto;
+  max-width: 440px;
+  margin: 0;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--border-1);
+  border-radius: 24px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-3);
+}
+.auth-studio .auth-form > .eyebrow {
+  color: var(--text-2);
+  letter-spacing: 0.18em;
 }
 .auth-studio .auth-form h1 {
-  font-size: clamp(32px, 3.5vw, 48px);
-  line-height: 1.1;
-  letter-spacing: -1.6px;
-  margin: 22px 0 15px;
+  margin: 14px 0 10px;
+  font-family: var(--font-athletic);
+  font-size: clamp(40px, 4vw, 56px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 .auth-studio .auth-form > p {
-  line-height: 1.65;
+  line-height: 1.6;
   font-size: var(--fs-base);
 }
-.auth-studio .auth-form .microcopy {
-  font-size: var(--fs-md);
-}
 .auth-studio .auth-form label {
-  margin-top: 22px;
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
   font-size: var(--fs-md);
+  font-weight: 600;
 }
 .auth-studio .auth-form input {
-  background: #fff;
+  width: 100%;
   min-height: 50px;
-  border-color: #d9d8d6;
-  border-radius: 8px;
-  font-size: 15px;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  background: var(--surface-1);
+  font-size: var(--fs-base);
 }
 .auth-studio .auth-form input:focus {
-  outline: 2px solid #5e5e5b;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .auth-studio .auth-form .full {
-  min-height: 51px;
-  border-radius: 8px;
+  width: 100%;
+  min-height: 52px;
   margin-top: 20px;
+  border-radius: 12px;
   font-size: var(--fs-base);
-}
-.auth-studio .auth-demo {
-  top: 28px;
-  right: 9%;
-  font-size: var(--fs-md);
 }
 .auth-studio .inline-notice,
 .auth-studio .inline-error {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
   font-size: var(--fs-md);
-  padding: 13px;
-  border-radius: 8px;
-  margin-top: 18px;
 }
 .auth-studio .auth-switch {
+  margin-top: 20px;
   text-align: center;
-  margin-top: 23px;
   font-size: var(--fs-md);
 }
 .auth-studio .microcopy {
-  margin-top: 27px;
+  margin-top: 22px;
   text-align: center;
 }
 .studio-requests {
@@ -139,21 +289,49 @@
     display: block;
   }
   .auth-studio .auth-story {
-    padding: 24px 6%;
+    gap: 14px;
+    padding: max(20px, env(safe-area-inset-top)) 6% 22px;
   }
-  .auth-studio .auth-story > div,
-  .auth-studio .auth-story .auth-foot {
+  .auth-studio .auth-story-body {
+    gap: 8px;
+  }
+  .auth-studio .auth-story h2 {
+    font-size: clamp(40px, 12vw, 64px);
+  }
+  .auth-studio .auth-story p,
+  .auth-studio .auth-features,
+  .auth-studio .auth-story-foot span {
     display: none;
   }
+  .auth-studio .auth-rings i {
+    width: 80px;
+    height: 80px;
+  }
   .auth-studio .auth-content {
-    min-height: calc(100svh - 80px);
-    padding: 80px 7% 26px;
+    min-height: 0;
+    padding: 72px 5% 28px;
+  }
+  .auth-studio .auth-demo {
+    right: 5%;
   }
   .auth-studio .auth-form {
-    max-width: 450px;
+    max-width: 480px;
+    box-shadow: var(--shadow-2);
   }
   .studio-request {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .auth-studio .auth-features,
+  .auth-studio .auth-story p {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-studio .auth-rings i,
+  .auth-studio .auth-features li {
+    animation: none;
   }
 }

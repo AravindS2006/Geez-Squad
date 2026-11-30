@@ -1,13 +1,16 @@
 /**
- * Editable public content for the landing page. The studio owner replaces the SAMPLE
- * entries (coaches, achievers) with real people, photos and links before publishing;
- * entries marked `sample: true` show a small "Sample profile" tag on the page so
- * placeholder people are never presented as real.
+ * Built-in public content for the landing page. Studio admins override coaches, monthly
+ * achievers and monthly challenges from the app (Administration → Showcase); this file is
+ * the fallback the page shows for any section the admin has not configured yet.
  *
- * Coach photos: put square or portrait images in `public/coaches/` and set `photo`
- * (for example `/coaches/coach-one.jpg`). Without a photo the page draws a branded
- * portrait placeholder.
+ * Entries marked `sample: true` are placeholders and show a small "Sample" tag so
+ * placeholder people are never presented as real.
  */
+import { studioContact } from './contact';
+
+export type CoachFocus =
+  'Strength' | 'Mobility' | 'Transformation' | 'Combat & cardio' | 'Nutrition';
+
 export type CoachProfile = {
   id: string;
   name: string;
@@ -15,39 +18,71 @@ export type CoachProfile = {
   bio: string;
   specialties: string[];
   stats: { label: string; value: string }[];
+  /** Square or portrait image under public/ or an uploaded showcase image URL. */
   photo?: string;
   instagram?: string;
-  whatsapp?: string;
-  email?: string;
-  youtube?: string;
-  accent: 'lime' | 'sky' | 'peach' | 'violet';
+  focus?: CoachFocus;
+  /** Featured coaches lead the showcase (the founder by default). */
+  featured?: boolean;
   sample?: boolean;
 };
 
 export type Achiever = {
+  id?: string;
   name: string;
   title: string;
   highlight: string;
   metric: string;
+  photo?: string;
+  month?: string;
   sample?: boolean;
 };
 
 export type MonthlyChallenge = {
+  id?: string;
   title: string;
   tagline: string;
   goal: string;
   dailyTarget: string;
   drills: string[];
   kind: 'mobility' | 'strength' | 'conditioning' | 'lifestyle';
+  photo?: string;
+  /** YYYY-MM when an admin scheduled it for a specific month. */
+  month?: string;
 };
 
 export type Movement = {
   id: string;
   name: string;
-  kind: 'Mobility' | 'Strength' | 'Conditioning';
-  figure: 'duckwalk' | 'bearcrawl' | 'squat' | 'crabwalk' | 'lunge' | 'deadlift' | 'pushup';
+  kind: 'Mobility' | 'Workout';
+  figure:
+    | 'squathold'
+    | 'wgs'
+    | 'hipflexor'
+    | 'catcow'
+    | 'squat'
+    | 'lunge'
+    | 'deadlift'
+    | 'pushup'
+    | 'press';
   benefit: string;
   cues: string[];
+};
+
+export type Program = {
+  id: string;
+  name: string;
+  tag: string;
+  text: string;
+};
+
+export type Plan = {
+  id: string;
+  badge: string;
+  name: string;
+  text: string;
+  features: string[];
+  highlight?: boolean;
 };
 
 export const studioInfo = {
@@ -55,65 +90,71 @@ export const studioInfo = {
   area: 'Saligramam, Chennai',
   /** Confirm with the studio before publishing. */
   hours: 'Mon – Sat · 6 AM – 11 PM',
+  /** Studio opening hours in IST, used by the time zone converter. */
+  openHour: 6,
+  closeHour: 23,
   instagram: 'geezsquad2.0',
-  /** International format without "+" or spaces, for example 919800000000. Empty hides the link. */
-  whatsapp: '',
+  whatsapp: studioContact.whatsapp,
+  phone: studioContact.phone,
+  email: studioContact.email,
   mapsQuery: 'Geez Squad Saligramam Chennai',
+  yearsOfExcellence: '15+',
 };
 
 export const coaches: CoachProfile[] = [
   {
-    id: 'head-coach',
-    name: 'JEEVA SUNDARAMOORTHY',
-    title: 'Founder',
-    bio: '15+ years coaching elite athletes and celebrities. ACE,FMTC,HFI certified.',
-    specialties: ['Mobility flows', 'Strength', 'Fat loss'],
+    id: 'jeeva',
+    name: 'Jeeva Sundaramoorthy',
+    title: 'Founder & owner',
+    bio: '15+ years coaching elite athletes and celebrities. ACE, FMTC and HFI certified.',
+    specialties: ['Celebrity transformation', 'Strength', 'Mobility'],
     stats: [
-      { label: 'Years coaching', value: '10+' },
-      { label: 'Squad members', value: '500+' },
+      { label: 'Years coaching', value: '15+' },
+      { label: 'Certified', value: 'ACE · FMTC · HFI' },
     ],
+    photo: '/coaches/jeeva.webp',
     instagram: 'geezsquad2.0',
-    accent: 'lime',
-    sample: true,
+    focus: 'Transformation',
+    featured: true,
   },
   {
-    id: 'mobility-coach',
+    id: 'nandha',
     name: 'Nandha',
-    title: 'POD Incharge & Head coach',
-    bio: 'ACE certified personal trainer with 6+ years of experience. A results-driven coach with a passion for developing individuals and teams, focused on building discipline, resilience, and long-term growth.',
-    specialties: ['Animal flow', 'Hip mobility', 'Posture'],
+    title: 'POD in-charge & head coach',
+    bio: 'ACE certified personal trainer with 6+ years of experience. A results-driven coach with a passion for developing individuals and teams, focused on discipline, resilience and long-term growth.',
+    specialties: ['Personal training', 'Discipline', 'Team coaching'],
     stats: [
-      { label: 'Flows taught', value: '1,200+' },
-      { label: 'Avg. session', value: '45 min' },
+      { label: 'Years coaching', value: '6+' },
+      { label: 'Certified', value: 'ACE' },
     ],
-    accent: 'sky',
-    sample: true,
+    photo: '/coaches/nandha.webp',
+    focus: 'Strength',
   },
   {
-    id: 'strength-coach',
+    id: 'peter-pradeep',
     name: 'Peter Pradeep',
-    title: 'Head Coach',
-    bio: 'ACE certified personal trainer with 9 years of experience. 10 Times MR. Tamilnadu, 2x npc & sheru classic champion 2020',
-    specialties: ['Progressive overload', 'Functional strength', 'Conditioning'],
+    title: 'Head coach',
+    bio: 'ACE certified personal trainer with 9 years of experience. 10-time Mr. Tamil Nadu, 2× NPC and Sheru Classic champion 2020.',
+    specialties: ['Bodybuilding', 'Strength', 'Contest prep'],
     stats: [
-      { label: 'PRs this year', value: '300+' },
-      { label: 'Max group', value: '5' },
+      { label: 'Years coaching', value: '9' },
+      { label: 'Mr. Tamil Nadu', value: '10×' },
     ],
-    accent: 'peach',
-    sample: true,
+    photo: '/coaches/peter-pradeep.webp',
+    focus: 'Strength',
   },
   {
-    id: 'nutrition-coach',
+    id: 'madhumitha',
     name: 'Madhumitha',
-    title: 'Aerobic Trainer',
-    bio: 'Recieved certifications from world kickboxing federation. Achieved various medals in Karate from State, South zone and National championships.',
-    specialties: ['Meal planning', 'Habit coaching', 'Recovery'],
+    title: 'Aerobic trainer',
+    bio: 'Certified by the World Kickboxing Federation, with karate medals from state, South Zone and national championships.',
+    specialties: ['Aerobics', 'Kickboxing', 'Karate'],
     stats: [
-      { label: 'Plans built', value: '400+' },
-      { label: 'Check-ins / wk', value: '3' },
+      { label: 'Kickboxing', value: 'WKF' },
+      { label: 'Karate medals', value: 'National' },
     ],
-    accent: 'violet',
-    sample: true,
+    photo: '/coaches/madhumitha.webp',
+    focus: 'Combat & cardio',
   },
 ];
 
@@ -121,7 +162,7 @@ export const achievers: Achiever[] = [
   {
     name: 'Squad member',
     title: 'Achiever of the month',
-    highlight: 'Went from 2 to 10 unbroken duck-walk lengths',
+    highlight: 'Touched the floor in a deep squat for the first time in ten years',
     metric: '26 sessions',
     sample: true,
   },
@@ -152,11 +193,11 @@ export const monthlyChallenges: MonthlyChallenge[] = [
     kind: 'lifestyle',
   },
   {
-    title: 'Duck Walk Ladder',
-    tagline: 'The Geez Squad classic.',
-    goal: 'Add one length every week',
-    dailyTarget: '3 × duck-walk lengths',
-    drills: ['Duck walk', 'Deep squat hold', 'Ankle rocks'],
+    title: 'Deep Squat February',
+    tagline: 'Sit deep, stand tall.',
+    goal: 'A 2-minute deep squat hold',
+    dailyTarget: '3 squat holds + 10-minute hip flow',
+    drills: ['Deep squat hold', 'Ankle rocks', 'Goblet squat'],
     kind: 'mobility',
   },
   {
@@ -184,16 +225,16 @@ export const monthlyChallenges: MonthlyChallenge[] = [
     kind: 'lifestyle',
   },
   {
-    title: 'Animal Flow June',
-    tagline: 'Crawl, crab and flow.',
-    goal: 'A 2-minute non-stop flow',
-    dailyTarget: '4 rounds of 30 seconds',
-    drills: ['Bear crawl', 'Crab walk', 'Inchworm'],
-    kind: 'mobility',
+    title: 'Strong Back June',
+    tagline: 'Hinge, pull and stand tall.',
+    goal: '12 strength sessions this month',
+    dailyTarget: 'Hinge + pull + 5-minute spine flow',
+    drills: ['Hip hinge', 'Band row', 'Thoracic rotation'],
+    kind: 'strength',
   },
   {
     title: 'Squat Every Day',
-    tagline: 'Sit deep, stand tall.',
+    tagline: 'Legs for life.',
     goal: '1,000 squats this month',
     dailyTarget: '35 quality squats',
     drills: ['Bodyweight squat', 'Goblet squat', 'Deep squat hold'],
@@ -228,7 +269,7 @@ export const monthlyChallenges: MonthlyChallenge[] = [
     tagline: 'Celebrate and keep moving.',
     goal: '12 sessions through the festive month',
     dailyTarget: '25-minute mixed session',
-    drills: ['Duck walk', 'Push-up', 'Glute bridge'],
+    drills: ['Goblet squat', 'Push-up', 'Glute bridge'],
     kind: 'strength',
   },
   {
@@ -236,66 +277,170 @@ export const monthlyChallenges: MonthlyChallenge[] = [
     tagline: 'One new drill a day.',
     goal: '31 drills in 31 days',
     dailyTarget: 'Today’s drill × 3 rounds',
-    drills: ['Duck walk', 'Bear crawl', 'Cossack squat', 'Inchworm'],
+    drills: ['World’s greatest stretch', 'Cat–cow', 'Cossack squat', 'Inchworm'],
     kind: 'mobility',
   },
 ];
 
 export const movements: Movement[] = [
   {
-    id: 'duck-walk',
-    name: 'Duck walk',
+    id: 'deep-squat-reach',
+    name: 'Deep squat reach',
     kind: 'Mobility',
-    figure: 'duckwalk',
-    benefit: 'Ankle, knee and hip mobility with serious leg endurance.',
-    cues: ['Sit into a deep squat', 'Chest tall, eyes forward', 'Small, controlled steps'],
+    figure: 'squathold',
+    benefit: 'Opens ankles, hips and the upper back in one position you will use every day.',
+    cues: ['Heels down, knees wide', 'Chest proud, reach long', 'Breathe into the bottom'],
   },
   {
-    id: 'bear-crawl',
-    name: 'Bear crawl',
+    id: 'worlds-greatest',
+    name: 'World’s greatest stretch',
     kind: 'Mobility',
-    figure: 'bearcrawl',
-    benefit: 'Shoulder stability, core control and coordination.',
-    cues: ['Knees one inch off the floor', 'Opposite hand and foot', 'Back flat as a table'],
+    figure: 'wgs',
+    benefit: 'Hips, hamstrings and thoracic rotation in a single flowing drill.',
+    cues: [
+      'Long lunge, hand inside the foot',
+      'Rotate and reach to the sky',
+      'Eyes follow the hand',
+    ],
   },
   {
-    id: 'crab-walk',
-    name: 'Crab walk',
+    id: 'hip-flexor',
+    name: 'Hip flexor opener',
     kind: 'Mobility',
-    figure: 'crabwalk',
-    benefit: 'Opens the chest and shoulders, wakes up the glutes.',
-    cues: ['Hips lifted', 'Fingers point to your feet', 'Move opposite limbs'],
+    figure: 'hipflexor',
+    benefit: 'Undoes hours of sitting and frees the lower back.',
+    cues: ['Half-kneel, squeeze the back glute', 'Shift hips forward', 'Reach up and tall'],
   },
   {
-    id: 'deep-squat',
-    name: 'Deep squat',
-    kind: 'Strength',
+    id: 'cat-cow',
+    name: 'Cat–cow',
+    kind: 'Mobility',
+    figure: 'catcow',
+    benefit: 'Wakes up the whole spine before any loaded work.',
+    cues: ['Hands under shoulders', 'Round, then arch slowly', 'Move one vertebra at a time'],
+  },
+  {
+    id: 'goblet-squat',
+    name: 'Goblet squat',
+    kind: 'Workout',
     figure: 'squat',
-    benefit: 'The foundation of everything: legs, hips and posture.',
+    benefit: 'The foundation of leg strength, coached for depth and control.',
     cues: ['Feet shoulder-width', 'Knees track over toes', 'Drive up through the whole foot'],
   },
   {
-    id: 'reverse-lunge',
-    name: 'Reverse lunge',
-    kind: 'Strength',
-    figure: 'lunge',
-    benefit: 'Single-leg strength and balance that carries into daily life.',
-    cues: ['Step back long', 'Front knee stays stacked', 'Push the floor away'],
-  },
-  {
-    id: 'deadlift',
+    id: 'hip-hinge',
     name: 'Hip hinge',
-    kind: 'Strength',
+    kind: 'Workout',
     figure: 'deadlift',
     benefit: 'A strong back and glutes, and lifting that protects your spine.',
     cues: ['Soft knees', 'Push hips back', 'Neutral spine all the way'],
   },
   {
+    id: 'reverse-lunge',
+    name: 'Reverse lunge',
+    kind: 'Workout',
+    figure: 'lunge',
+    benefit: 'Single-leg strength and balance that carries into daily life.',
+    cues: ['Step back long', 'Front knee stays stacked', 'Push the floor away'],
+  },
+  {
     id: 'push-up',
     name: 'Push-up',
-    kind: 'Conditioning',
+    kind: 'Workout',
     figure: 'pushup',
     benefit: 'Upper-body strength you can train anywhere.',
     cues: ['Body in one line', 'Elbows at 45°', 'Chest to fist height'],
+  },
+  {
+    id: 'overhead-press',
+    name: 'Overhead press',
+    kind: 'Workout',
+    figure: 'press',
+    benefit: 'Strong, healthy shoulders built on the mobility you earned first.',
+    cues: ['Ribs down, glutes on', 'Press straight up', 'Head through at the top'],
+  },
+];
+
+/** The studio's programs, as on its earlier site. */
+export const programs: Program[] = [
+  {
+    id: 'strength',
+    name: 'Strength & power',
+    tag: 'Beginner–advanced',
+    text: 'Build raw strength through progressive overload, compound movements and structured periodisation designed by elite coaches.',
+  },
+  {
+    id: 'hiit',
+    name: 'HIIT & cardio',
+    tag: 'High intensity',
+    text: 'Torch fat and lift your cardiovascular performance with metabolic conditioning that pushes your limits every session.',
+  },
+  {
+    id: 'transformation',
+    name: 'Transformation',
+    tag: 'Body recomp',
+    text: 'Comprehensive 12-week programs combining training, nutrition and mindset coaching for total body transformation.',
+  },
+  {
+    id: 'personal',
+    name: 'Personal training',
+    tag: '1-on-1',
+    text: 'Individual attention from a dedicated coach who programs for your goals, lifestyle and recovery, including private celebrity slots.',
+  },
+  {
+    id: 'mobility',
+    name: 'Yoga & mobility',
+    tag: 'Recovery',
+    text: 'Restore, stretch and improve how you move. Essential for performance, injury prevention and mental clarity.',
+  },
+  {
+    id: 'athlete',
+    name: 'Athlete training',
+    tag: 'Performance',
+    text: 'Sport-specific programming for athletes who want an edge in speed, agility, strength and explosive power.',
+  },
+];
+
+/** Coaching formats, as on the studio's earlier site. Prices are quoted on request. */
+export const plans: Plan[] = [
+  {
+    id: 'online',
+    badge: 'Remote',
+    name: 'Online coaching',
+    text: '100% personalised programming delivered digitally, anywhere in the world.',
+    features: [
+      'Custom workout plans',
+      'Live 1-on-1 video sessions',
+      'Nutrition guidance',
+      'Form video review',
+      'WhatsApp support',
+    ],
+  },
+  {
+    id: 'hybrid',
+    badge: 'Most popular',
+    name: 'Hybrid training',
+    text: 'The balance of in-studio coaching and structured independent training.',
+    features: [
+      '2× in-studio sessions a week',
+      'Full studio access',
+      'Custom nutrition plan',
+      'Goal and attendance tracking',
+      'Priority support',
+    ],
+    highlight: true,
+  },
+  {
+    id: 'transformation',
+    badge: 'Elite',
+    name: '1-on-1 transformation',
+    text: 'The ultimate high-touch coaching experience for rapid, life-changing results.',
+    features: [
+      'Unlimited personal sessions',
+      'Done-for-you meal plans',
+      'Recovery & mobility coaching',
+      'Daily accountability',
+      'Private celebrity slots',
+    ],
   },
 ];

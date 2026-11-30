@@ -1,7 +1,7 @@
 'use client';
 /**
- * Interactive movement explorer: pick a drill and an animated figure performs it beside
- * the coaching cues. Arrow keys move between drills (tabs pattern).
+ * Interactive movement explorer: pick a mobility drill or a workout and an animated figure
+ * performs it beside the coaching cues. Arrow keys move between drills (tabs pattern).
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { movements, type Movement } from '@/lib/landing-content';
@@ -13,15 +13,9 @@ function Figure({ movement, animate }: { movement: Movement; animate: boolean })
   const loop = [...poses, poses[0]];
   const dur = `${seconds}s`;
   const first = poses[0];
-  const moving = ['duckwalk', 'bearcrawl', 'crabwalk'].includes(movement.figure);
   return (
     <svg viewBox="0 0 200 140" className={s.figure} aria-hidden="true" key={movement.id}>
       <path d="M14 127H186" className={s.figureFloor} />
-      {moving && (
-        <g className={s.figureTrail}>
-          <path d="M20 134h14M50 134h14M80 134h14M110 134h14M140 134h14M170 134h14" />
-        </g>
-      )}
       <path d={posePath(first)} className={s.figureBody}>
         {animate && (
           <animate
@@ -89,7 +83,7 @@ export function MovementExplorer() {
   };
   return (
     <div className={s.explorer}>
-      <div className={s.explorerList} role="tablist" aria-label="Signature movements">
+      <div className={s.explorerList} role="tablist" aria-label="Mobility drills and workouts">
         {movements.map((m, i) => (
           <button
             key={m.id}

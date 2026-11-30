@@ -6,7 +6,7 @@ import type { WorkspaceData, ClassView } from '@/lib/types';
 import { exercises, exerciseName } from '@/lib/catalog';
 import { exerciseDefinition } from '@/lib/exercise-library';
 import { planBlocks } from '@/lib/workout-run';
-import { ExerciseArt } from './ui';
+import { ExerciseFigure } from './exercise-figure';
 import { WorkoutPlayer } from './workout-player';
 import styles from './camera-practice.module.css';
 export function CameraPractice({
@@ -141,7 +141,14 @@ export function CameraPractice({
               <X size={18} />
             </button>
           </div>
-          <ExerciseArt exercise={exercise} />
+          <span className={styles.guideFigure}>
+            <ExerciseFigure
+              exercise={exercise}
+              group={definition.group}
+              animate={guideOpen}
+              className={styles.guideSvg}
+            />
+          </span>
           <h2>{definition.name}</h2>
           <p>{definition.equipment}</p>
           <h3>Set up your space</h3>

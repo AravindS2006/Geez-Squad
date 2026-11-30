@@ -1,23 +1,33 @@
 'use client';
 /**
- * The five hero circles above the GEEZ SQUAD wordmark. Three sets (gear, fuel, mood)
- * rotate every few seconds; a visitor's choice or hover stops the rotation. Each circle
- * has its own visual style. Reduced motion keeps one set and stops every animation.
+ * The five hero circles: the Geez Squad logo, brought to life. Each glossy circle holds an
+ * animated illustration. Fuel leads and the circles switch between Fuel and Mood
+ * continuously; hovering or focusing them holds the current set, the Pause button stops the
+ * switching, and reduced motion keeps Fuel with every animation stopped.
  */
 import { useEffect, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { orbitSets, ORBIT_SET_ORDER, type OrbitSet } from './orbit-icons';
 import s from './landing.module.css';
 
-const STYLES = [s.orbitSolid, s.orbitInk, s.orbitRing, s.orbitGradient, s.orbitDots];
-const ROTATE_MS = 7000;
+const ROTATE_MS = 5500;
 
 export function HeroOrbits() {
-  const [active, setActive] = useState<OrbitSet>('gear');
+  const [active, setActive] = useState<OrbitSet>('fuel');
   const [held, setHeld] = useState(false);
-  const [chosen, setChosen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  // Bumped on a manual choice so the next automatic switch waits a full interval.
+  const [cycle, setCycle] = useState(0);
   useEffect(() => {
-    if (held || chosen) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(!!media?.matches);
+    update();
+    media?.addEventListener('change', update);
+    return () => media?.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (held || paused || reduced) return;
     const timer = setInterval(() => {
       setActive((current) => {
         const index = ORBIT_SET_ORDER.indexOf(current);
@@ -25,17 +35,39 @@ export function HeroOrbits() {
       });
     }, ROTATE_MS);
     return () => clearInterval(timer);
-  }, [held, chosen]);
+  }, [held, paused, reduced, cycle]);
   const set = orbitSets[active];
   return (
-    <div
-      className={s.orbitsWrap}
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
-    >
-      <div className={s.orbitSwitch} role="group" aria-label="Choose what the circles show">
+    <div className={s.orbitsWrap} data-paused={paused || reduced ? 'true' : undefined}>
+      <ul
+        className={s.orbitRow}
+        aria-label={`${set.label}: ${set.icons.map((i) => i.label).join(', ')}`}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+      >
+        {set.icons.map((icon, index) => (
+          <li key={index} className={s.orbit} style={{ '--i': index } as React.CSSProperties}>
+            <span className={s.orbitHalo} aria-hidden="true" />
+            <span className={s.orbitDisc} key={`${active}-${icon.id}`}>
+              <span className={s.orbitArt}>
+                <icon.Art />
+              </span>
+              <span className={s.orbitShine} aria-hidden="true" />
+            </span>
+            <span className={s.orbitLabel} key={`${active}-${icon.id}-label`}>
+              <strong>{icon.label}</strong>
+              <small>{icon.caption}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div
+        className={s.orbitSwitch}
+        role="group"
+        aria-label="Choose what the circles show"
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
+      >
         {ORBIT_SET_ORDER.map((id) => (
           <button
             key={id}
@@ -44,34 +76,28 @@ export function HeroOrbits() {
             className={s.orbitTab}
             onClick={() => {
               setActive(id);
-              setChosen(true);
+              setCycle((value) => value + 1);
             }}
           >
             {orbitSets[id].label}
           </button>
         ))}
-      </div>
-      <ul
-        className={s.orbitRow}
-        key={active}
-        aria-label={`${set.label}: ${set.icons.map((i) => i.label).join(', ')}`}
-      >
-        {set.icons.map((icon, index) => (
-          <li
-            key={icon.id}
-            className={`${s.orbit} ${STYLES[index]}`}
-            style={{ '--i': index } as React.CSSProperties}
+        {!reduced && (
+          <button
+            type="button"
+            className={s.orbitPause}
+            aria-label={paused ? 'Resume switching' : 'Pause switching'}
+            aria-pressed={paused}
+            onClick={() => setPaused((value) => !value)}
           >
-            <span className={s.orbitDisc}>
-              <icon.Art />
-            </span>
-            <span className={s.orbitLabel}>
-              <strong>{icon.label}</strong>
-              <small>{icon.caption}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
+            {paused ? (
+              <Play size={14} aria-hidden="true" />
+            ) : (
+              <Pause size={14} aria-hidden="true" />
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

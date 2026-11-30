@@ -19,13 +19,38 @@ test('the public home introduces the studio and keeps the workspace protected', 
   expect(new URL(app.headers().location, app.url()).pathname).toBe('/login');
 
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { name: 'Find your strength. Find your squad.' }),
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Explore the studio', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('heading', { level: 1, name: 'Geez Squad' })).toBeVisible();
+  // The five logo circles lead with Fuel and switch between Fuel and Mood (no gear set).
+  const sets = page.getByRole('group', { name: 'Choose what the circles show' });
+  await expect(sets.getByRole('button', { name: 'Fuel', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(sets.getByRole('button', { name: 'Gear', exact: true })).toHaveCount(0);
+  await sets.getByRole('button', { name: 'Mood', exact: true }).click();
+  await expect(page.getByRole('list', { name: /^Mood:/ }).getByRole('listitem')).toHaveCount(5);
+  await sets.getByRole('button', { name: 'Fuel', exact: true }).click();
+  await expect(page.getByRole('list', { name: /^Fuel:/ }).getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByRole('link', { name: 'Explore the app', exact: true })).toHaveAttribute(
     'href',
     '/demo',
   );
+  // Real coaches and programs are public: no login wall.
+  await expect(page.getByRole('heading', { name: 'Jeeva Sundaramoorthy' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Strength & power' })).toBeVisible();
+  // The assistant hands visitors to WhatsApp on the studio's number.
+  await page.getByRole('button', { name: 'Book a free trial' }).first().click();
+  const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
+  await assistant.getByRole('button', { name: /At the studio/ }).click();
+  await assistant.getByRole('button', { name: /Build strength/ }).click();
+  await assistant.getByRole('button', { name: /Evening/ }).click();
+  await assistant.getByRole('button', { name: 'Skip' }).click();
+  await expect(assistant.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute(
+    'href',
+    /^https:\/\/wa\.me\/919600064354\?text=/,
+  );
+  await page.keyboard.press('Escape');
+  await expect(assistant).toHaveCount(0);
 });
 
 test('authenticated owners can enter the workspace and the demo remains separate', async ({

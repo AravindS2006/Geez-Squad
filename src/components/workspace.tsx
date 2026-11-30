@@ -1,11 +1,13 @@
 'use client';
-import { isHoldExercise } from '@/lib/exercise-profiles';
 import { useState, useEffect, useRef, useId } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
   LayoutDashboard,
+  Images,
+  UserRound,
+  ClipboardPen,
   Users,
   CalendarDays,
   Dumbbell,
@@ -97,6 +99,10 @@ import { SessionReports } from './session-reports';
 import { WeeklyProgress } from './weekly-report';
 import { Community } from './community';
 import { Messages } from './messages';
+import { ShowcaseManager } from './showcase-manager';
+import { ExerciseTile, PlanCard } from './plan-library';
+import { StudioFloor } from './studio-floor';
+import { TraineeProfile } from './trainee-profile';
 const Studio = dynamic(() => import('./studio').then((m) => m.Studio), {
   ssr: false,
   loading: () => <div className="page-loading">Opening your studio…</div>,
@@ -124,10 +130,13 @@ const nav = [
   { id: 'weekly', name: 'Weekly progress', icon: TrendingUp },
   { id: 'community', name: 'Community', icon: Sparkles },
   { id: 'messages', name: 'Messages', icon: MessageCircle },
+  { id: 'showcase', name: 'Showcase', icon: Images },
+  { id: 'profile', name: 'My profile', icon: UserRound },
+  { id: 'floor', name: 'Studio floor', icon: ClipboardPen },
 ];
 type Command = Record<string, unknown>;
 export function Workspace({ initial, view }: { initial: WorkspaceData; view: string }) {
-  const { dateLabel, timeLabel, timeZone } = useTimeFormat();
+  const { dateLabel, timeLabel, timeZone, studioTimeLabel } = useTimeFormat();
   const searchInput = useRef<HTMLInputElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -245,7 +254,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     ? [
         {
           name: 'Daily studio',
-          items: ['dashboard', 'members', 'attendance', 'classes', 'sessions'],
+          items: ['dashboard', 'floor', 'members', 'attendance', 'classes', 'sessions'],
         },
         { name: 'Memberships & payments', items: ['memberships', 'payments'] },
         {
@@ -262,19 +271,19 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           ],
         },
         { name: 'Squad', items: ['community', 'messages'] },
-        { name: 'Administration', items: ['enquiries', 'staff', 'studio-details'] },
+        { name: 'Administration', items: ['enquiries', 'staff', 'studio-details', 'showcase'] },
       ]
     : coach
       ? [
           {
             name: 'Daily coaching',
-            items: ['coaching', 'clients', 'sessions', 'reports', 'check-ins', 'classes'],
+            items: ['coaching', 'floor', 'clients', 'sessions', 'reports', 'check-ins', 'classes'],
           },
           { name: 'Training & progress', items: ['plans', 'analytics', 'nutrition', 'practice'] },
           { name: 'Squad', items: ['community', 'messages'] },
         ]
       : [
-          { name: 'Your studio', items: ['dashboard', 'benefits', 'sessions'] },
+          { name: 'Your studio', items: ['dashboard', 'profile', 'benefits', 'sessions'] },
           {
             name: 'Your training',
             items: ['weekly', 'plans', 'practice', 'analytics', 'nutrition'],
@@ -301,7 +310,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           ]
         : [
             ['dashboard', 'Home'],
-            ['benefits', 'Membership'],
+            ['profile', 'Profile'],
             ['sessions', 'Live sessions'],
             ['practice', 'Practice'],
           ]
@@ -335,9 +344,12 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'weekly',
       'community',
       'messages',
+      'showcase',
+      'profile',
+      'floor',
     ].includes(view) &&
     (allowedViews.includes(view) ||
-      ['settings', 'studio', 'practice', 'setup', 'benefits', 'weekly'].includes(view))
+      ['settings', 'studio', 'practice', 'setup', 'benefits', 'weekly', 'profile'].includes(view))
       ? view
       : coach && !admin
         ? 'coaching'
@@ -973,7 +985,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                     <h2>{upcoming[0]?.title || 'Good movement starts with connection.'}</h2>
                     <p>
                       {upcoming[0]
-                        ? `${dateLabel(upcoming[0].startsAt)} · ${timeLabel(upcoming[0].startsAt)} · ${upcoming[0].duration} min`
+                        ? `${dateLabel(upcoming[0].startsAt)} · ${timeLabel(upcoming[0].startsAt)}${studioTimeLabel(upcoming[0].startsAt) ? ` (studio ${studioTimeLabel(upcoming[0].startsAt)})` : ''} · ${upcoming[0].duration} min`
                         : coach
                           ? 'Bring your clients together for a session that moves them forward.'
                           : 'Your coach’s sessions will appear here. Practice locally while you wait.'}
@@ -1303,34 +1315,16 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               {coach && <ExerciseLibraryManager data={data} onRefresh={refresh} />}
               <div className="plan-grid">
                 {searchPlans.map((p, i) => (
-                  <button
-                    className="panel workout-card"
+                  <PlanCard
                     key={p.id}
-                    onClick={() => {
+                    plan={p}
+                    index={i}
+                    name={(id) => exerciseName(id)}
+                    onOpen={() => {
                       setSelectedPlan(p);
                       show('plan');
                     }}
-                  >
-                    <div className={`workout-cover ${['lavender', 'lime', 'peach'][i % 3]}`}>
-                      <ExerciseArt exercise={p.blocks[0]?.exercise} />
-                      <span className="pill">{p.blocks.length} EXERCISES</span>
-                      <span className="cover-arrow">
-                        <ArrowUpRight size={20} />
-                      </span>
-                    </div>
-                    <div className="workout-info">
-                      <span className="eyebrow">COACH-CREATED PLAN</span>
-                      <h3>{p.name}</h3>
-                      <p>{p.description}</p>
-                      <footer>
-                        <Dumbbell size={15} />
-                        {p.blocks.reduce((n, b) => n + b.sets, 0)} sets<span>·</span>
-                        {p.blocks.some((b) => isHoldExercise(b.exercise))
-                          ? 'Reps & holds'
-                          : 'Rep-based training'}
-                      </footer>
-                    </div>
-                  </button>
+                  />
                 ))}
               </div>
               {!searchPlans.length && (
@@ -1358,26 +1352,14 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               />
               <div className="exercise-grid">
                 {exercises.map((e) => (
-                  <button
-                    className="exercise-tile"
+                  <ExerciseTile
                     key={e.id}
-                    onClick={() => {
+                    exercise={e}
+                    onPractice={() => {
                       setPracticeExercise(e.id as ClassView['exercise']);
                       go('practice');
                     }}
-                  >
-                    <div className={`exercise-cover ${e.color}`}>
-                      <ExerciseArt exercise={e.id} />
-                    </div>
-                    <h3>{e.name}</h3>
-                    <p>
-                      {e.group} · {e.equipment}
-                    </p>
-                    <span>
-                      {e.view}
-                      <ArrowUpRight size={15} />
-                    </span>
-                  </button>
+                  />
                 ))}
               </div>
             </>
@@ -1580,6 +1562,9 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             />
           )}
           {activeView === 'community' && <Community workspace={data} />}
+          {activeView === 'showcase' && admin && <ShowcaseManager demo={data.demo} />}
+          {activeView === 'profile' && <TraineeProfile workspace={data} />}
+          {activeView === 'floor' && coach && <StudioFloor workspace={data} />}
           {activeView === 'messages' && (
             <Messages workspace={data} initialPeerId={query?.get('with') ?? null} />
           )}
@@ -1969,7 +1954,7 @@ function SessionRows({
   onCancel?: (c: ClassView) => void;
   onEdit?: (c: ClassView) => void;
 }) {
-  const { timeLabel, timeZone } = useTimeFormat();
+  const { timeLabel, timeZone, studioTimeLabel } = useTimeFormat();
   if (!classes.length)
     return (
       <EmptyState
@@ -1999,6 +1984,11 @@ function SessionRows({
               {c.duration} min · {c.participantCount ?? c.participants.length}{' '}
               {(c.participantCount ?? c.participants.length) === 1 ? 'participant' : 'participants'}
             </span>
+            {studioTimeLabel(c.startsAt) && (
+              <small className="session-zone">
+                Your time · studio {studioTimeLabel(c.startsAt)}
+              </small>
+            )}
           </div>
           <span className={`pill ${c.status === 'live' ? 'live-pill' : ''}`}>{c.status}</span>
           <button className="button outline small-button" onClick={() => onOpen(c)}>

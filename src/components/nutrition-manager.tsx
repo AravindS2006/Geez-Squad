@@ -11,6 +11,35 @@ import {
   type NutritionProfile,
 } from '@/lib/nutrition';
 import { addDays, studioToday } from '@/lib/studio-operations';
+import { ChevronLeft, ChevronRight, Droplets, Flame } from 'lucide-react';
+import {
+  MEAL_EMOJI,
+  MEAL_ORDER,
+  QUICK_FOODS,
+  loggingStreak,
+  macroSplit,
+  mealForHour,
+  type Meal,
+  type QuickFood,
+} from '@/lib/nutrition-foods';
+
+/** Progress toward an optional target as a ring (CSS conic gradient). */
+function Ring({ value, target, tone }: { value: number; target: number | null; tone: string }) {
+  const share = target ? Math.min(1, value / target) : 0;
+  return (
+    <span
+      className="nutrition-ring"
+      data-tone={tone}
+      data-over={target !== null && value > target ? 'true' : undefined}
+      style={{ '--share': share } as React.CSSProperties}
+      aria-hidden="true"
+    >
+      <span>{target ? `${Math.round((value / target) * 100)}%` : '–'}</span>
+    </span>
+  );
+}
+
+const istHour = () => new Date(Date.now() + 330 * 60_000).getUTCHours();
 const blank = (): NutritionData => ({
   profile: { ...emptyNutritionProfile },
   entries: [],
@@ -26,6 +55,9 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
   const [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<NutritionEntry | null>(null);
+  // A quick-add food prefills the form; the member adjusts it before saving.
+  const [prefill, setPrefill] = useState<(QuickFood & { key: string }) | null>(null);
+  const [allFoods, setAllFoods] = useState(false);
   const request = useRef(0),
     // Sample journals are kept per person so a coach never overwrites their own.
     demo = useRef<Record<string, NutritionData>>({}),
@@ -117,7 +149,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
     const number = (key: string) =>
       String(f.get(key) ?? '').trim() === '' ? null : Number(f.get(key));
     if (
-      await save({
+      (await save({
         action: 'entry',
         entry: {
           id: editing?.id ?? crypto.randomUUID(),
@@ -130,13 +162,39 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
           fat: number('fat'),
           waterMl: number('waterMl') ?? 0,
         },
-      })
-    )
+      })) &&
+      form.isConnected
+    ) {
       form.reset();
+      setPrefill(null);
+    }
   }
-  const entries = data?.entries.filter((e) => e.date === date) ?? [];
+  function addWater(ml: number) {
+    void save({
+      action: 'entry',
+      entry: {
+        id: crypto.randomUUID(),
+        date,
+        meal: 'Water',
+        description: `Water ${ml} ml`,
+        calories: null,
+        protein: null,
+        carbs: null,
+        fat: null,
+        waterMl: ml,
+      },
+    });
+  }
+  const entries = (data?.entries.filter((e) => e.date === date) ?? []).sort(
+    (a, b) => MEAL_ORDER.indexOf(a.meal as Meal) - MEAL_ORDER.indexOf(b.meal as Meal),
+  );
   const total = nutritionTotals(entries);
   const days = Array.from({ length: 7 }, (_, i) => addDays(date, i - 6));
+  const today = studioToday();
+  const logged = new Set(data?.entries.map((e) => e.date) ?? []);
+  const streak = loggingStreak(logged, today);
+  const split = macroSplit(total.protein.value, total.carbs.value, total.fat.value);
+  const form = editing ?? prefill;
   return (
     <section className="nutrition-workspace">
       <div className="section-title">
@@ -175,6 +233,51 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
             </select>
           </label>
         )}
+      </div>
+      <div className="nutrition-days" role="group" aria-label="Choose a day">
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Previous week"
+          disabled={busy || addDays(date, -7) < addDays(today, -366)}
+          onClick={() => setDate(addDays(date, -7))}
+        >
+          <ChevronLeft size={18} aria-hidden="true" />
+        </button>
+        {days.map((day) => (
+          <button
+            key={day}
+            type="button"
+            className="nutrition-day"
+            aria-pressed={day === date}
+            disabled={busy}
+            onClick={() => setDate(day)}
+            aria-label={`${new Date(`${day}T12:00:00Z`).toLocaleDateString('en-IN', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              timeZone: 'UTC',
+            })}${logged.has(day) ? ', logged' : ''}`}
+          >
+            <small>
+              {new Date(`${day}T12:00:00Z`).toLocaleDateString('en-IN', {
+                weekday: 'short',
+                timeZone: 'UTC',
+              })}
+            </small>
+            <b>{Number(day.slice(8))}</b>
+            <i data-logged={logged.has(day) || undefined} />
+          </button>
+        ))}
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Next week"
+          disabled={busy || date >= today}
+          onClick={() => setDate(addDays(date, 7) > today ? today : addDays(date, 7))}
+        >
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
       </div>
       {error && (
         <p className="inline-error" role="alert">
@@ -215,6 +318,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
           )}
           <div className="nutrition-stats" aria-label="Logged nutrition totals">
             <article>
+              <Ring value={total.calories.value} target={data.profile.calories} tone="energy" />
               <span>Logged energy</span>
               <strong>
                 {total.calories.known ? `${total.calories.value} kcal` : 'Not entered'}
@@ -227,6 +331,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
               </small>
             </article>
             <article>
+              <Ring value={total.protein.value} target={data.profile.protein} tone="protein" />
               <span>Logged protein</span>
               <strong>{total.protein.known ? `${total.protein.value} g` : 'Not entered'}</strong>
               <small>
@@ -236,6 +341,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
               </small>
             </article>
             <article>
+              <Ring value={total.waterMl} target={data.profile.waterMl} tone="water" />
               <span>Water</span>
               <strong>{total.waterMl} ml</strong>
               <small>
@@ -243,8 +349,37 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                   ? 'No water target'
                   : `Target ${data.profile.waterMl} ml`}
               </small>
+              {own && (
+                <span className="nutrition-water">
+                  {[250, 500].map((ml) => (
+                    <button
+                      key={ml}
+                      type="button"
+                      className="button outline small-button"
+                      disabled={busy}
+                      onClick={() => addWater(ml)}
+                    >
+                      <Droplets size={14} aria-hidden="true" /> +{ml} ml
+                    </button>
+                  ))}
+                </span>
+              )}
             </article>
           </div>
+          {split && (
+            <div className="nutrition-split" aria-label="Energy from protein, carbs and fat">
+              <div className="nutrition-split-bar" aria-hidden="true">
+                <i data-macro="protein" style={{ width: `${split.protein}%` }} />
+                <i data-macro="carbs" style={{ width: `${split.carbs}%` }} />
+                <i data-macro="fat" style={{ width: `${split.fat}%` }} />
+              </div>
+              <p>
+                <span data-macro="protein">Protein {split.protein}%</span>
+                <span data-macro="carbs">Carbs {split.carbs}%</span>
+                <span data-macro="fat">Fat {split.fat}%</span>
+              </p>
+            </div>
+          )}
           <div className="nutrition-grid">
             <section className="panel nutrition-journal">
               <h2>{own ? 'Your food & water journal' : 'Shared journal'}</h2>
@@ -253,6 +388,9 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                 <ul className="nutrition-entry-list">
                   {entries.map((e) => (
                     <li key={e.id}>
+                      <span className="nutrition-meal" aria-hidden="true">
+                        {MEAL_EMOJI[e.meal as Meal] ?? '🍽️'}
+                      </span>
                       <div>
                         <span className="eyebrow">{e.meal}</span>
                         <strong>{e.description}</strong>
@@ -294,12 +432,52 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
               ) : (
                 <p>No entries for this day.</p>
               )}
+              {own && !editing && (
+                <div className="nutrition-quick">
+                  <h3>Quick add</h3>
+                  <p>Approximate values for a typical serving. Adjust to your portion, then add.</p>
+                  <div className="nutrition-quick-list">
+                    {[...QUICK_FOODS]
+                      .sort(
+                        (a, b) =>
+                          Number(b.meal === mealForHour(istHour())) -
+                          Number(a.meal === mealForHour(istHour())),
+                      )
+                      .slice(0, allFoods ? QUICK_FOODS.length : 6)
+                      .map((food) => (
+                        <button
+                          key={food.id}
+                          type="button"
+                          className="nutrition-chip"
+                          aria-pressed={prefill?.id === food.id}
+                          disabled={busy}
+                          onClick={() => setPrefill({ ...food, key: crypto.randomUUID() })}
+                        >
+                          <span aria-hidden="true">{food.emoji}</span> {food.name}
+                          <small>{food.calories} kcal</small>
+                        </button>
+                      ))}
+                    <button
+                      type="button"
+                      className="text-link"
+                      aria-expanded={allFoods}
+                      onClick={() => setAllFoods((value) => !value)}
+                    >
+                      {allFoods ? 'Fewer foods' : `More foods (${QUICK_FOODS.length - 6})`}
+                    </button>
+                  </div>
+                </div>
+              )}
               {own && (
-                <form key={editing?.id ?? 'new'} onSubmit={addEntry} className="nutrition-form">
+                <form
+                  key={editing?.id ?? prefill?.key ?? 'new'}
+                  onSubmit={addEntry}
+                  className="nutrition-form"
+                >
                   <h3>{editing ? 'Edit entry' : 'Add an entry'}</h3>
                   <label>
                     Meal
-                    <select name="meal" defaultValue={editing?.meal ?? 'Breakfast'}>
+                    <select name="meal" defaultValue={form?.meal ?? mealForHour(istHour())}>
                       {['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Water'].map((m) => (
                         <option key={m}>{m}</option>
                       ))}
@@ -311,7 +489,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                       name="description"
                       required
                       maxLength={500}
-                      defaultValue={editing?.description ?? ''}
+                      defaultValue={editing?.description ?? prefill?.name ?? ''}
                       placeholder="Oats, fruit and yogurt"
                     />
                   </label>
@@ -331,7 +509,10 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                           min="0"
                           max={Number(max)}
                           step={key === 'calories' || key === 'waterMl' ? 1 : 0.1}
-                          defaultValue={editing?.[key as keyof NutritionEntry] ?? ''}
+                          defaultValue={
+                            (form?.[key as keyof NutritionEntry & keyof QuickFood] as
+                              number | null | undefined) ?? ''
+                          }
                         />
                       </label>
                     ))}
@@ -339,9 +520,16 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                   <button className="button dark" disabled={busy}>
                     {busy ? 'Saving…' : editing ? 'Update entry' : 'Add entry'}
                   </button>
-                  {editing && (
-                    <button className="text-link" type="button" onClick={() => setEditing(null)}>
-                      Cancel editing
+                  {(editing || prefill) && (
+                    <button
+                      className="text-link"
+                      type="button"
+                      onClick={() => {
+                        setEditing(null);
+                        setPrefill(null);
+                      }}
+                    >
+                      {editing ? 'Cancel editing' : 'Clear'}
                     </button>
                   )}
                 </form>
@@ -416,6 +604,11 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
           </div>
           <section className="panel nutrition-week">
             <h2>Seven-day journal consistency</h2>
+            {streak > 0 && (
+              <p className="nutrition-streak">
+                <Flame size={16} aria-hidden="true" /> {streak}-day logging streak. Keep it going!
+              </p>
+            )}
             <div>
               {days.map((day) => {
                 const rows = data.entries.filter((e) => e.date === day);

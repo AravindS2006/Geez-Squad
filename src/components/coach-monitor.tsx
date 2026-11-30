@@ -25,6 +25,7 @@ import {
 } from '@/lib/room-layout';
 import { Avatar } from './ui';
 import { useCornerDrag } from './use-corner-drag';
+import { QuickCues } from './live-coach-kit';
 
 const selfPreviewKey = 'geez-squad:coach-preview-corner:v1';
 /** Matches the scrolling grid's smallest row on short screens. */
@@ -509,6 +510,11 @@ export function CoachMonitor({
                     : `${selectedMetric.repSeconds.toFixed(1)}s / rep`}
                 </small>
               )}
+              <QuickCues
+                disabled={item.status !== 'live'}
+                targetName={selected.name}
+                onSend={(text) => onCue(text, selected.id)}
+              />
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();

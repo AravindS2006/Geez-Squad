@@ -1,8 +1,8 @@
 'use client';
 /**
- * Weekly progress report: the trainee's own (with "Practice" for each corrective drill and
- * "Email me"), or an assigned trainee's for their coach (assign the corrective plan, email or
- * WhatsApp it). The sample workspace builds it locally from sample sets.
+ * Weekly progress report: the trainee's own (with "Practice" for each corrective drill), or an
+ * assigned trainee's for their coach (assign the corrective plan, email or WhatsApp it). Only
+ * a coach or an admin can email a progress report; the server enforces it too. The sample workspace builds it locally from sample sets.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Dumbbell } from 'lucide-react';
@@ -241,18 +241,15 @@ export function WeeklyProgress({
               text={weeklyReportText(report, loaded.studioName)}
               emailEnabled={loaded.emailEnabled}
               allowNote={false}
-              emailLabel={coachView ? 'Email to trainee' : 'Email me this report'}
+              emailLabel="Email to trainee"
               onEmail={
-                workspace.demo
+                workspace.demo || !coachView
                   ? undefined
                   : async () => {
                       const response = await fetch('/api/weekly-report', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          action: 'email',
-                          ...(coachView ? { userId: target } : {}),
-                        }),
+                        body: JSON.stringify({ action: 'email', userId: target }),
                       });
                       if (!response.ok) {
                         const body = (await response.json().catch(() => ({}))) as {

@@ -72,6 +72,7 @@ import {
   shouldSubscribe,
   type MediaSubscription,
 } from '@/lib/meeting-policy';
+import { IntervalTimer, QuickCues } from './live-coach-kit';
 const CameraAnalyzer = dynamic(() => import('./workout-player').then((m) => m.WorkoutPlayer), {
   ssr: false,
 });
@@ -1204,6 +1205,12 @@ export function Studio({
           </p>
         </div>
       )}
+      <QuickCues
+        disabled={item.status !== 'live'}
+        targetName={focused?.name}
+        onSend={(text) => send(text, 'cue', focus || undefined)}
+      />
+      <IntervalTimer live={item.status === 'live'} onAnnounce={(text) => send(text, 'cue')} />
       <form
         className="form-stack"
         onSubmit={(e) => {

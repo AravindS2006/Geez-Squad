@@ -1,0 +1,91 @@
+/* The five-circle Geez Squad logo. Sizes scale from one custom property. */
+.logo {
+  --dot: 14px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--dot) * 0.32);
+  line-height: 1;
+  vertical-align: middle;
+}
+.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--dot) * 0.7);
+}
+.xs {
+  --dot: 7px;
+}
+.sm {
+  --dot: 10px;
+}
+.md {
+  --dot: 14px;
+}
+.lg {
+  --dot: 26px;
+}
+.circles {
+  display: inline-flex;
+  gap: calc(var(--dot) * 0.18);
+}
+.circles i {
+  display: block;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+}
+.light .circles i {
+  background: radial-gradient(circle at 34% 30%, #fff 0 18%, #e7e7e4 48%, #a9a9a4 100%);
+  box-shadow:
+    inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18) rgb(0 0 0 / 22%),
+    0 0 calc(var(--dot) * 0.5) rgb(255 255 255 / 12%);
+}
+.ink .circles i {
+  background: radial-gradient(circle at 34% 30%, #6b6b66 0 14%, #2a2a28 52%, #0b0b0b 100%);
+  box-shadow: inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18)
+    rgb(0 0 0 / 35%);
+}
+.word {
+  padding-left: calc(var(--dot) * 0.9);
+  font-family: var(--font-athletic);
+  font-size: calc(var(--dot) * 1.02);
+  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+.inline .word {
+  padding-left: 0;
+  font-size: calc(var(--dot) * 1.5);
+  letter-spacing: 0.12em;
+}
+.light .word {
+  color: #d9d9d6;
+}
+.ink .word {
+  color: var(--text-1);
+}
+.animated .circles i {
+  animation: bob 2.4s ease-in-out infinite;
+}
+.animated .circles i:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.animated .circles i:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.animated .circles i:nth-child(4) {
+  animation-delay: 0.36s;
+}
+.animated .circles i:nth-child(5) {
+  animation-delay: 0.48s;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(calc(var(--dot) * -0.18));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animated .circles i {
+    animation: none;
+  }
+}

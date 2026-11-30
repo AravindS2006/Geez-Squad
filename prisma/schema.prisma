@@ -144,6 +144,10 @@ model Studio {
   communityPosts CommunityPost[]
   challenges Challenge[]
   directMessages DirectMessage[]
+  showcaseEntries ShowcaseEntry[]
+  showcaseImages ShowcaseImage[]
+  mobilityAssessments MobilityAssessment[]
+  floorSessions StudioSession[]
 }
 
 model StudioMember {
@@ -164,6 +168,8 @@ model StudioMember {
   attendance StudioAttendance[]
   bookings StudioBooking[]
   primaryCoach PrimaryCoachAssignment?
+  mobilityAssessments MobilityAssessment[]
+  floorSessions StudioSession[]
   @@index([studioId, status])
   @@unique([studioId, userId])
 }
@@ -674,4 +680,80 @@ model DirectMessage {
   recipient User @relation("DirectMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   @@index([studioId, senderId, recipientId, createdAt])
   @@index([recipientId, readAt])
+}
+
+// Public landing showcase managed by studio admins: coaches, monthly achievers and challenges.
+model ShowcaseEntry {
+  id String @id @default(cuid())
+  studioId String
+  kind String
+  name String
+  role String @default("")
+  body String @default("")
+  metric String @default("")
+  extra String @default("")
+  tags String @default("")
+  instagram String @default("")
+  month String @default("")
+  imageId String?
+  position Int @default(0)
+  published Boolean @default(true)
+  createdById String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  image ShowcaseImage? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  @@index([studioId, kind, position])
+}
+
+// Images uploaded for showcase entries (resized in the browser, stored as bytes).
+model ShowcaseImage {
+  id String @id @default(cuid())
+  studioId String
+  contentType String
+  size Int
+  data Bytes
+  createdById String
+  createdAt DateTime @default(now())
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  entries ShowcaseEntry[]
+  @@index([studioId])
+}
+
+// In-studio coaching: a coach-scored mobility screen for a studio member.
+model MobilityAssessment {
+  id String @id @default(cuid())
+  studioId String
+  memberId String
+  coachId String
+  assessedOn String
+  scores Json
+  total Int
+  note String @default("")
+  createdAt DateTime @default(now())
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  member StudioMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  @@index([memberId, assessedOn])
+  @@index([studioId, assessedOn])
+}
+
+// In-studio coaching: a floor session a coach logs live for a studio member.
+model StudioSession {
+  id String @id @default(cuid())
+  studioId String
+  memberId String
+  coachId String
+  date String
+  startedAt DateTime
+  endedAt DateTime?
+  focus String @default("")
+  exercises Json
+  energy Int?
+  note String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  member StudioMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  @@index([memberId, date])
+  @@index([studioId, date])
 }

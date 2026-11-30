@@ -1,0 +1,124 @@
+/* Live session coach kit. Uses currentColor and translucent fills so it reads on the light
+   panel and on the graphite live room alike. */
+.quick,
+.timer {
+  display: grid;
+  gap: 8px;
+}
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+.chip:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chip[data-sent] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1a2e05;
+  transform: scale(0.97);
+}
+.chip:focus-visible,
+.controls :global(.button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.timer {
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 14px;
+}
+.timer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.timer select {
+  min-height: 40px;
+  max-width: 60%;
+}
+.face {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.face b {
+  font-family: var(--font-athletic);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.face span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.timer[data-phase='work'] .face span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1a2e05;
+}
+.bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s linear;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.controls :global(.button) {
+  min-height: 44px;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.toggle input {
+  width: 18px;
+  height: 18px;
+}

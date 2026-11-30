@@ -1,0 +1,210 @@
+/* Workout plan cards and movement library tiles. */
+.plan {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text-1);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.plan:hover,
+.plan:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-3);
+}
+.planCover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 150px;
+  background:
+    radial-gradient(70% 90% at 80% 10%, rgb(190 242 100 / 30%), transparent 60%),
+    var(--surface-inverse);
+  color: var(--accent);
+}
+.plan[data-tone='1'] .planCover {
+  background:
+    radial-gradient(70% 90% at 80% 10%, rgb(124 58 237 / 40%), transparent 60%),
+    var(--surface-inverse);
+  color: var(--text-inverse);
+}
+.plan[data-tone='2'] .planCover {
+  background:
+    radial-gradient(70% 90% at 80% 10%, rgb(37 99 235 / 40%), transparent 60%),
+    var(--surface-inverse);
+  color: var(--text-inverse);
+}
+.planFigure {
+  width: 62%;
+  height: 92%;
+}
+.planCount {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 12%);
+  color: var(--text-inverse);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.planArrow {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--text-inverse);
+  transition: transform var(--dur) var(--ease);
+}
+.plan:hover .planArrow {
+  transform: translate(2px, -2px);
+}
+.planBody {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 18px 18px;
+}
+.planBody h3 {
+  margin: 0;
+  font-family: var(--font-athletic);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.planBody small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.planMeta {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.planMeta b {
+  color: var(--text-1);
+}
+.planChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.planChips i {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+  font-weight: 600;
+}
+.tile {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--text-1);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.tile:hover,
+.tile:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--text-1);
+}
+.tileCover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 120px;
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+.tile[data-group='Mobility'] .tileCover {
+  background: var(--accent-soft);
+  color: var(--data-green);
+}
+.tile[data-group='Upper body'] .tileCover {
+  background: var(--violet-soft);
+  color: var(--data-violet);
+}
+.tile[data-group='Lower body'] .tileCover {
+  background: var(--info-soft);
+  color: var(--data-blue);
+}
+.tile[data-group='Conditioning'] .tileCover,
+.tile[data-group='Strength'] .tileCover {
+  background: var(--warm-soft);
+  color: var(--data-amber);
+}
+.tileFigure {
+  width: 70%;
+  height: 90%;
+}
+.badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+.badge[data-capability='beta'],
+.badge[data-capability='validated'] {
+  background: var(--surface-inverse);
+  color: var(--accent);
+}
+.tileBody {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+.tileBody h3 {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+.tileBody small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.tileView {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.tileView svg {
+  flex: none;
+  color: var(--text-1);
+}

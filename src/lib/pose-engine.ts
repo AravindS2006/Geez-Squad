@@ -31,6 +31,8 @@ export const RULE_VERSION = 'profile-v12';
 export const PARTIAL_REP_REACH = 0.65;
 /** A rep faster than this share of the profile's minimum duration is still treated as noise. */
 export const FAST_REP_SHARE = 0.6;
+/** A cycle spent mostly (this share or more) in an invalid position is a different movement. */
+export const WRONG_MOVEMENT_SHARE = 0.6;
 export type Landmark = { x: number; y: number; z?: number; visibility?: number; presence?: number };
 export type Analysis = {
   measurementSource?: 'automatic' | 'manual' | 'timer';
@@ -994,6 +996,7 @@ function analyzeSinglePose(
       const requiredRange = Math.max(12, fullRange * PARTIAL_REP_REACH);
       const postureIssue = !(form.postureValid ?? form.valid);
       const cycleIssue = Boolean(profile.strictCycleForm && state.cycleInvalidMs > 0);
+      const postureInvalidShare = state.cyclePostureInvalidMs / Math.max(1, state.observedMs);
       // Layers 9–11: count only observed movement and a completed excursion. Partial range
       // (from PARTIAL_REP_REACH) and alignment issues still count; they lower the rep's
       // quality and are reported as partial. Missing camera intervals never add duration.
@@ -1002,10 +1005,13 @@ function analyzeSinglePose(
       else if (state.observedMs < config.minRepMs * FAST_REP_SHARE)
         reject(state, 'duration', 'Slow it down a little so each rep is controlled.', timestamp);
       // A rep counts when at least PARTIAL_REP_REACH of its observed time was in an acceptable
-      // position. Mostly-invalid cycles are a different movement (standing instead of a
-      // bridge, a squat instead of a hinge), not a beginner's version of this one.
+      // position. A cycle that is invalid for longer and still invalid at its end, or invalid
+      // for most of it, is a different movement (standing instead of a bridge, a squat instead
+      // of a hinge), not a beginner's version of this one. A brief invalid stretch mid-cycle
+      // (for example landmark noise on a slow device) never rejects a rep on its own.
       else if (
-        1 - state.cyclePostureInvalidMs / Math.max(1, state.observedMs) < PARTIAL_REP_REACH ||
+        (postureInvalidShare > 1 - PARTIAL_REP_REACH &&
+          (postureIssue || postureInvalidShare >= WRONG_MOVEMENT_SHARE)) ||
         (profile.strictCycleForm &&
           1 - state.cycleInvalidMs / Math.max(1, state.observedMs) < PARTIAL_REP_REACH)
       )

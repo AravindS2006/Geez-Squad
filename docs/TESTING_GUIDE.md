@@ -15,7 +15,7 @@ Role selection is one-time. Use two separate accounts rather than switching a si
 1. In the coach window, open **Clients → Invite client**. Enter the trainee's exact signup email and select **Create invite link**.
 2. Copy the invitation link manually into the trainee window. Select **Join studio**. Invitations expire after seven days, can be used once, and require the matching account email. Possession of the secret invitation link is required even in testing mode.
 3. In the coach window, open **Sessions → Schedule session**. Choose a future start time, select the trainee, and save the session.
-4. Open the studio as the coach and select **Start class**. Open **Sessions** in the trainee window and open that same studio.
+4. Open the studio as the coach and select **Start session**. Open **Sessions** in the trainee window and open that same studio.
 5. Enable the camera, grant browser permission, confirm the group video consent, and select **Join live video**. The coach can join video, send personal cues, change exercises, pause, and end the session. The trainee can request help and see their own analysis.
 
 For an actual video workout, use a computer for the coach and a phone or another computer for the trainee. Allow camera/microphone access on both devices. Keep the trainee's full body visible and one person in frame. Live video requires configured LiveKit Cloud credentials; local pose practice is also available at [/demo?view=practice](https://geez-squad.vercel.app/demo?view=practice). Camera scores are heuristic feedback for coach review.

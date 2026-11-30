@@ -88,7 +88,7 @@ await scan('/demo + live studio');
 await page.getByRole('button', { name: 'Coach tools' }).click();
 await scan('/demo + coach tools');
 await page.getByLabel('Coaching cue', { exact: true }).fill('Keep this movement controlled.');
-await page.getByRole('button', { name: 'Send class cue' }).click();
+await page.getByRole('button', { name: 'Send session cue' }).click();
 await page.getByRole('button', { name: 'Close panel' }).click();
 await page.getByRole('button', { name: 'Chat', exact: true }).click();
 await page.getByLabel('Session message', { exact: true }).fill('You are doing well.');

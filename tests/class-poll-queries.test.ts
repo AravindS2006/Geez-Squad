@@ -89,8 +89,15 @@ async function signUp(role: Role) {
   ids[role] = result.response.user.id;
 }
 
+// Prisma delivers `query` log events asynchronously, after the query's promise settles.
+// Without draining them, the tail of one poll is counted in the next poll's budget.
+async function drainQueryEvents() {
+  for (let i = 0; i < 3; i++) await new Promise((done) => setImmediate(done));
+}
+
 async function poll(role: Role) {
   fx.cookie = cookies[role];
+  await drainQueryEvents();
   fx.queries.length = 0;
   fx.deferred.length = 0;
   fx.counting = true;
@@ -100,10 +107,12 @@ async function poll(role: Role) {
     }),
     { params: Promise.resolve({ id: 'live-class' }) },
   );
+  await drainQueryEvents();
   const sql = [...fx.queries];
   const queries = sql.length;
   fx.queries.length = 0;
   for (const task of fx.deferred.splice(0)) await task();
+  await drainQueryEvents();
   fx.counting = false;
   const body = await response.json();
   return { status: response.status, body, queries, sql, deferredQueries: fx.queries.length };

@@ -26,6 +26,37 @@ export function installPlatform(
 }
 
 /**
+ * Which Android browser is showing the page, so the install steps name its own menu. Brave
+ * reports a Chrome user agent and is told apart by `navigator.brave`.
+ */
+export type AndroidBrowser =
+  'chrome' | 'brave' | 'samsung' | 'firefox' | 'edge' | 'opera' | 'other';
+
+export function androidBrowser(userAgent: string, isBrave = false): AndroidBrowser {
+  if (isBrave) return 'brave';
+  if (/SamsungBrowser\//.test(userAgent)) return 'samsung';
+  if (/Firefox\/|FxiOS/.test(userAgent)) return 'firefox';
+  if (/EdgA\//.test(userAgent)) return 'edge';
+  if (/OPR\/|Opera/.test(userAgent)) return 'opera';
+  if (/Chrome\//.test(userAgent)) return 'chrome';
+  return 'other';
+}
+
+/** The menu to open and the item to choose, in each browser's own words. */
+export function installSteps(browser: AndroidBrowser): { menu: string; item: string } {
+  switch (browser) {
+    case 'brave':
+      return { menu: 'Tap Brave’s ⋮ menu', item: 'Choose Add to Home screen, then Install' };
+    case 'samsung':
+      return { menu: 'Tap the ≡ menu at the bottom', item: 'Choose Add page to, then Home screen' };
+    case 'firefox':
+      return { menu: 'Tap Firefox’s ⋮ menu', item: 'Choose Install or Add app to Home screen' };
+    default:
+      return { menu: 'Tap the browser’s ⋮ menu', item: 'Choose Install app or Add to Home screen' };
+  }
+}
+
+/**
  * An Android intent link that opens `href` in Chrome. If Chrome is missing, Android opens the
  * same page in the default browser instead.
  */

@@ -5,23 +5,39 @@
  * (the root layout's AppInstall imports it) and any component can read it.
  */
 import { useSyncExternalStore } from 'react';
-import { installPlatform, type InstallPlatform } from '@/lib/install-platform';
+import {
+  androidBrowser,
+  installPlatform,
+  type AndroidBrowser,
+  type InstallPlatform,
+} from '@/lib/install-platform';
 
 export type InstallEvent = Event & {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 };
 
-export type { InstallPlatform };
+export type { AndroidBrowser, InstallPlatform };
 
 type InstallState = {
   prompt: InstallEvent | null;
+  /** Running as the installed app (home-screen window). */
   installed: boolean;
+  /** The app is already installed on this device, but this page is open in the browser. */
+  installedElsewhere: boolean;
   platform: InstallPlatform;
+  browser: AndroidBrowser;
 };
 
 const listeners = new Set<() => void>();
-let state: InstallState = { prompt: null, installed: false, platform: 'desktop' };
+const initial: InstallState = {
+  prompt: null,
+  installed: false,
+  installedElsewhere: false,
+  platform: 'desktop',
+  browser: 'other',
+};
+let state: InstallState = initial;
 let started = false;
 
 function set(next: Partial<InstallState>) {
@@ -39,13 +55,28 @@ function start() {
   const display = window.matchMedia('(display-mode: standalone)');
   const standalone = () =>
     display.matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
-  set({ installed: standalone(), platform: detectPlatform() });
+  set({
+    installed: standalone(),
+    platform: detectPlatform(),
+    browser: androidBrowser(navigator.userAgent, 'brave' in navigator),
+  });
+  // Chromium browsers never offer to install an app that is already on the device. The
+  // manifest lists the app itself under related_applications, so this can tell.
+  const related = (navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> })
+    .getInstalledRelatedApps;
+  if (related)
+    void related
+      .call(navigator)
+      .then((apps) => {
+        if (apps.length) set({ installedElsewhere: true });
+      })
+      .catch(() => {});
   display.addEventListener('change', () => set({ installed: standalone() }));
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     set({ prompt: event as InstallEvent });
   });
-  window.addEventListener('appinstalled', () => set({ installed: true, prompt: null }));
+  window.addEventListener('appinstalled', () => set({ installedElsewhere: true, prompt: null }));
 }
 
 if (typeof window !== 'undefined') start();
@@ -55,7 +86,7 @@ function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-const serverState: InstallState = { prompt: null, installed: false, platform: 'desktop' };
+const serverState: InstallState = initial;
 
 export function useInstallState() {
   return useSyncExternalStore(

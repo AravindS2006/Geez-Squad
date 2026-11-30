@@ -75,6 +75,10 @@
   font-size: var(--fs-sm);
   counter-reset: step;
 }
+.steps li.hint {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
 .steps li svg {
   flex: none;
 }

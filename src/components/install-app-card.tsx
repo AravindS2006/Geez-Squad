@@ -18,7 +18,7 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
-import { chromeIntentUrl } from '@/lib/install-platform';
+import { chromeIntentUrl, installSteps } from '@/lib/install-platform';
 import { GeezMark } from './geez-mark';
 import { promptInstall, useInstallState } from './pwa-install-store';
 import s from './install-app-card.module.css';
@@ -30,7 +30,7 @@ export function InstallAppCard({
   compact?: boolean;
   onDismiss?: () => void;
 }) {
-  const { prompt, installed, platform } = useInstallState();
+  const { prompt, installed, installedElsewhere, platform, browser } = useInstallState();
   const [accepted, setAccepted] = useState(false);
   const [steps, setSteps] = useState(false);
   // Chromium browsers (Chrome, Brave, Edge, Samsung Internet) announce that the app can be
@@ -47,11 +47,12 @@ export function InstallAppCard({
       });
       return;
     }
-    // Browsers that never announce it (Firefox, some others) get the menu steps.
+    // Browsers that never announce it (Firefox, Samsung Internet 27+, some Brave builds, or
+    // any browser right after the popup was dismissed) get their own menu steps.
     const timer = window.setTimeout(() => {
       setWaiting(false);
       setSteps(true);
-    }, 10000);
+    }, 6000);
     return () => window.clearTimeout(timer);
   }, [waiting, prompt]);
   const titleId = compact ? 'install-title-compact' : 'install-title';
@@ -82,6 +83,11 @@ export function InstallAppCard({
       {accepted ? (
         <p className={s.done} role="status">
           <Check size={16} aria-hidden="true" /> Installing. Find Geez Squad on your home screen.
+        </p>
+      ) : installedElsewhere && !prompt ? (
+        <p className={s.done} role="status">
+          <Check size={16} aria-hidden="true" /> Geez Squad is already on this phone. Open it from
+          your home screen.
         </p>
       ) : prompt ? (
         <button
@@ -156,14 +162,16 @@ export function InstallAppCard({
             <>
               <li>
                 <MoreVertical size={16} aria-hidden="true" />
-                <span>
-                  Open your browser’s menu (<b>⋮</b> or <b>…</b>).
-                </span>
+                <span>{installSteps(browser).menu}.</span>
               </li>
               <li>
                 <PlusSquare size={16} aria-hidden="true" />
+                <span>{installSteps(browser).item}.</span>
+              </li>
+              <li className={s.hint}>
                 <span>
-                  Choose <b>Install app</b> or <b>Add to Home screen</b>.
+                  Already installed Geez Squad before? Open it from your home screen; the browser
+                  does not offer to install it twice.
                 </span>
               </li>
             </>

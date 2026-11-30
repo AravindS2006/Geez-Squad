@@ -660,11 +660,25 @@
     transform: rotate(6deg);
   }
 }
-.artRope {
-  transform-origin: center;
-  animation: rope 0.9s linear infinite;
+/* Skip rope: the rope turns about the hands' height while the jumper hops over it. */
+.artSkipper {
+  animation: skipHop 0.8s ease-in-out infinite;
 }
-@keyframes rope {
+@keyframes skipHop {
+  0%,
+  100% {
+    transform: translateY(-8px);
+  }
+  50% {
+    transform: translateY(0);
+  }
+}
+.artSkipRope {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: skipRope 0.8s ease-in-out infinite;
+}
+@keyframes skipRope {
   0%,
   100% {
     transform: scaleY(1);
@@ -673,25 +687,36 @@
     transform: scaleY(-1);
   }
 }
-.artHopper {
-  animation: hopper 0.45s ease-in-out infinite alternate;
+.artSkipShadow {
+  transform-box: view-box;
+  transform-origin: 50px 92px;
+  animation: skipShadow 0.8s ease-in-out infinite;
 }
-@keyframes hopper {
-  to {
-    transform: translateY(-9px);
+@keyframes skipShadow {
+  0%,
+  100% {
+    transform: scaleX(0.6);
+  }
+  50% {
+    transform: scaleX(1);
   }
 }
+/* Battle ropes: alternating waves travel from the hands to the anchor; the arms pump. */
 .artRopeWave {
-  animation: ropeWave 0.9s linear infinite;
+  animation: ropeWave 0.7s linear infinite;
 }
 @keyframes ropeWave {
   to {
     transform: translateX(40px);
   }
 }
-.artAnchor {
-  transform-origin: center;
-  animation: pulse 0.9s ease-in-out infinite;
+.artRopeArms {
+  animation: ropeArms 0.35s ease-in-out infinite alternate;
+}
+@keyframes ropeArms {
+  to {
+    transform: translateY(2px);
+  }
 }
 .artLeaves {
   transform-origin: center bottom;

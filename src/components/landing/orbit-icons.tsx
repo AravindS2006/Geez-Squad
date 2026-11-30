@@ -3,6 +3,7 @@
  * `currentColor` so the circle's style decides its colour, and every moving part has a
  * class from landing.module.css whose keyframes stop under reduced motion.
  */
+import { useId } from 'react';
 import s from './landing.module.css';
 
 export type OrbitSet = 'fuel' | 'gear' | 'mood';
@@ -89,28 +90,56 @@ function Barbell() {
 }
 
 function SkipRope() {
+  // The rope is a loop from hand to hand. Flipping it about the hands' height reads as the
+  // rope turning: under the feet, flat at the hands, then over the head. The jumper is in
+  // the air each time the rope passes under the feet.
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artRope}>
-        <ellipse cx="50" cy="52" rx="34" ry="36" {...stroke} strokeWidth={3.5} />
+      <path className={s.artSkipShadow} d="M38 92h24" {...stroke} strokeWidth={3} opacity={0.4} />
+      <g className={s.artSkipper}>
+        <g className={s.artSkipRope}>
+          <path d="M30 50C30 102 70 102 70 50" {...stroke} strokeWidth={2.5} />
+        </g>
+        <circle cx="50" cy="22" r="7" fill="currentColor" />
+        <path
+          d="M50 30v24M50 36l-14 12M50 36l14 12M50 54l-7 18M50 54l7 18"
+          {...stroke}
+          strokeWidth={4.5}
+        />
+        <rect x="27" y="45" width="6" height="10" rx="2.5" fill="currentColor" />
+        <rect x="67" y="45" width="6" height="10" rx="2.5" fill="currentColor" />
       </g>
-      <g className={s.artHopper}>
-        <circle cx="50" cy="26" r="7" fill="currentColor" />
-        <path d="M50 34v24M50 58l-8 16M50 58l8 16M50 40l-14 10M50 40l14 10" {...stroke} />
-      </g>
-      <path d="M26 90h48" {...stroke} strokeWidth={3} opacity={0.45} />
     </svg>
   );
 }
 
 function BattleRopes() {
+  // Two ropes run from the hands to an anchor. Waves travel from the hands to the anchor
+  // inside a clip window (the lower rope a quarter wave behind), so both ends stay fixed
+  // while the hands pump and the ropes never cross.
+  const clip = useId();
+  const wave = 'M-20 0q10-11 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0';
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artRopeWave} {...stroke} strokeWidth={4.5}>
-        <path d="M-40 40q10-14 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
-        <path d="M-40 62q10 14 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
+      <defs>
+        <clipPath id={clip}>
+          <rect x="30" y="20" width="54" height="60" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`} {...stroke} strokeWidth={3.5}>
+        <g transform="translate(0 42)">
+          <path className={s.artRopeWave} d={wave} />
+        </g>
+        <g transform="translate(-10 62)">
+          <path className={s.artRopeWave} d={wave} />
+        </g>
       </g>
-      <circle className={s.artAnchor} cx="84" cy="51" r="7" fill="currentColor" />
+      <rect x="82" y="36" width="8" height="32" rx="3" fill="currentColor" />
+      <g className={s.artRopeArms}>
+        <circle cx="14" cy="34" r="6.5" fill="currentColor" />
+        <path d="M15 41l6 16M21 57l-8 17M21 57l9 17" {...stroke} strokeWidth={4.5} />
+        <path d="M16 45l14-3M16 47l14 15" {...stroke} strokeWidth={3.5} />
+      </g>
     </svg>
   );
 }

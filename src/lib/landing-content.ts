@@ -122,16 +122,16 @@ export type GalleryShot = {
  */
 export const studioGallery: GalleryShot[] = [
   {
-    src: '/images/studio-founders.webp',
-    alt: 'Geez Squad coaches celebrating with a client at the studio',
-    source: 'studio',
-    caption: 'Celebrating a client win',
-  },
-  {
     src: '/coaches/Jeeva.png',
     alt: 'Jeeva Sundaramoorthy, founder of Geez Squad',
     source: 'studio',
     caption: 'Founder Jeeva on the floor',
+  },
+  {
+    src: '/images/studio-client-win.webp',
+    alt: 'A Geez Squad coach celebrating with a client at the studio',
+    source: 'studio',
+    caption: 'Celebrating a client win',
   },
   {
     src: '/coaches/peter-pradeep.webp',

@@ -2,19 +2,6 @@
    (one face's diameter). The emoji palette is the brand artwork's own, kept local here. */
 .logo {
   --dot: 14px;
-  --face-hi: #fff4b8;
-  --face-1: #ffd84a;
-  --face-2: #ffb51f;
-  --face-3: #ee8a10;
-  --face-edge: rgb(150 72 0 / 38%);
-  --skin: #ffcc33;
-  --skin-edge: #c9820e;
-  --feature: #5c3305;
-  --iris: #2c86dc;
-  --iris-edge: #164f8e;
-  --pupil: #0d1218;
-  --tear: #7fd0ff;
-  --flush: rgb(255 54 32 / 72%);
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
@@ -47,325 +34,159 @@
   gap: calc(var(--dot) * 0.18);
 }
 
-/* ---- One face: slot (bob) > face (pop, hop) > art (per-mood motion) ---- */
+/* ---- One face: slot (bob, pop, ground shadow) > face (mood motion) ---- */
 .slot {
   position: relative;
   display: block;
   width: var(--dot);
   height: var(--dot);
 }
-.face {
+/* A soft contact shadow that shrinks as the face rises. */
+.slot::before {
   position: absolute;
-  inset: 0;
+  left: 14%;
+  right: 14%;
+  bottom: calc(var(--dot) * -0.1);
+  height: calc(var(--dot) * 0.16);
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 26%,
-    var(--face-hi) 0 7%,
-    var(--face-1) 30%,
-    var(--face-2) 64%,
-    var(--face-3) 100%
-  );
-  box-shadow:
-    inset calc(var(--dot) * -0.06) calc(var(--dot) * -0.09) calc(var(--dot) * 0.16) var(--face-edge),
-    0 calc(var(--dot) * 0.06) calc(var(--dot) * 0.14) rgb(0 0 0 / 28%);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 38%), transparent);
+  content: '';
 }
-/* A light sweep across the face every few seconds. */
+.face {
+  --sprite: url('/images/geez-emoji.webp');
+  position: absolute;
+  inset: -6%;
+  background: var(--sprite) calc(var(--c) * 25%) 0 / 500% 100% no-repeat;
+}
+/* Specular glint and mood tint, both clipped to the emoji's own silhouette. */
+.face::before,
 .face::after {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 75%) 48%, transparent 62%);
-  background-size: 260% 100%;
-  background-position: 130% 0;
   content: '';
-  mix-blend-mode: soft-light;
-  animation: sweep 4.2s calc(var(--c) * 0.22s) ease-in-out infinite;
+  mask: var(--sprite) calc(var(--c) * 25%) 0 / 500% 100% no-repeat;
   pointer-events: none;
 }
-@keyframes sweep {
+.face::after {
+  background: linear-gradient(115deg, transparent 34%, rgb(255 255 255 / 80%) 48%, transparent 60%)
+    130% 0 / 280% 100% no-repeat;
+  mix-blend-mode: overlay;
+  animation: glint 4.6s calc(var(--c) * 0.3s + 0.4s) ease-in-out infinite;
+}
+@keyframes glint {
   0%,
-  72% {
+  70% {
     background-position: 130% 0;
   }
   100% {
     background-position: -40% 0;
   }
 }
-.art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.art * {
-  transform-box: fill-box;
-}
 
-/* ---- Shared features ---- */
-.white {
-  fill: #fff;
-  stroke: var(--face-edge);
-  stroke-width: 0.9;
+/* Side-eye: turns its head away, holds, then glances back. */
+.hmm {
+  animation: hmm 4.8s ease-in-out infinite;
 }
-.iris {
-  fill: var(--iris);
-  stroke: var(--iris-edge);
-  stroke-width: 0.8;
-}
-.pupil {
-  fill: var(--pupil);
-}
-.glint {
-  fill: #fff;
-  stroke: none;
-}
-.brow,
-.mouth,
-.crease {
-  fill: none;
-  stroke: var(--feature);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.brow {
-  stroke-width: 2.8;
-}
-.thick {
-  stroke-width: 3.8;
-}
-.mouth {
-  stroke-width: 2.6;
-}
-.crease {
-  stroke: var(--skin-edge);
-  stroke-width: 0.9;
-}
-.skin {
-  fill: var(--skin);
-  stroke: var(--skin-edge);
-  stroke-width: 1.1;
-}
-.tear {
-  fill: var(--tear);
-  stroke: rgb(30 110 180 / 45%);
-  stroke-width: 0.6;
-}
-
-/* Everyone blinks, out of step with each other. */
-.eye {
-  transform-origin: center;
-  animation: blink 5.2s calc(var(--c) * 0.9s + 1s) infinite;
-}
-@keyframes blink {
+@keyframes hmm {
   0%,
-  93%,
   100% {
-    transform: scaleY(1);
+    transform: none;
   }
-  95.5% {
-    transform: scaleY(0.08);
+  30%,
+  55% {
+    transform: translateX(-5%) rotate(-8deg) skewY(-5deg) scaleX(0.88);
+  }
+  70% {
+    transform: translateX(2%) rotate(4deg) skewY(3deg) scaleX(0.95);
   }
 }
 
-/* ---- Side-eye: eyes slide over, then back; the palm waves "hold on". ---- */
-.hmm .look {
-  animation: sideEye 5s ease-in-out infinite;
-}
-@keyframes sideEye {
-  0%,
-  34%,
-  82%,
-  100% {
-    transform: translateX(0);
-  }
-  42%,
-  74% {
-    transform: translateX(-4.2px);
-  }
-}
-.wave {
-  transform-origin: 50% 100%;
-  animation: wave 1.5s ease-in-out infinite alternate;
-}
-@keyframes wave {
-  from {
-    transform: rotate(-14deg);
-  }
-  to {
-    transform: rotate(10deg);
-  }
-}
-
-/* ---- Angry: the face flushes, brows clamp down, the head shakes. ---- */
-.angry::before {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 8%, var(--flush), transparent 68%);
-  content: '';
-  opacity: 0;
-  animation: flush 3s ease-in-out infinite;
-}
-.angry .art {
-  z-index: 1;
+/* Angry: leans in, fumes red, shudders. */
+.angry {
   animation: fume 3s ease-in-out infinite;
 }
-.scowl {
-  animation: scowl 3s ease-in-out infinite;
+.angry::before {
+  background: radial-gradient(circle at 50% 12%, rgb(255 40 20 / 95%), transparent 72%);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  animation: flush 3s ease-in-out infinite;
 }
 @keyframes flush {
   0%,
   100% {
-    opacity: 0.1;
+    opacity: 0;
   }
   45%,
-  70% {
-    opacity: 1;
-  }
-}
-@keyframes scowl {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  45%,
-  70% {
-    transform: translateY(1.8px);
+  72% {
+    opacity: 0.85;
   }
 }
 @keyframes fume {
   0%,
-  44%,
-  72%,
+  38%,
+  80%,
   100% {
-    transform: translateX(0);
+    transform: none;
   }
-  48%,
-  56%,
-  64% {
-    transform: translateX(-1.6px);
+  45% {
+    transform: translateX(-4%) scale(1.12, 1.04);
   }
-  52%,
+  50%,
   60%,
-  68% {
-    transform: translateX(1.6px);
+  70% {
+    transform: translateX(4%) scale(1.12, 1.04);
+  }
+  55%,
+  65%,
+  75% {
+    transform: translateX(-4%) scale(1.12, 1.04);
   }
 }
 
-/* ---- Pleading: eyes glisten, head tilts, hands rub together. ---- */
-.pleading .art {
-  transform-origin: 50% 60%;
-  animation: tilt 3.6s ease-in-out infinite;
+/* Pleading: tilts its head side to side, looking up, breathing in. */
+.pleading {
+  animation: plead 3.4s ease-in-out infinite;
 }
-@keyframes tilt {
+@keyframes plead {
   0%,
   100% {
-    transform: rotate(-6deg);
+    transform: rotate(-10deg) scale(1, 0.97);
   }
   50% {
-    transform: rotate(6deg);
-  }
-}
-.teary .shine {
-  transform-origin: center;
-  animation: glisten 1.3s ease-in-out infinite;
-}
-@keyframes glisten {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.45);
-    opacity: 0.85;
-  }
-}
-.rub {
-  animation: rub 0.45s ease-in-out infinite alternate;
-}
-@keyframes rub {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-1.6px);
+    transform: rotate(10deg) scale(1.08, 1.04);
   }
 }
 
-/* ---- Sad: the head droops and a tear rolls down, again and again. ---- */
-.sad .art {
-  animation: droop 3.4s ease-in-out infinite;
+/* Sad: the head sinks forward and slowly lifts again. */
+.sad {
+  animation: droop 4.2s ease-in-out infinite;
 }
 @keyframes droop {
   0%,
   100% {
-    transform: translateY(0);
+    transform: none;
   }
-  50% {
-    transform: translateY(1.6px);
+  45%,
+  70% {
+    transform: translateY(8%) rotate(6deg) scale(1, 0.9);
   }
-}
-.tear {
-  transform-origin: 50% 0;
-  animation: tear 2.6s ease-in infinite;
-}
-@keyframes tear {
-  0% {
-    transform: translateY(-2px) scale(0.3);
-    opacity: 0;
-  }
-  18% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  45% {
-    transform: translateY(1px) scale(1.05);
-    opacity: 1;
-  }
-  90% {
-    transform: translateY(15px) scale(0.9);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(15px) scale(0.9);
-    opacity: 0;
-  }
-}
-.slow {
-  animation-duration: 7s;
 }
 
-/* ---- Thumbs up: the thumb pumps, one eye winks. ---- */
-.thumb {
-  transform-origin: 30% 100%;
-  animation: pump 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+/* Thumbs up: a springy bounce with a little swagger. */
+.thumbsUp {
+  animation: swagger 2.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
 }
-@keyframes pump {
+@keyframes swagger {
   0%,
-  45%,
+  50%,
   100% {
-    transform: translateY(0) rotate(0);
+    transform: none;
   }
-  20% {
-    transform: translateY(-3.5px) rotate(-12deg);
+  18% {
+    transform: translateY(-16%) rotate(-12deg) scaleX(0.9);
   }
-}
-.wink {
-  animation: wink 4.4s 0.6s infinite;
-}
-@keyframes wink {
-  0%,
-  60%,
-  76%,
-  100% {
-    transform: scaleY(1);
-  }
-  64%,
-  72% {
-    transform: scaleY(0.08);
+  32% {
+    transform: rotate(6deg) scaleX(0.96);
   }
 }
 
@@ -388,9 +209,21 @@
   color: var(--text-1);
 }
 
-/* ---- `animated`: a bobbing wave, a pop that runs along the row, a hop on hover ---- */
+/* ---- `animated`: a bobbing wave, a pop along the row, a coin-flip spin on hover ---- */
 .animated .slot {
-  animation: bob 2.4s calc(var(--c) * 0.14s) ease-in-out infinite;
+  animation:
+    bob 2.4s calc(var(--c) * 0.14s) ease-in-out infinite,
+    pop 6s calc(var(--c) * 0.16s + 1.2s) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+@keyframes pop {
+  0%,
+  9%,
+  100% {
+    scale: 1;
+  }
+  4% {
+    scale: 1.28;
+  }
 }
 @keyframes bob {
   0%,
@@ -401,30 +234,29 @@
     translate: 0 calc(var(--dot) * -0.16);
   }
 }
-.animated .face {
-  animation: pop 6s calc(var(--c) * 0.16s + 1.2s) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+.animated .slot::before {
+  animation: shadow 2.4s calc(var(--c) * 0.14s) ease-in-out infinite;
 }
-@keyframes pop {
-  0%,
-  9%,
-  100% {
-    scale: 1;
-  }
-  4% {
-    scale: 1.24;
+@keyframes shadow {
+  50% {
+    translate: 0 calc(var(--dot) * 0.16);
+    scale: 0.7;
+    opacity: 0.6;
   }
 }
 :is(a, button):hover > .animated .face,
 .animated:hover .face {
-  animation: hop 0.55s calc(var(--c) * 0.06s) cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: spin 0.9s calc(var(--c) * 0.08s) cubic-bezier(0.34, 1.3, 0.64, 1) both;
 }
-@keyframes hop {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0);
+@keyframes spin {
+  0% {
+    transform: none;
   }
-  45% {
-    transform: translateY(calc(var(--dot) * -0.38)) rotate(-10deg);
+  50% {
+    transform: translateY(-30%) scale(-1.2, 1.2);
+  }
+  100% {
+    transform: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -438,9 +270,4 @@
 /* The landing page's white theme: dark wordmark, softer face shadow. */
 :global([data-landing-theme='light']) .light .word {
   color: var(--text-1);
-}
-:global([data-landing-theme='light']) .face {
-  box-shadow:
-    inset calc(var(--dot) * -0.06) calc(var(--dot) * -0.09) calc(var(--dot) * 0.16) var(--face-edge),
-    0 calc(var(--dot) * 0.05) calc(var(--dot) * 0.12) rgb(0 0 0 / 18%);
 }

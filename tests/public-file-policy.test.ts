@@ -22,6 +22,16 @@ describe('public repository file boundaries', () => {
     'capture.har',
     'private-session.webm',
     'docs/screenshots/member.png',
+    // Video stays blocked outside the curated landing folder and its naming rule.
+    'public/recording.mp4',
+    'public/videos/sub/clip.mp4',
+    'public/videos/Story-Asha.mp4',
+    'public/videos/story_asha.mp4',
+    'public/videos/story-asha.MP4',
+    'public/videos/story-asha.webm',
+    'public/videos/story-asha.mov',
+    'src/public/videos/story-asha.mp4',
+    'test-results/public/videos/story-asha.mp4',
   ])('rejects private or generated file %s', (file) => {
     expect(privatePathReason(file)).toBeTruthy();
   });
@@ -34,6 +44,9 @@ describe('public repository file boundaries', () => {
     'prisma/migrations/20261006142643_init/migration.sql',
     'public/pwa/icon-512.png',
     'docs/VERIFICATION.md',
+    'public/videos/story-asha.mp4',
+    'public/videos/story-asha-preview.mp4',
+    'public/videos/challenge-360.mp4',
   ])('allows intended source file %s', (file) => {
     expect(privatePathReason(file)).toBeNull();
   });

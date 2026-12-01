@@ -1,0 +1,678 @@
+/*
+ * Landing videos: the celebrity band, the reel tiles and rails, and the full-screen story
+ * player. Video surfaces stay dark in both landing themes; text around them uses the
+ * landing tokens (--lx-*), which this file reads from the .landing root.
+ */
+
+/* ---------- Celebrity band ---------- */
+.stars {
+  /* A dark island in both themes. */
+  --lx-text: var(--gz-paper);
+  --lx-muted: rgb(255 255 255 / 78%);
+  --lx-line: rgb(255 255 255 / 14%);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(560px, 82vh, 860px);
+  padding: clamp(72px, 9vw, 128px) var(--pad);
+  overflow: hidden;
+  background: var(--gz-ink);
+  color: var(--lx-text);
+}
+.starsBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.starsPoster,
+.starsLoop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.starsLoop {
+  animation: starsFade 1.2s var(--ease) both;
+}
+@keyframes starsFade {
+  from {
+    opacity: 0;
+  }
+}
+.starsBackdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 90%) 0%, rgb(0 0 0 / 66%) 42%, rgb(0 0 0 / 30%) 100%),
+    linear-gradient(0deg, rgb(0 0 0 / 80%) 0%, transparent 45%),
+    radial-gradient(60% 80% at 85% 20%, rgb(190 242 100 / 16%), transparent 70%);
+}
+.starsInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.starsCopy {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+}
+.starsCopy p {
+  max-width: 470px;
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: clamp(15px, 1.4vw, 18px);
+  line-height: 1.65;
+}
+.starsActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 6px;
+}
+.starsMeta {
+  color: var(--lx-muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.starsReels {
+  display: flex;
+  justify-content: flex-end;
+  gap: clamp(12px, 2vw, 22px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.starsReels li {
+  width: clamp(150px, 17vw, 236px);
+  animation: reelIn 0.8s var(--ease) both;
+  animation-delay: calc(0.15s + var(--i) * 0.12s);
+}
+.starsReels li:nth-child(odd) {
+  transform: rotate(-4deg) translateY(18px);
+}
+.starsReels li:nth-child(even) {
+  transform: rotate(3deg) translateY(-22px);
+}
+@keyframes reelIn {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+  }
+}
+
+/* ---------- Rails ---------- */
+.railHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin: calc(clamp(32px, 5vw, 64px) * -0.4) 0 14px;
+}
+.railHead > :first-child {
+  margin: 0;
+}
+.railMeta {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.railMeta b {
+  color: var(--lx-text);
+}
+.railWrap {
+  position: relative;
+}
+.rail {
+  display: flex;
+  gap: 14px;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 8px var(--pad) 20px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pad);
+  scrollbar-width: none;
+  list-style: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail li {
+  flex: none;
+  width: clamp(196px, 20vw, 260px);
+  scroll-snap-align: start;
+  animation: reelIn 0.7s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.railNav {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.railNav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: 50%;
+  background: var(--lx-glass);
+  color: var(--lx-text);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+.railNav button:hover {
+  background: var(--lx-glass-2);
+}
+.railNav button:focus-visible {
+  outline: 3px solid var(--lx-lime);
+  outline-offset: 3px;
+}
+.chipCount {
+  margin-left: 4px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tiles ---------- */
+.tile {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--gz-ink);
+  color: var(--gz-paper);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 26px 50px -30px rgb(0 0 0 / 80%);
+  transition:
+    transform 0.4s var(--ease),
+    box-shadow 0.4s var(--ease);
+}
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  pointer-events: none;
+  transition: box-shadow 0.3s var(--ease);
+}
+.tile:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 34px 60px -30px rgb(0 0 0 / 85%);
+}
+.tile:hover::after {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tile:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.tilePoster {
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+.tile:hover .tilePoster,
+.tile:hover .tileLoop {
+  transform: scale(1.04);
+}
+.tileLoop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.8s var(--ease);
+}
+.tileLoop[data-live] {
+  opacity: 1;
+}
+.tileShade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 38%) 0%,
+    transparent 26%,
+    transparent 50%,
+    rgb(0 0 0 / 86%) 100%
+  );
+}
+.tileTime,
+.tileKind {
+  position: absolute;
+  top: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.tileTime {
+  right: 12px;
+  background: rgb(0 0 0 / 58%);
+  backdrop-filter: blur(6px);
+  font-variant-numeric: tabular-nums;
+}
+.tileKind {
+  left: 12px;
+  background: var(--accent);
+  color: var(--gz-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 10px;
+}
+.tilePlay {
+  position: absolute;
+  right: 14px;
+  bottom: 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--gz-ink);
+  box-shadow: 0 0 0 0 rgb(190 242 100 / 55%);
+  transition: transform 0.3s var(--ease);
+  animation: playPulse 2.6s ease-out infinite;
+}
+.tile:hover .tilePlay {
+  transform: scale(1.12);
+}
+@keyframes playPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(190 242 100 / 55%);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgb(190 242 100 / 0%);
+  }
+}
+.tileText {
+  position: absolute;
+  left: 16px;
+  right: 66px;
+  bottom: 16px;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+}
+.tileText strong {
+  font-family: var(--font-athletic);
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.tileText small {
+  color: rgb(255 255 255 / 84%);
+  font-size: 13px;
+  line-height: 1.35;
+}
+/* Narrow tiles (the tilted celebrity reels on small screens): a smaller name and play mark. */
+@container (max-width: 190px) {
+  .tileText {
+    left: 12px;
+    right: 46px;
+    bottom: 12px;
+  }
+  .tileText strong {
+    font-size: 19px;
+  }
+  .tileText small {
+    font-size: 11px;
+  }
+  .tilePlay {
+    right: 10px;
+    bottom: 12px;
+    width: 34px;
+    height: 34px;
+  }
+  .tilePlay svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+/* ---------- Story player ---------- */
+.player {
+  position: fixed;
+  inset: 0;
+  /* Above page dialogs (90), below the assistant (120). */
+  z-index: 110;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgb(0 0 0 / 86%);
+  color: var(--gz-paper, #f4f4f1);
+  font-family: var(--font-brand, var(--font-sans));
+  animation: playerIn 0.28s var(--ease) both;
+}
+@keyframes playerIn {
+  from {
+    opacity: 0;
+  }
+}
+.playerBackdrop {
+  position: absolute;
+  inset: -60px;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+  filter: blur(48px) brightness(0.4) saturate(1.3);
+  animation: playerIn 0.5s var(--ease) both;
+}
+.playerFrame {
+  position: relative;
+  flex: none;
+  height: min(88dvh, calc((100vw - 180px) * 16 / 9));
+  aspect-ratio: 9 / 16;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 40px 120px rgb(0 0 0 / 60%);
+  touch-action: none;
+  animation: frameIn 0.4s var(--ease) both;
+}
+.playerFrame[data-landscape] {
+  width: min(1120px, calc(100vw - 180px));
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+@keyframes frameIn {
+  from {
+    transform: translateY(24px) scale(0.97);
+  }
+}
+.playerVideo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.playerTop {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 10px 8px 36px 12px;
+  background: linear-gradient(180deg, rgb(0 0 0 / 70%), transparent);
+  pointer-events: none;
+}
+.playerTop button {
+  pointer-events: auto;
+}
+.playerBars {
+  display: flex;
+  gap: 4px;
+  margin: 0 4px 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.playerBars li {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 30%);
+  overflow: hidden;
+}
+.playerBars i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+.playerHead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.playerMeta {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.playerMeta strong {
+  font-family: var(--font-athletic);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.playerMeta small {
+  overflow: hidden;
+  color: rgb(255 255 255 / 78%);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.playerIcon,
+.playerNav {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+.playerIcon {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+}
+.playerIcon:hover {
+  background: rgb(255 255 255 / 14%);
+}
+.playerNav {
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 10%);
+  backdrop-filter: blur(8px);
+  transition: background var(--dur-fast) var(--ease);
+}
+.playerNav:hover:not(:disabled) {
+  background: rgb(255 255 255 / 22%);
+}
+.playerNav:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.playerIcon:focus-visible,
+.playerNav:focus-visible,
+.playerSound:focus-visible,
+.playerReplay:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.playerSpinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 3px solid rgb(255 255 255 / 25%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  pointer-events: none;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.playerSound,
+.playerReplay {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: #0b0b0b;
+  font: 700 14px var(--font-brand, var(--font-sans));
+  transform: translateX(-50%);
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
+}
+.playerCount {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  margin: 0;
+  color: rgb(255 255 255 / 72%);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 760px) {
+  .stars {
+    min-height: 0;
+    align-items: end;
+  }
+  .starsBackdrop::after {
+    background:
+      linear-gradient(0deg, rgb(0 0 0 / 92%) 0%, rgb(0 0 0 / 70%) 55%, rgb(0 0 0 / 40%) 100%),
+      radial-gradient(80% 50% at 80% 10%, rgb(190 242 100 / 14%), transparent 70%);
+  }
+  .starsInner {
+    grid-template-columns: 1fr;
+  }
+  .starsReels {
+    justify-content: center;
+  }
+  .starsReels li {
+    width: min(44vw, 200px);
+  }
+  .rail li {
+    width: min(62vw, 240px);
+  }
+  .player {
+    padding: 0;
+    background: #000;
+  }
+  .playerFrame,
+  .playerFrame[data-landscape] {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+  .playerTop {
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  /* The side buttons sit over the clip's edges. */
+  .playerNav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+  }
+  .playerPrev {
+    left: max(6px, env(safe-area-inset-left));
+  }
+  .playerNext {
+    right: max(6px, env(safe-area-inset-right));
+  }
+  .playerNav:disabled {
+    display: none;
+  }
+  .playerSound,
+  .playerReplay {
+    bottom: max(44px, calc(env(safe-area-inset-bottom) + 36px));
+  }
+}
+/* Short landscape phones: the band stays compact. */
+@media (max-height: 550px) and (orientation: landscape) {
+  .stars {
+    min-height: 0;
+  }
+  .starsReels li {
+    width: min(22vw, 160px);
+  }
+  /* A portrait clip would be too narrow for its controls: the frame is wider than the clip
+     (letterboxed), and a landscape clip fits the height. */
+  .playerFrame,
+  .playerFrame[data-landscape] {
+    width: min(640px, calc(100vw - 150px));
+    height: calc(100dvh - 48px);
+    aspect-ratio: auto;
+    border-radius: 18px;
+  }
+  /* No room under the frame: the count stays for screen readers only. */
+  .playerCount {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .starsLoop,
+  .starsReels li,
+  .rail li,
+  .tilePlay,
+  .player,
+  .playerBackdrop,
+  .playerFrame,
+  .playerSpinner {
+    animation: none;
+  }
+  .tile,
+  .tilePoster,
+  .tileLoop,
+  .playerBars i {
+    transition: none;
+  }
+}

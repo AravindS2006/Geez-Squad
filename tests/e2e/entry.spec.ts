@@ -167,3 +167,38 @@ test('authenticated owners can enter the workspace and the demo remains separate
     await db.$disconnect();
   }
 });
+
+test('member stories, celebrity sessions and squad videos open in the story player', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const stories = page.getByRole('list', { name: 'Member stories' });
+  await stories.scrollIntoViewIfNeeded();
+  await expect(stories.getByRole('listitem')).toHaveCount(10);
+  const tile = stories.getByRole('button').first();
+  await tile.click();
+  const player = page.getByRole('dialog', { name: 'Akshaya' });
+  await expect(player).toBeVisible();
+  await expect(player.locator('video')).toHaveAttribute('src', '/videos/story-akshaya.mp4');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: 'Online member' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(tile).toBeFocused();
+
+  await page.getByRole('button', { name: 'Watch the sessions' }).click();
+  await expect(page.getByRole('dialog', { name: 'Slay with Sri' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close video' }).click();
+
+  const filters = page.getByRole('group', { name: 'Filter squad videos' });
+  await filters.getByRole('button', { name: /^Awards/ }).click();
+  await expect(page.getByRole('list', { name: 'Squad videos' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+  // The clips are served with the right type and support seeking.
+  const clip = await page.request.get('/videos/award-peter.mp4', {
+    headers: { range: 'bytes=0-1023' },
+  });
+  expect(clip.status()).toBe(206);
+  expect(clip.headers()['content-type']).toBe('video/mp4');
+});

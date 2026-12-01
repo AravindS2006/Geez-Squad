@@ -10,11 +10,18 @@ import {
   cleanBody,
   cleanName,
   dialCodeForZone,
+  formatStudioDay,
   guessTopic,
+  matchQuickAnswer,
   NAME_STEP,
   normalizePhone,
   PHONE_STEP,
+  QUICK_ANSWERS,
+  quickAnswer,
   slotOptions,
+  slotOptionsForDay,
+  studioDays,
+  studioOpensLabel,
 } from '@/lib/assistant-flow';
 import {
   kickoffDays,
@@ -23,7 +30,7 @@ import {
   passCode,
   passMessage,
 } from '@/lib/challenge-pass';
-import { dualTime, isStudioOpen, studioWindowInZone } from '@/lib/studio-time';
+import { dualTime, isStudioOpen, nextStudioOpening, studioWindowInZone } from '@/lib/studio-time';
 import { mailLink, whatsappLink } from '@/lib/contact';
 
 const now = new Date('2026-11-30T04:00:00Z'); // 9:30 AM IST, Monday
@@ -53,6 +60,25 @@ describe('studio time for online clients', () => {
     expect(isStudioOpen(now, 6, 23)).toBe(true);
     expect(isStudioOpen(new Date('2026-11-29T04:00:00Z'), 6, 23)).toBe(false);
     expect(isStudioOpen(new Date('2026-11-30T20:00:00Z'), 6, 23)).toBe(false);
+  });
+  it('finds the next opening, skipping Sunday', () => {
+    // Saturday 11:30 PM IST → Monday 6 AM IST.
+    expect(nextStudioOpening(new Date('2026-11-28T18:00:00Z'), 6).toISOString()).toBe(
+      '2026-11-30T00:30:00.000Z',
+    );
+    // Tuesday 3 AM IST → the same morning.
+    expect(nextStudioOpening(new Date('2026-12-01T21:30:00Z'), 6).toISOString()).toBe(
+      '2026-12-02T00:30:00.000Z',
+    );
+    expect(studioOpensLabel(new Date('2026-11-28T18:00:00Z'), 'Asia/Kolkata', 'en-US')).toBe(
+      'Mon at 6:00 AM',
+    );
+    expect(studioOpensLabel(new Date('2026-12-01T21:30:00Z'), 'Asia/Kolkata', 'en-US')).toBe(
+      'today at 6:00 AM',
+    );
+    expect(studioOpensLabel(new Date('2026-12-01T18:00:00Z'), 'Asia/Kolkata', 'en-US')).toBe(
+      'tomorrow at 6:00 AM',
+    );
   });
 });
 
@@ -117,6 +143,18 @@ describe('assistant flow', () => {
       assistantMessage({ ...answers, callback: undefined }, 'Asia/Kolkata', now),
     ).not.toContain('call me back');
   });
+  it('greets with what the opening button already chose', () => {
+    expect(assistantGreeting('Asha', 8, { intent: 'demo', coach: 'Jeeva Sundaramoorthy' })).toBe(
+      'Good morning, Asha! Great to meet you. Let’s set up your free trial with Jeeva.',
+    );
+    expect(assistantGreeting(null, 19, { intent: 'demo', program: 'Yoga & mobility' })).toBe(
+      'Good evening! Let’s set up your free Yoga & mobility trial.',
+    );
+    expect(assistantGreeting('Asha', 14, { intent: 'pricing', plan: 'Hybrid training' })).toMatch(
+      /quote for Hybrid training\.$/,
+    );
+    expect(assistantGreeting('Asha', 14)).toMatch(/What can the Squad do for you today\?$/);
+  });
   it('greets by name and time of day, and cleans what was typed', () => {
     expect(cleanName('  Aravind   S ')).toBe('Aravind S');
     expect(cleanName('   ')).toBeNull();
@@ -164,6 +202,98 @@ describe('assistant flow', () => {
   it('links to the studio’s WhatsApp and email only', () => {
     expect(whatsappLink('Hi there')).toBe('https://wa.me/919600064354?text=Hi%20there');
     expect(mailLink('Hello studio')).toBe('mailto:info@geezsquad.com?subject=Hello%20studio');
+  });
+});
+
+describe('assistant: day and time', () => {
+  it('offers today while a slot is bookable, then the next open days without Sunday', () => {
+    // Monday 9:30 AM IST.
+    const days = studioDays(now);
+    expect(days.map((day) => day.id)).toEqual([
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+    ]);
+    expect(days[0]).toMatchObject({ label: 'Today', hint: '30 Nov' });
+    expect(days[1]).toMatchObject({ label: 'Tomorrow', hint: '1 Dec' });
+    expect(days[2]).toMatchObject({ label: 'Wed', hint: '2 Dec' });
+    // Saturday 10:30 PM IST: nothing left today, Sunday is closed, so Monday leads.
+    const late = studioDays(new Date('2026-11-28T17:00:00Z'));
+    expect(late[0]).toMatchObject({ id: '2026-11-30', label: 'Mon' });
+  });
+  it('only offers slots with an hour left on the same day', () => {
+    const at4pm = new Date('2026-11-30T10:30:00Z'); // Monday 4 PM IST
+    expect(slotOptionsForDay('2026-11-30', 'Asia/Kolkata', at4pm).map((slot) => slot.id)).toEqual([
+      'evening',
+      'night',
+    ]);
+    expect(slotOptionsForDay('2026-12-01', 'Asia/Kolkata', at4pm)).toHaveLength(5);
+  });
+  it('puts the chosen day in the summary and the message', () => {
+    expect(formatStudioDay('2026-12-02')).toBe('Wed 2 Dec');
+    const answers = { intent: 'demo' as const, day: '2026-12-02', slot: 'evening', name: 'Asha' };
+    const rows = assistantSummary(answers, 'Asia/Kolkata', now);
+    expect(rows.map((row) => row.label)).toEqual(['Name', 'Preferred day', 'Preferred time']);
+    expect(assistantMessage(answers, 'Asia/Kolkata', now)).toContain('• Preferred day: Wed 2 Dec');
+  });
+  it('asks for the day on the same step as the time, so requests stay short', () => {
+    const slot = assistantSteps('demo', 'Asia/Kolkata', now).find((step) => step.id === 'slot');
+    expect(slot?.days?.length).toBe(6);
+    expect(assistantSteps('demo', 'Asia/Kolkata', now)).toHaveLength(4);
+  });
+});
+
+describe('assistant: quick answers', () => {
+  it('matches common questions and leaves coaching questions to a coach', () => {
+    expect(matchQuickAnswer('What are your timings?')).toBe('hours');
+    expect(matchQuickAnswer('are you open on sunday')).toBe('hours');
+    expect(matchQuickAnswer('Where is the studio located?')).toBe('location');
+    expect(matchQuickAnswer('How much is the monthly fee')).toBe('pricing');
+    expect(matchQuickAnswer('Is the free trial really free?')).toBe('trial');
+    expect(matchQuickAnswer('Can I train online from Dubai?')).toBe('online');
+    expect(matchQuickAnswer('Do you have kickboxing classes')).toBe('programs');
+    expect(matchQuickAnswer('What should I wear?')).toBe('bring');
+    for (const question of [
+      'My knee hurts when I squat',
+      'What should I eat after training?',
+      'How do I lose belly fat',
+      'My hips feel stiff',
+      'hello',
+    ])
+      expect(matchQuickAnswer(question)).toBeNull();
+  });
+  it('answers from the studio’s own details, in the visitor’s time when abroad', () => {
+    const open = quickAnswer('hours', 'Asia/Kolkata', now, 'en-US');
+    expect(open.text).toContain('Monday to Saturday, 6 AM – 11 PM IST');
+    expect(open.text).toContain('We’re open right now.');
+    const dubaiNight = quickAnswer(
+      'hours',
+      'Asia/Dubai',
+      new Date('2026-11-28T18:00:00Z'),
+      'en-US',
+    );
+    expect(dubaiNight.text).toContain('4:30 AM – 9:30 PM in Dubai');
+    expect(dubaiNight.text).toContain('open again Mon at 4:30 AM your time');
+    expect(quickAnswer('location', 'Asia/Kolkata', now).action).toMatchObject({
+      kind: 'link',
+      href: expect.stringMatching(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Geez/),
+    });
+    const pricing = quickAnswer('pricing', 'Asia/Kolkata', now);
+    expect(pricing.text).toContain('Online coaching, Hybrid training (most popular) and 1-on-1');
+    expect(pricing.action).toMatchObject({ kind: 'intent', intent: 'pricing' });
+    const online = quickAnswer('online', 'Asia/Kolkata', now);
+    expect(online.text).toContain('Dubai, London, New York, San Francisco and Sydney');
+    expect(online.text).toContain('WhatsApp support');
+    expect(online.action).toMatchObject({ intent: 'demo', answers: { place: 'online' } });
+  });
+  it('gives every chip an answer and a question to show', () => {
+    for (const item of QUICK_ANSWERS) {
+      expect(item.question.endsWith('?')).toBe(true);
+      expect(quickAnswer(item.id, 'Europe/London', now).text.length).toBeGreaterThan(40);
+    }
   });
 });
 

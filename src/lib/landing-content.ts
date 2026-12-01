@@ -127,31 +127,13 @@ export const studioGallery: GalleryShot[] = [
     source: 'studio',
     caption: 'Founder Jeeva on the floor',
   },
+  // Founder and coaches with clients, as posted on the studio's Instagram.
   {
-    src: '/images/studio-client-win.webp',
+    src: '/images/PHOTO-2023-11-14-12-00-09.jpg',
     alt: 'A Geez Squad coach celebrating with a client at the studio',
-    source: 'studio',
+    source: 'instagram',
     caption: 'Celebrating a client win',
   },
-  {
-    src: '/coaches/Peter.PNG',
-    alt: 'Peter Pradeep, Geez Squad head coach',
-    source: 'studio',
-    caption: '10× Mr. Tamil Nadu, head coach',
-  },
-  {
-    src: '/coaches/Madhumitha.PNG',
-    alt: 'Madhumitha, Geez Squad aerobic trainer',
-    source: 'studio',
-    caption: 'Kickboxing & aerobics',
-  },
-  {
-    src: '/coaches/Nandha.PNG',
-    alt: 'Nandha, Geez Squad head coach',
-    source: 'studio',
-    caption: 'Discipline, every session',
-  },
-  // Founder and coaches with clients, as posted on the studio's Instagram.
   {
     src: '/images/PHOTO-2023-11-14-11-30-29.jpg',
     alt: 'Geez Squad coach with clients at the studio',
@@ -181,12 +163,6 @@ export const studioGallery: GalleryShot[] = [
     alt: 'Geez Squad coach with clients at the studio',
     source: 'instagram',
     caption: 'Coach and client',
-  },
-  {
-    src: '/images/PHOTO-2023-11-14-12-00-09.jpg',
-    alt: 'Geez Squad coach with clients at the studio',
-    source: 'instagram',
-    caption: 'Celebrating a client win',
   },
   {
     src: '/images/PHOTO-2023-11-14-12-00-10.jpg',

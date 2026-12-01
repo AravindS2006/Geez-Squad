@@ -56,13 +56,76 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await assistant.getByRole('button', { name: /Build strength/ }).click();
   // Height and weight are optional.
   await assistant.getByRole('button', { name: 'Skip', exact: true }).click();
+  // A studio day comes with the time slot; a later day always offers every slot.
+  await assistant.getByRole('group', { name: 'Preferred day' }).getByRole('button').last().click();
   await assistant.getByRole('button', { name: /Evening/ }).click();
   await expect(assistant.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute(
     'href',
-    /^https:\/\/wa\.me\/919600064354\?text=.*Name%3A%20Asha/,
+    /^https:\/\/wa\.me\/919600064354\?text=.*Name%3A%20Asha.*Preferred%20day%3A%20/,
   );
   await page.keyboard.press('Escape');
   await expect(assistant).toHaveCount(0);
+  // Reopening from the launcher resumes the same conversation.
+  await page.locator('[data-assistant-launcher]').click();
+  await expect(assistant.getByRole('link', { name: /Send on WhatsApp/ })).toBeVisible();
+  await assistant.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(assistant).toHaveCount(0);
+});
+
+test('training with a coach closes the profile and hands over to the assistant', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const card = page.getByRole('button', { name: /Open profile$/ }).first();
+  await card.scrollIntoViewIfNeeded();
+  await card.click();
+  const profile = page.getByRole('dialog').first();
+  const coach = (await profile.getByRole('heading', { level: 3 }).textContent())!.trim();
+  await profile.getByRole('button', { name: /^Train with/ }).click();
+  // Only the assistant is open: the profile no longer sits inert on top of it.
+  const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
+  await expect(assistant).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await assistant.getByRole('textbox', { name: 'Your name' }).fill('Asha');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
+  await expect(
+    assistant.getByText(`Let’s set up your free trial with ${coach.split(/\s+/)[0]}.`, {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await assistant.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(card).toBeFocused();
+});
+
+test('quick answers reply instantly and lead into a request', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-assistant-launcher]').click();
+  const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
+  await assistant.getByRole('textbox', { name: 'Your name' }).fill('Ravi');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('button', { name: 'Continue' }).click();
+  await assistant
+    .getByRole('group', { name: 'Quick answers' })
+    .getByRole('button', { name: /Timings/ })
+    .click();
+  await expect(assistant.getByText(/Monday to Saturday, 6 AM – 11 PM IST/)).toBeVisible();
+  // A typed question that a quick answer covers gets it, with the option to ask a coach.
+  await assistant.getByRole('textbox', { name: 'Or type your question' }).fill('Where are you?');
+  await assistant.getByRole('button', { name: 'Ask the coaches' }).click();
+  await expect(assistant.getByRole('link', { name: /Directions/ })).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.google\.com\/maps\//,
+  );
+  await assistant
+    .getByRole('group', { name: 'Quick answers' })
+    .getByRole('button', { name: /Pricing/ })
+    .click();
+  await assistant.getByRole('button', { name: 'Get my quote' }).click();
+  await expect(assistant.getByRole('button', { name: /At the studio/ })).toBeVisible();
 });
 
 test('authenticated owners can enter the workspace and the demo remains separate', async ({

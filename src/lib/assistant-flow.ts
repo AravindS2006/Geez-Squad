@@ -2,11 +2,26 @@
  * The Geez Squad assistant: a short guided conversation that ends in a ready-to-send WhatsApp
  * message to the studio office, with call and email as alternatives. It always asks for a
  * name and a contact number first, then three or four taps, plus an optional height and
- * weight step where a coach would use them.
+ * weight step where a coach would use them. Trial and challenge requests pick a studio day
+ * with the time slot. Quick answers reply instantly to the most common questions.
  * Pure: the component renders these steps and the message, so both can be unit tested.
  */
+import { kickoffDays } from './challenge-pass';
 import { studioContact } from './contact';
-import { isStudioZone, studioWindowInZone, zoneCity } from './studio-time';
+import { plans, programs, studioInfo } from './landing-content';
+import {
+  CLIENT_CITIES,
+  formatTime,
+  formatWeekday,
+  isStudioOpen,
+  isStudioZone,
+  nextStudioOpening,
+  STUDIO_ZONE,
+  studioHour,
+  studioWindowInZone,
+  zoneCity,
+  zoneDay,
+} from './studio-time';
 
 export type AssistantIntent = 'demo' | 'question' | 'pricing' | 'challenge' | 'office';
 
@@ -14,6 +29,8 @@ export type AssistantAnswers = {
   intent?: AssistantIntent;
   place?: string;
   goal?: string;
+  /** Preferred studio day (YYYY-MM-DD in IST), chosen with the time slot. */
+  day?: string;
   slot?: string;
   topic?: string;
   reason?: string;
@@ -41,6 +58,8 @@ export type AssistantStep = {
   /** `body` collects height and weight together (stored as heightCm and weightKg). */
   kind: 'choice' | 'text' | 'phone' | 'body';
   options?: AssistantOption[];
+  /** The slot step also picks a studio day (ids are YYYY-MM-DD in IST). */
+  days?: AssistantOption[];
   placeholder?: string;
   optional?: boolean;
 };
@@ -200,8 +219,16 @@ export function cleanName(value: string | undefined | null): string | null {
   return name ? name : null;
 }
 
-/** The greeting after the name step, with the time of day in the visitor's zone. */
-export function assistantGreeting(name: string | null, hour: number): string {
+/**
+ * The greeting after the contact step, with the time of day in the visitor's zone. When the
+ * button that opened the assistant already chose what they want (a coach, a program, a plan
+ * or a challenge), the greeting says so instead of asking what they need.
+ */
+export function assistantGreeting(
+  name: string | null,
+  hour: number,
+  context: Omit<AssistantAnswers, 'intent'> & { intent?: AssistantIntent } = {},
+): string {
   const part =
     hour < 5
       ? 'Up late'
@@ -210,9 +237,30 @@ export function assistantGreeting(name: string | null, hour: number): string {
         : hour < 17
           ? 'Good afternoon'
           : 'Good evening';
-  return name
-    ? `${part}, ${name}! Great to meet you. What can the Squad do for you today?`
-    : `${part}! What can the Squad do for you today?`;
+  const hello = name ? `${part}, ${name}! Great to meet you.` : `${part}!`;
+  return `${hello} ${greetingNext(context)}`;
+}
+
+function greetingNext(context: Omit<AssistantAnswers, 'intent'> & { intent?: AssistantIntent }) {
+  const coach = context.coach?.trim().split(/\s+/)[0];
+  switch (context.intent) {
+    case 'demo':
+      if (coach) return `Let’s set up your free trial with ${coach}.`;
+      if (context.program) return `Let’s set up your free ${context.program} trial.`;
+      return 'Let’s set up your free trial. It takes under a minute.';
+    case 'pricing':
+      return context.plan ? `Let’s get you a quote for ${context.plan}.` : 'Let’s get you a quote.';
+    case 'challenge':
+      return context.challenge
+        ? `Let’s get you into ${context.challenge}.`
+        : 'Let’s get you into this month’s challenge.';
+    case 'question':
+      return 'A coach will answer your question.';
+    case 'office':
+      return 'The studio office is here to help.';
+    default:
+      return 'What can the Squad do for you today?';
+  }
 }
 
 /** Light encouragement after an answer, so the chat feels like a coach and not a form. */
@@ -252,6 +300,55 @@ function formatHour(hour: number) {
   return `${h} ${hour < 12 || hour === 24 ? 'AM' : 'PM'}`;
 }
 
+const DAY_MS = 86_400_000;
+
+/** "Wed 2 Dec" for a studio day id (YYYY-MM-DD). */
+export function formatStudioDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  if (!year || !month || !date) return day;
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+    .format(new Date(Date.UTC(year, month - 1, date, 12)))
+    .replace(',', '');
+}
+
+/**
+ * Slots that can still be booked on a studio day: every slot on a later day; on today (IST)
+ * only windows with at least an hour left.
+ */
+export function slotOptionsForDay(day: string | undefined, zone: string, now: Date) {
+  const all = slotOptions(zone, now);
+  if (!day || day !== zoneDay(now, STUDIO_ZONE)) return all;
+  const hour = studioHour(now);
+  return all.filter((option) => (SLOTS.find((slot) => slot.id === option.id)?.to ?? 0) > hour + 1);
+}
+
+/**
+ * The next six days the studio is open (Monday to Saturday, IST), for the trial and challenge
+ * kickoff. Today leads while a slot is still bookable.
+ */
+export function studioDays(now: Date, count = 6): AssistantOption[] {
+  const today = zoneDay(now, STUDIO_ZONE);
+  const tomorrow = zoneDay(new Date(now.getTime() + DAY_MS), STUDIO_ZONE);
+  const openToday =
+    new Date(`${today}T12:00:00Z`).getUTCDay() !== 0 &&
+    slotOptionsForDay(today, STUDIO_ZONE, now).length > 0;
+  const ids = [...(openToday ? [today] : []), ...kickoffDays(now, count)].slice(0, count);
+  return ids.map((id) => {
+    const [weekday, ...date] = formatStudioDay(id).split(' ');
+    return {
+      id,
+      label: id === today ? 'Today' : id === tomorrow ? 'Tomorrow' : weekday,
+      emoji: '',
+      hint: date.join(' '),
+    };
+  });
+}
+
 export function assistantSteps(
   intent: AssistantIntent,
   zone: string,
@@ -274,10 +371,11 @@ export function assistantSteps(
   const slot: AssistantStep = {
     id: 'slot',
     prompt: isStudioZone(zone)
-      ? 'When suits you best?'
-      : `When suits you best? Times are shown in ${zoneCity(zone)} time.`,
+      ? 'Which day and time suit you best?'
+      : `Which day and time suit you best? Dates are the studio’s; times are shown in ${zoneCity(zone)} time.`,
     kind: 'choice',
     options: slotOptions(zone, now),
+    days: studioDays(now),
   };
   switch (intent) {
     case 'demo':
@@ -340,6 +438,7 @@ export function assistantSummary(answers: AssistantAnswers, zone: string, now: D
   add('About', label(TOPICS, answers.topic) ?? label(REASONS, answers.reason));
   add('Height', answers.heightCm ? `${answers.heightCm} cm` : undefined);
   add('Weight', answers.weightKg ? `${answers.weightKg} kg` : undefined);
+  add('Preferred day', answers.day ? formatStudioDay(answers.day) : undefined);
   const slot = SLOTS.find((option) => option.id === answers.slot);
   if (slot) {
     const studio = `${slot.label}, ${formatHour(slot.from)} – ${formatHour(slot.to)} IST`;
@@ -398,6 +497,182 @@ export function assistantTip(answers: AssistantAnswers): { title: string; text: 
     default:
       return null;
   }
+}
+
+/**
+ * When the studio next opens, in the visitor's own time: "today at 6:00 AM",
+ * "tomorrow at 6:00 AM" or "Mon at 6:00 AM".
+ */
+export function studioOpensLabel(now: Date, zone: string, locale?: string) {
+  const next = nextStudioOpening(now, studioInfo.openHour);
+  const day =
+    zoneDay(next, zone) === zoneDay(now, zone)
+      ? 'today'
+      : zoneDay(next, zone) === zoneDay(new Date(now.getTime() + DAY_MS), zone)
+        ? 'tomorrow'
+        : formatWeekday(next, zone, locale);
+  return `${day} at ${formatTime(next, zone, locale)}`;
+}
+
+export function studioMapsLink() {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(studioInfo.mapsQuery)}`;
+}
+
+/**
+ * Instant answers to the questions visitors ask most, built only from the studio's own
+ * published details (hours, area, plans, programs, online cities). Each may carry one next
+ * step: start a request (optionally pre-filled) or open a link.
+ */
+export type QuickAnswerId =
+  'hours' | 'location' | 'trial' | 'pricing' | 'online' | 'programs' | 'bring';
+
+export type QuickAction =
+  | {
+      kind: 'intent';
+      label: string;
+      intent: AssistantIntent;
+      answers?: Pick<AssistantAnswers, 'place'>;
+    }
+  | { kind: 'link'; label: string; href: string };
+
+export const QUICK_ANSWERS: {
+  id: QuickAnswerId;
+  label: string;
+  emoji: string;
+  /** Shown as the visitor's message when they tap the chip. */
+  question: string;
+  /** Typed questions that this answer covers. First match wins, in this order. */
+  match: RegExp;
+}[] = [
+  {
+    id: 'hours',
+    label: 'Timings',
+    emoji: '🕕',
+    question: 'What are your timings?',
+    match:
+      /\b(timings?|opening hours|working hours|open(ing)? time|closing time|what time (do|does|are|is) (you|the studio|it|geez)|when (do|does|are|is) (you|the studio|it|geez) (open|close|closed)|are you open|open (on|today|tomorrow|now)|sundays?)\b/i,
+  },
+  {
+    id: 'location',
+    label: 'Location',
+    emoji: '📍',
+    question: 'Where is the studio?',
+    match:
+      /\b(where (is|are) (you|the studio|the gym|geez|it)|location|located|address|directions?|google maps|how (do i|to|can i) (reach|get there|get to|come|find)|landmark|parking|saligramam)\b/i,
+  },
+  {
+    id: 'pricing',
+    label: 'Pricing',
+    emoji: '💳',
+    question: 'How much does it cost?',
+    match:
+      /(\b(price|prices|pricing|cost|costs|fees?|charges?|how much|membership fee|packages?|quote|monthly plan)\b|₹|\brs\.?\s?\d)/i,
+  },
+  {
+    id: 'trial',
+    label: 'Free trial',
+    emoji: '🎟️',
+    question: 'How does the free trial work?',
+    match: /\b(free trial|trial|demo session|first session|try (a|one|it|out))\b/i,
+  },
+  {
+    id: 'online',
+    label: 'Online coaching',
+    emoji: '🌍',
+    question: 'Do you coach online?',
+    match:
+      /\b(online|remote(ly)?|virtual|video (call|session)s?|outside india|another country|abroad)\b/i,
+  },
+  {
+    id: 'programs',
+    label: 'Programs',
+    emoji: '🏋️',
+    question: 'Which programs do you offer?',
+    match:
+      /\b(programs?|programmes?|classes|courses?|hiit|kickboxing|zumba|aerobics?|personal training|athlete training)\b/i,
+  },
+  {
+    id: 'bring',
+    label: 'What to bring',
+    emoji: '🎒',
+    question: 'What should I bring to my first session?',
+    match: /\b(bring|wear|carry|shoes|dress code|outfit|clothes)\b/i,
+  },
+];
+
+/** The instant answer a typed question is about, or null to send it to a coach. */
+export function matchQuickAnswer(text: string): QuickAnswerId | null {
+  return QUICK_ANSWERS.find((item) => item.match.test(text))?.id ?? null;
+}
+
+const listOf = (items: string[]) =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+export function quickAnswer(
+  id: QuickAnswerId,
+  zone: string,
+  now: Date,
+  locale?: string,
+): { text: string; action?: QuickAction } {
+  switch (id) {
+    case 'hours': {
+      const { openHour, closeHour } = studioInfo;
+      const local = isStudioZone(zone)
+        ? ''
+        : ` That’s ${studioWindowInZone(now, zone, openHour, closeHour, locale)} in ${zoneCity(zone)}.`;
+      const status = isStudioOpen(now, openHour, closeHour)
+        ? 'We’re open right now.'
+        : `We’re closed right now and open again ${studioOpensLabel(now, zone, locale)}${isStudioZone(zone) ? '' : ' your time'}.`;
+      return {
+        text: `The studio is open Monday to Saturday, ${formatHour(openHour)} – ${formatHour(closeHour)} IST, and rests on Sundays.${local} ${status}`,
+        action: { kind: 'intent', label: 'Book a free trial', intent: 'demo' },
+      };
+    }
+    case 'location':
+      return {
+        text: `We’re in ${studioInfo.area}. Tap Directions for the route on Google Maps, or call ${studioContact.phone} and the office will guide you in.`,
+        action: { kind: 'link', label: 'Directions', href: studioMapsLink() },
+      };
+    case 'pricing':
+      return {
+        text: `We offer ${listOf(plans.map((plan) => (plan.highlight ? `${plan.name} (${plan.badge.toLowerCase()})` : plan.name)))}. Fees depend on the plan and how often you train, so the office sends you a personal quote on WhatsApp.`,
+        action: { kind: 'intent', label: 'Get my quote', intent: 'pricing' },
+      };
+    case 'trial':
+      return {
+        text: 'Your first session is free, at the studio or online. You meet a coach, train together and talk through your goal, with no commitment.',
+        action: { kind: 'intent', label: 'Book my free trial', intent: 'demo' },
+      };
+    case 'online': {
+      const places = CLIENT_CITIES.map((city) => (isStudioZone(city.zone) ? 'India' : city.city));
+      const online = plans.find((plan) => plan.id === 'online');
+      const features = online ? ` You get ${listOf(online.features.map(lower))}.` : '';
+      return {
+        text: `Yes! We coach online clients in ${listOf(places)}, at times that suit your time zone.${features}`,
+        action: {
+          kind: 'intent',
+          label: 'Book an online trial',
+          intent: 'demo',
+          answers: { place: 'online' },
+        },
+      };
+    }
+    case 'programs':
+      return {
+        text: `We run ${listOf(programs.map((program) => program.name))}. Every program is coached in person at the studio and online, and your coach tailors it to you.`,
+        action: { kind: 'intent', label: 'Book a free trial', intent: 'demo' },
+      };
+    case 'bring':
+      return {
+        text: 'Comfortable workout clothes, a water bottle and a small towel. Eat light an hour or two before. Training online? Clear a little floor space and set your phone where it sees your whole body.',
+        action: { kind: 'intent', label: 'Book my free trial', intent: 'demo' },
+      };
+  }
+}
+
+/** "Live 1-on-1 video sessions" → "live 1-on-1 video sessions"; keeps acronyms like "WhatsApp". */
+function lower(text: string) {
+  return /^[A-Z][a-z]*$/.test(text.split(' ')[0]) ? text[0].toLowerCase() + text.slice(1) : text;
 }
 
 export const assistantContact = studioContact;

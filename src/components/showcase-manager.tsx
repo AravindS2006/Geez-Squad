@@ -19,8 +19,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { fetchJson } from '@/lib/client';
-import { coaches as builtInCoaches } from '@/lib/landing-content';
 import {
+  missingBuiltInCoaches,
   showcaseImageUrl,
   SHOWCASE_IMAGE_MAX_BYTES,
   type ShowcaseEntry,
@@ -385,6 +385,8 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
   }, [load]);
   const section = SECTIONS.find((item) => item.kind === kind)!;
   const list = (entries ?? []).filter((entry) => entry.kind === kind);
+  // Real built-in coaches with no Showcase entry yet (published or not).
+  const missing = entries ? missingBuiltInCoaches(entries) : [];
 
   async function run(body: unknown, message: string) {
     setBusy(true);
@@ -402,35 +404,55 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
   /** Copies the built-in coaches (with their photos) so the admin can edit them. */
   async function importBuiltIn() {
     setBusy(true);
+    const added: string[] = [];
+    const withoutPhoto: string[] = [];
+    const failed: string[] = [];
     try {
-      // Real coaches only; the mockup placeholders are not copied.
-      for (const coach of builtInCoaches.filter((item) => !item.sample)) {
+      // Real coaches the Showcase does not have yet; mockups are never copied. One coach
+      // that fails does not stop the rest, and a photo that cannot be copied leaves the
+      // coach in place to add a photo from Edit.
+      for (const coach of missingBuiltInCoaches(entries ?? [])) {
         let imageId: string | null = null;
         if (coach.photo) {
-          const response = await fetch(coach.photo);
-          if (response.ok) imageId = (await uploadPhoto(await response.blob())).id;
+          try {
+            const response = await fetch(coach.photo);
+            if (!response.ok) throw new Error('Photo unavailable');
+            imageId = (await uploadPhoto(await response.blob())).id;
+          } catch {
+            withoutPhoto.push(coach.name);
+          }
         }
-        await command({
-          action: 'save',
-          entry: {
-            kind: 'coach',
-            name: coach.name,
-            role: coach.title,
-            body: coach.bio,
-            metric: coach.stats[0]?.value ?? '',
-            extra: coach.stats[1]?.value ?? '',
-            tags: coach.specialties.slice(0, 6),
-            instagram: coach.instagram ?? '',
-            month: '',
-            imageId,
-            published: true,
-          },
-        });
+        try {
+          await command({
+            action: 'save',
+            entry: {
+              kind: 'coach',
+              name: coach.name,
+              role: coach.title,
+              body: coach.bio,
+              metric: coach.stats[0]?.value ?? '',
+              extra: coach.stats[1]?.value ?? '',
+              tags: coach.specialties.slice(0, 6),
+              instagram: coach.instagram ?? '',
+              month: '',
+              imageId,
+              published: true,
+            },
+          });
+          added.push(coach.name);
+        } catch {
+          failed.push(coach.name);
+        }
       }
-      toast.show('The current coaches are ready to edit. Add the rest of the team.', 'success');
+      const notes = [
+        withoutPhoto.length && `Add a photo for ${withoutPhoto.join(', ')} from Edit.`,
+        failed.length && `${failed.join(', ')} could not be added; try again in a minute.`,
+      ].filter(Boolean);
+      toast.show(
+        `${added.length} coach${added.length === 1 ? '' : 'es'} added. ${notes.join(' ')}`.trim(),
+        failed.length ? 'error' : 'success',
+      );
       await load();
-    } catch (e) {
-      toast.show(e instanceof Error ? e.message : 'The coaches could not be copied.', 'error');
     } finally {
       setBusy(false);
     }
@@ -476,14 +498,17 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
         <header className={s.panelHead}>
           <p>{section.text}</p>
           <div className={s.panelActions}>
-            {kind === 'coach' && !list.length && !demo && (
+            {kind === 'coach' && missing.length > 0 && !demo && (
               <button
                 type="button"
                 className="button outline"
                 disabled={busy || entries === null}
                 onClick={() => void importBuiltIn()}
               >
-                <Sparkles size={16} aria-hidden="true" /> Start from current coaches
+                <Sparkles size={16} aria-hidden="true" />{' '}
+                {list.length
+                  ? `Add ${missing.length} missing coach${missing.length === 1 ? '' : 'es'}`
+                  : 'Start from current coaches'}
               </button>
             )}
             <button

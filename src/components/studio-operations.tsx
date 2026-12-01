@@ -690,7 +690,7 @@ export function StudioOperations({
                 view: 'payments',
               },
               {
-                label: 'Checked in today',
+                label: 'Studio visits today',
                 value: visits.length,
                 detail: 'Unique in-studio visits',
                 icon: CalendarCheck,
@@ -1112,7 +1112,7 @@ export function StudioOperations({
             </span>
             <div>
               <strong>
-                {data.attendance.filter((a) => a.date === attendanceDate).length} checked in
+                {data.attendance.filter((a) => a.date === attendanceDate).length} visited
               </strong>
               <p>
                 {shortDate(attendanceDate)} · In-studio attendance is separate from online workout
@@ -1192,10 +1192,10 @@ export function StudioOperations({
                           {checked ? (
                             <span className="ops-check">
                               <Check size={15} />
-                              Checked in
+                              Visited
                             </span>
                           ) : (
-                            <span className="ops-muted">Not checked in</span>
+                            <span className="ops-muted">No visit yet</span>
                           )}
                         </td>
                         <td>
@@ -1212,7 +1212,7 @@ export function StudioOperations({
                               save({ action: 'attendance', memberId: m.id, date: attendanceDate })
                             }
                           >
-                            {checked ? <Check size={15} /> : <Plus size={15} />}Check in
+                            {checked ? <Check size={15} /> : <Plus size={15} />}Record visit
                           </button>
                           {checked && (
                             <button

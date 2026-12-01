@@ -69,10 +69,10 @@ test('mobile studio journey persists membership, receipt, attendance, and bookin
     await expect(page.getByRole('dialog').getByText('₹2,500.50', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Close dialog' }).click();
     await page.goto('/app?view=attendance');
-    await page.getByRole('button', { name: 'Check in', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Check in', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Record visit', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Record visit', exact: true })).toBeDisabled();
     await page.reload();
-    await expect(page.getByText('1 checked in', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 visited', { exact: true })).toBeVisible();
     await page.goto('/app?view=classes');
     await page.getByRole('button', { name: 'Schedule studio class', exact: true }).first().click();
     await page.getByLabel('Class name').fill('Journey Studio Class');

@@ -676,12 +676,12 @@ function FrontDesk({ code, onClose }: { code: string; onClose: () => void }) {
     return () => window.removeEventListener('keydown', handle);
   }, [onClose]);
   return (
-    <div className={s.kiosk} role="dialog" aria-modal="true" aria-label="Front-desk check-in code">
+    <div className={s.kiosk} role="dialog" aria-modal="true" aria-label="Front-desk visit code">
       <button type="button" className={s.kioskClose} aria-label="Close" onClick={onClose} autoFocus>
         <X size={24} aria-hidden="true" />
       </button>
       <GeezLogo tone="light" size="lg" animated />
-      <p>Check in for today</p>
+      <p>Today’s studio visit code</p>
       <strong className={s.kioskCode}>
         {code.split('').map((digit, index) => (
           <span key={index} style={{ '--i': index } as React.CSSProperties}>
@@ -689,7 +689,7 @@ function FrontDesk({ code, onClose }: { code: string; onClose: () => void }) {
           </span>
         ))}
       </strong>
-      <small>Open the Geez Squad app → My profile → Check in, and type this code.</small>
+      <small>Open the Geez Squad app → My profile → Record visit, and type this code.</small>
     </div>
   );
 }
@@ -760,7 +760,7 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
               ))}
             </ul>
           ) : (
-            <p>No one has checked in yet today.</p>
+            <p>No studio visits recorded yet today.</p>
           )}
         </section>
       </div>

@@ -48,7 +48,9 @@ export async function loadShowcaseEntries(studioId: string, publishedOnly: boole
 export async function loadPublicShowcase(now: Date): Promise<PublicShowcase> {
   try {
     const studioId = await landingStudioId();
-    return publicShowcase(studioId ? await loadShowcaseEntries(studioId, true) : [], now);
+    // Every entry: publicShowcase shows published ones only and uses unpublished coach
+    // entries to hide their built-in namesakes.
+    return publicShowcase(studioId ? await loadShowcaseEntries(studioId, false) : [], now);
   } catch (error) {
     logEvent('warn', 'showcase_fallback', {
       error: error instanceof Error ? error.name : 'unknown',

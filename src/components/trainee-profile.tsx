@@ -248,11 +248,11 @@ export function TraineeProfile({ workspace }: { workspace: WorkspaceData }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code }),
         });
-      toast.show('Checked in. Have a great session! 💪', 'success');
+      toast.show('Visit recorded. Have a great session! 💪', 'success');
       setCode('');
       await load();
     } catch (e) {
-      toast.show(e instanceof Error ? e.message : 'Check-in failed.', 'error');
+      toast.show(e instanceof Error ? e.message : 'Your visit could not be recorded.', 'error');
     } finally {
       setBusy(false);
     }
@@ -321,7 +321,7 @@ export function TraineeProfile({ workspace }: { workspace: WorkspaceData }) {
             <p className={s.checkedIn}>
               <CheckCircle2 size={22} aria-hidden="true" />
               <span>
-                <strong id="check-in-title">You are checked in today</strong>
+                <strong id="check-in-title">Studio visit recorded today</strong>
                 <small>It is on your calendar. Enjoy the session.</small>
               </span>
             </p>
@@ -329,7 +329,7 @@ export function TraineeProfile({ workspace }: { workspace: WorkspaceData }) {
             <form onSubmit={checkIn} className={s.checkInForm}>
               <KeyRound size={22} aria-hidden="true" />
               <div>
-                <strong id="check-in-title">At the studio? Check in</strong>
+                <strong id="check-in-title">At the studio? Record your visit</strong>
                 <small>Type the 4-digit code shown at the front desk.</small>
               </div>
               <label className={s.visuallyHidden} htmlFor="studio-code">
@@ -347,7 +347,7 @@ export function TraineeProfile({ workspace }: { workspace: WorkspaceData }) {
                 placeholder="0000"
               />
               <button type="submit" className="button dark" disabled={busy || code.length !== 4}>
-                Check in
+                Record visit
               </button>
             </form>
           )}

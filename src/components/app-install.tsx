@@ -14,7 +14,7 @@ import s from './install-app-card.module.css';
  * the login page has the full card.
  */
 export function AppInstall() {
-  const { prompt, installed, installedElsewhere, platform } = useInstallState();
+  const { prompt, installed, installedElsewhere, platform, browser } = useInstallState();
   const pathname = usePathname();
   const [offline, setOffline] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -72,13 +72,7 @@ export function AppInstall() {
     !installed &&
     !installedElsewhere &&
     !dismissed &&
-    // Every phone browser can install (or be sent to one that can); a computer only when its
-    // browser has offered the install popup.
-    (!!prompt ||
-      platform === 'ios-safari' ||
-      platform === 'ios-other' ||
-      platform === 'android' ||
-      installInChrome(platform));
+    (!!prompt || platform === 'ios-safari' || installInChrome(platform, browser));
   return (
     <>
       {offline && (

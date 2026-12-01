@@ -331,11 +331,9 @@ export function CameraAnalyzer({
     >
   >({ reps: initialReps, holdMs: initialHoldSeconds * 1000 });
   const runIdentity = useRef(runId ?? '');
-  // A new revision (another movement, or the coach's new limb mode) starts a new run, so
-  // set numbers never repeat within one run.
   useEffect(() => {
     runIdentity.current = runId ?? crypto.randomUUID();
-  }, [runId, exercise, block?.id, revision]);
+  }, [runId, exercise, block?.id]);
   const completeCallback = useRef(onWorkoutComplete);
   completeCallback.current = onWorkoutComplete;
   useEffect(() => {
@@ -587,8 +585,6 @@ export function CameraAnalyzer({
   }
   function activateSet(timestamp: number) {
     if (!armedRef.current || pausedRef.current || document.hidden) return;
-    // A set armed before the coach lowered the sets never starts once the workout is complete.
-    if (modeRef.current !== 'setup' && modeRef.current !== 'rest') return cancelStart();
     baseline.current = structuredClone(tally.current);
     metrics.current = initialTrainingMetrics(tally.current.reps, timestamp);
     setStartedAt.current = new Date().toISOString();
@@ -863,46 +859,18 @@ export function CameraAnalyzer({
       holdSeconds: Math.floor(tally.current.holdMs / 1000),
       arms: tally.current.armTotals,
     });
-    // Sets, reps, rest and load are applied in place below: a coach's live edit must not end
-    // the running set or reset its count. A new block, movement, mode or revision does.
-  }, [classId, exercise, revision, block?.id, block?.armMode, block?.loadBasis]);
-  const targetKey = block ? `${block.sets}:${block.reps}:${block.rest}:${block.loadKg ?? ''}` : '';
-  useEffect(() => {
-    if (!block) return;
-    const current = configRef.current;
-    if (
-      current.sets === block.sets &&
-      current.target === block.reps &&
-      current.rest === block.rest &&
-      (current.loadKg ?? null) === (block.loadKg ?? null)
-    )
-      return;
-    const next = normalizeWorkoutConfig(exercise, {
-      ...current,
-      sets: block.sets,
-      target: block.reps,
-      rest: block.rest,
-      loadKg: block.loadKg ?? null,
-    });
-    configRef.current = next;
-    setConfig(next);
-    // More sets after the last one finished reopen the workout; fewer finish it after the
-    // current rest. A lower target than the running set's count ends that set on the next
-    // counted frame, as if it had been the target all along.
-    const done = completedRef.current.length;
-    if (modeRef.current === 'complete' && done < next.sets) {
-      modeRef.current = 'rest';
-      setMode('rest');
-      setCompletion('');
-    } else if (modeRef.current === 'rest' && done >= next.sets) {
-      // Also drop a start the live room already armed for the set that no longer exists.
-      cancelStart();
-      modeRef.current = 'complete';
-      setMode('complete');
-    }
-    // Only a change of the coach's target numbers runs this, never a re-render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetKey]);
+  }, [
+    classId,
+    exercise,
+    revision,
+    block?.id,
+    block?.sets,
+    block?.reps,
+    block?.rest,
+    block?.loadKg,
+    block?.armMode,
+    block?.loadBasis,
+  ]);
   useEffect(() => {
     const onPageHide = () => {
       setCompletion('');

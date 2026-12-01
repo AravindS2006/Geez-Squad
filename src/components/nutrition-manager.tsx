@@ -43,8 +43,6 @@ function Ring({ value, target, tone }: { value: number; target: number | null; t
 }
 
 const istHour = () => new Date(Date.now() + 330 * 60_000).getUTCHours();
-/** Quick-add tabs, in the order of the day. */
-const QUICK_MEALS: QuickFood['meal'][] = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const blank = (): NutritionData => ({
   profile: { ...emptyNutritionProfile },
   entries: [],
@@ -62,8 +60,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
   const [editing, setEditing] = useState<NutritionEntry | null>(null);
   // A quick-add food prefills the form; the member adjusts it before saving.
   const [prefill, setPrefill] = useState<(QuickFood & { key: string }) | null>(null);
-  // Quick-add foods are shown one meal at a time, starting with the meal of the hour.
-  const [foodMeal, setFoodMeal] = useState<QuickFood['meal']>(() => mealForHour(istHour()));
+  const [allFoods, setAllFoods] = useState(false);
   const request = useRef(0),
     // Sample journals are kept per person so a coach never overwrites their own.
     demo = useRef<Record<string, NutritionData>>({}),
@@ -486,41 +483,36 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                 <div className="nutrition-quick">
                   <h3>Quick add</h3>
                   <p>Approximate values for a typical serving. Adjust to your portion, then add.</p>
-                  <div className="nutrition-quick-meals" role="group" aria-label="Quick add meal">
-                    {QUICK_MEALS.map((meal) => (
-                      <button
-                        key={meal}
-                        type="button"
-                        aria-pressed={foodMeal === meal}
-                        onClick={() => setFoodMeal(meal)}
-                      >
-                        {meal}
-                      </button>
-                    ))}
-                  </div>
-                  <ul className="nutrition-quick-list" aria-label={`${foodMeal} foods`}>
-                    {QUICK_FOODS.filter((food) => food.meal === foodMeal).map((food) => (
-                      <li key={food.id}>
+                  <div className="nutrition-quick-list">
+                    {[...QUICK_FOODS]
+                      .sort(
+                        (a, b) =>
+                          Number(b.meal === mealForHour(istHour())) -
+                          Number(a.meal === mealForHour(istHour())),
+                      )
+                      .slice(0, allFoods ? QUICK_FOODS.length : 6)
+                      .map((food) => (
                         <button
+                          key={food.id}
                           type="button"
                           className="nutrition-chip"
                           aria-pressed={prefill?.id === food.id}
                           disabled={busy}
                           onClick={() => setPrefill({ ...food, key: crypto.randomUUID() })}
                         >
-                          <span className="nutrition-chip-icon" aria-hidden="true">
-                            {food.emoji}
-                          </span>
-                          <span className="nutrition-chip-text">
-                            <strong>{food.name}</strong>
-                            <small>
-                              {food.calories} kcal · {food.protein} g protein
-                            </small>
-                          </span>
+                          <span aria-hidden="true">{food.emoji}</span> {food.name}
+                          <small>{food.calories} kcal</small>
                         </button>
-                      </li>
-                    ))}
-                  </ul>
+                      ))}
+                    <button
+                      type="button"
+                      className="text-link"
+                      aria-expanded={allFoods}
+                      onClick={() => setAllFoods((value) => !value)}
+                    >
+                      {allFoods ? 'Fewer foods' : `More foods (${QUICK_FOODS.length - 6})`}
+                    </button>
+                  </div>
                 </div>
               )}
               {own && (

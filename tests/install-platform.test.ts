@@ -6,7 +6,6 @@ import {
   installPlatform,
   installsRealApp,
   installSteps,
-  mayPromptInstall,
 } from '@/lib/install-platform';
 
 const chrome =
@@ -77,39 +76,17 @@ describe('installsRealApp and installInChrome', () => {
     for (const browser of ['brave', 'edge', 'firefox', 'opera', 'other'] as const)
       expect(installsRealApp(browser), browser).toBe(false);
   });
-  it('sends only in-app browsers (which cannot install) to Chrome; Brave installs where it is', () => {
-    expect(installInChrome('android-inapp')).toBe(true);
-    expect(installInChrome('android')).toBe(false);
-    expect(installInChrome('desktop')).toBe(false);
-    expect(installInChrome('ios-safari')).toBe(false);
-    expect(installInChrome('ios-other')).toBe(false);
-  });
-  it('waits for the install popup only where the browser can offer it', () => {
-    for (const browser of ['chrome', 'samsung', 'brave', 'edge', 'opera', 'other'] as const)
-      expect(mayPromptInstall('android', browser), browser).toBe(true);
-    expect(mayPromptInstall('desktop', 'brave')).toBe(true);
-    expect(mayPromptInstall('android', 'firefox')).toBe(false);
-    expect(mayPromptInstall('desktop', 'safari')).toBe(false);
-    expect(mayPromptInstall('ios-safari', 'other')).toBe(false);
-    expect(mayPromptInstall('android-inapp', 'chrome')).toBe(false);
-  });
-  it("names Brave, Edge, Firefox and Opera's own menus, and desktop and Mac Safari steps", () => {
-    expect(installSteps('brave').menu).toMatch(/Brave/);
-    expect(installSteps('edge').item).toMatch(/Add to phone/);
-    expect(installSteps('firefox').item).toMatch(/Add app to Home screen/);
-    expect(installSteps('opera').menu).toMatch(/Opera/);
-    expect(installSteps('safari', 'desktop').item).toMatch(/Add to Dock/);
-    expect(installSteps('brave', 'desktop').menu).toMatch(/address bar/);
-  });
-  it('tells desktop Edge and Mac Safari apart from Chrome', () => {
-    const edge =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
-    const macSafari =
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
-    const macChrome =
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-    expect(androidBrowser(edge)).toBe('edge');
-    expect(androidBrowser(macSafari)).toBe('safari');
-    expect(androidBrowser(macChrome)).toBe('chrome');
+  it('sends in-app and shortcut-only Android browsers to Chrome, nobody else', () => {
+    expect(installInChrome('android', 'chrome')).toBe(false);
+    expect(installInChrome('android', 'samsung')).toBe(false);
+    expect(installInChrome('android', 'brave')).toBe(true);
+    expect(installInChrome('android', 'edge')).toBe(true);
+    expect(installInChrome('android', 'firefox')).toBe(true);
+    expect(installInChrome('android', 'other')).toBe(true);
+    expect(installInChrome('android-inapp', 'chrome')).toBe(true);
+    // Desktop browsers and iPhones install without a badge, so they stay where they are.
+    expect(installInChrome('desktop', 'edge')).toBe(false);
+    expect(installInChrome('desktop', 'other')).toBe(false);
+    expect(installInChrome('ios-safari', 'other')).toBe(false);
   });
 });

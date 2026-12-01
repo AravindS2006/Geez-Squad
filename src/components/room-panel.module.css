@@ -371,8 +371,7 @@
   overflow-y: auto;
 }
 
-/* Workout sequence: the plan steps are the list's own buttons (the coach's side, sets and
-   reps controls style themselves in live-coach-kit.module.css). */
+/* Workout sequence */
 .panel[data-presentation] .body :global(.room-workout-list) {
   display: flex;
   flex-direction: column;
@@ -393,7 +392,7 @@
   width: 100%;
   min-height: 44px;
 }
-.panel[data-presentation] .body :global(.room-workout-list > button) {
+.panel[data-presentation] .body :global(.room-workout-list button) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -406,28 +405,28 @@
   color: var(--text-1);
   cursor: pointer;
 }
-.panel[data-presentation] .body :global(.room-workout-list > button:hover:not(:disabled)) {
+.panel[data-presentation] .body :global(.room-workout-list button:hover:not(:disabled)) {
   border-color: var(--border-2);
   background: var(--surface-2);
 }
-.panel[data-presentation] .body :global(.room-workout-list > button:disabled) {
+.panel[data-presentation] .body :global(.room-workout-list button:disabled) {
   cursor: default;
 }
-.panel[data-presentation] .body :global(.room-workout-list > button[aria-current='step']) {
+.panel[data-presentation] .body :global(.room-workout-list button[aria-current='step']) {
   border-color: var(--success);
   background: var(--accent-soft);
 }
-.panel[data-presentation] .body :global(.room-workout-list > button > small) {
+.panel[data-presentation] .body :global(.room-workout-list button > small) {
   color: var(--text-2);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
-.panel[data-presentation] .body :global(.room-workout-list > button > span) {
+.panel[data-presentation] .body :global(.room-workout-list button > span) {
   display: flex;
   flex-direction: column;
   font-weight: 600;
 }
-.panel[data-presentation] .body :global(.room-workout-list > button > span > small) {
+.panel[data-presentation] .body :global(.room-workout-list button > span > small) {
   color: var(--text-2);
   font-weight: 400;
 }

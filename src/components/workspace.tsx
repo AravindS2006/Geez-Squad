@@ -79,7 +79,6 @@ import { CoachingFollowUps } from './coaching-follow-ups';
 import { coachingOverview, isUpcomingSession } from '@/lib/coaching-insights';
 import { compareSessions } from '@/lib/session-timing';
 import { StudioOperations } from './studio-operations';
-import { studioToday } from '@/lib/studio-operations';
 import { StudioJoinRequests } from './studio-join-requests';
 import { InPersonTrainees } from './in-person-trainees';
 import { HostedClasses } from './hosted-classes';
@@ -392,9 +391,8 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     setInviteResult('');
     setModal(name);
   }
-  // A trainee who has not checked in yet today gets the daily check-in once a day, on arriving
-  // at Home. Opening it records the studio day on this device, so closing it without saving
-  // does not bring it back on every reload; "Share a check-in" on Home still opens it.
+  // A trainee who has not checked in yet today gets the daily check-in on arriving at Home:
+  // on load and on navigating to Home. Closing it keeps it closed until the next page load.
   const dailyPromptShown = useRef(false);
   useEffect(() => {
     if (dailyPromptShown.current) return;
@@ -410,9 +408,6 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       if (!shouldOpenDailyCheckIn({ userId: data.user.id, checkIns: data.checkIns, skippedDay }))
         return;
       dailyPromptShown.current = true;
-      try {
-        localStorage.setItem(dailyCheckInSkipKey(data.user.id), studioToday());
-      } catch {}
       setModal((current) => current ?? 'checkIn');
     });
     return () => cancelAnimationFrame(frame);

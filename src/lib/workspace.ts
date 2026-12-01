@@ -10,7 +10,6 @@ import { customDefinition } from './exercise-access';
 import { measurementData } from './measurement-contract';
 import { historyInclude, workoutView } from './workout-history';
 import { planBlocks } from './workout-run';
-import { parseLiveTarget } from './live-target';
 import { coachingFeatures } from './coaching-features';
 import { parseJournal } from './daily-check-in';
 export async function workspaceData(userId: string, classId?: string): Promise<WorkspaceData> {
@@ -253,7 +252,6 @@ async function toClassViews(
       status: c.status,
       exercise: c.exercise as ExerciseId,
       activeBlockId: c.activeBlockId,
-      liveTarget: parseLiveTarget(c.liveTarget),
       controlSequence: c.controlSequence,
       revision: c.revision,
       paused: c.paused,

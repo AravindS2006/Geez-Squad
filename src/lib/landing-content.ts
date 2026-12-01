@@ -134,10 +134,15 @@ export const studioGallery: GalleryShot[] = [
   },
   // Founder and coaches with clients, as posted on the studio's Instagram.
   {
-    src: '/images/PHOTO-2023-11-14-12-00-09.jpg',
-    alt: 'A Geez Squad coach celebrating with a client at the studio',
+    // Renamed with "-v2" when the photo was replaced, so browsers and the image optimizer
+    // (which cache by URL) fetch the new picture instead of the old one under the same name.
+    src: '/images/PHOTO-2023-11-14-12-00-10-v2.jpg',
+    alt: 'Four Geez Squad coaches and clients posing together on the studio floor',
     source: 'instagram',
-    caption: 'Celebrating a client win',
+    caption: 'After the session',
+    // 4:5 like the stage; the faces sit between 16% and 39% of the height, so the zoom and the
+    // square thumbnail centre on them.
+    focus: '50% 28%',
   },
   {
     src: '/images/PHOTO-2023-11-14-11-30-29.jpg',
@@ -168,17 +173,6 @@ export const studioGallery: GalleryShot[] = [
     alt: 'Geez Squad coach with clients at the studio',
     source: 'instagram',
     caption: 'Coach and client',
-  },
-  {
-    // Renamed with "-v2" when the photo was replaced, so browsers and the image optimizer
-    // (which cache by URL) fetch the new picture instead of the old one under the same name.
-    src: '/images/PHOTO-2023-11-14-12-00-10-v2.jpg',
-    alt: 'Four Geez Squad coaches and clients posing together on the studio floor',
-    source: 'instagram',
-    caption: 'After the session',
-    // 4:5 like the stage; the faces sit between 16% and 39% of the height, so the zoom and the
-    // square thumbnail centre on them.
-    focus: '50% 28%',
   },
 ];
 

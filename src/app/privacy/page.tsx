@@ -73,6 +73,15 @@ export default function PrivacyPage() {
         that trainee and the coach. Avoid posting medical information or other sensitive information
         in group messages.
       </p>
+      <h2>Visits to the public website</h2>
+      <p>
+        The home page and the coach directory count visits anonymously so the studio can see how
+        many people visit, where they come from, which videos they watch and whether they get in
+        touch. No cookies are set and nothing is stored on your device. Your IP address is never
+        saved: a visit is counted under an anonymous key that changes every day, so you cannot be
+        followed from one day to the next. If your browser sends Do Not Track or Global Privacy
+        Control, your visit is not counted. These anonymous counts are kept for 13 months.
+      </p>
       <h2>Retention and your data</h2>
       <p>
         The included retention job removes latest camera summaries after 7 days and session messages

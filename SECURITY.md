@@ -5,6 +5,10 @@ environment templates, screenshots, issue comments, or browser traces. The two
 tracked `.env` examples contain only blank values and documented placeholders.
 Camera recordings and pose diagnostics stay local unless a separate consented
 research process explicitly permits sharing.
+The only video committed to the repository is the studio's curated landing-page clips:
+lowercase, hyphenated `.mp4` files directly in `public/videos/`, made with
+`scripts/encode-landing-video.mjs` and listed in `src/lib/landing-videos.ts`. Every other
+video file, anywhere else, is rejected as a possible recording.
 
 Before pushing, run `npm run security:scan`. This checks public file boundaries and
 scans the full local Git history with fully redacted Gitleaks output. CI repeats the

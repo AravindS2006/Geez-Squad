@@ -39,6 +39,8 @@ import { ChallengeBoard } from '@/components/landing/challenge-board';
 import { WorldClock } from '@/components/landing/world-clock';
 import { InstagramGlyph, WhatsAppGlyph } from '@/components/landing/social-icons';
 import { AssistantButton, AssistantProvider } from '@/components/assistant/assistant';
+import { MemberStories, SquadLife, StarSessions } from '@/components/landing/video-showcase';
+import { SiteTracker } from '@/components/site-tracker';
 import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
 
@@ -217,6 +219,10 @@ export default async function Home({
             </div>
           </div>
 
+          <section id="stars" aria-labelledby="stars-title">
+            <StarSessions />
+          </section>
+
           <section className={s.section} id="about" aria-labelledby="about-title">
             <div className={s.aboutGrid}>
               <StudioGallery
@@ -377,6 +383,16 @@ export default async function Home({
             </div>
           </section>
 
+          <section className={s.section} id="stories" aria-labelledby="stories-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="stories-title" className={s.display}>
+                Real people. Real results.
+              </h2>
+              <p>Members at the studio and online, from Chennai to Auckland, in their own words.</p>
+            </div>
+            <MemberStories />
+          </section>
+
           <section className={s.section} id="online" aria-labelledby="online-title">
             <div className={s.sectionHeadRow}>
               <h2 id="online-title" className={s.display}>
@@ -443,6 +459,19 @@ export default async function Home({
               initialNow={now.toISOString()}
               location={`Geez Squad, ${studioInfo.area}`}
             />
+          </section>
+
+          <section className={s.section} id="squad-life" aria-labelledby="squad-life-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="squad-life-title" className={s.display}>
+                Inside the squad
+              </h2>
+              <p>
+                Challenges, coach awards and everyday energy from the studio floor. This is what
+                training here feels like.
+              </p>
+            </div>
+            <SquadLife />
           </section>
 
           <section className={s.section} id="community" aria-labelledby="community-title">
@@ -631,6 +660,7 @@ export default async function Home({
           </nav>
           <small>© {now.getFullYear()} Geez Squad</small>
         </footer>
+        <SiteTracker path="/" />
       </AssistantProvider>
     </MomentProvider>
   );

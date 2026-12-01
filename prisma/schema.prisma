@@ -148,6 +148,7 @@ model Studio {
   showcaseImages ShowcaseImage[]
   mobilityAssessments MobilityAssessment[]
   floorSessions StudioSession[]
+  siteEvents SiteEvent[]
 }
 
 model StudioMember {
@@ -756,4 +757,31 @@ model StudioSession {
   member StudioMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
   @@index([memberId, date])
   @@index([studioId, date])
+}
+
+// Anonymous traffic on the public site (home page and coach directory). No cookies and no IP
+// addresses: `visitor` is a one-way hash that changes every day, so nobody can be followed
+// across days. `day`, `hour` and `weekday` are studio time (IST). Kept 13 months.
+model SiteEvent {
+  id String @id @default(cuid())
+  studioId String
+  day String
+  hour Int
+  weekday Int
+  visitor String
+  kind String
+  path String @default("/")
+  name String @default("")
+  value Int @default(0)
+  referrer String @default("")
+  source String @default("")
+  campaign String @default("")
+  device String @default("")
+  country String @default("")
+  zone String @default("")
+  createdAt DateTime @default(now())
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)
+  @@index([studioId, kind, day])
+  @@index([studioId, createdAt])
+  @@index([createdAt])
 }

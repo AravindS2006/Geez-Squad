@@ -163,41 +163,65 @@ function SaladBowl() {
 }
 
 function Coconut() {
+  // A tender coconut as the street vendors serve it: the top shaved to a cone and sliced
+  // open to the white flesh, a straw in, and sips running up the straw.
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <g className={s.artWobble}>
-        <path d="M62 14l-8 30" {...stroke} strokeWidth={4} />
-        <circle className={s.artSip} cx="58" cy="30" r="2.5" fill="currentColor" />
-        <circle cx="50" cy="60" r="26" fill="currentColor" />
-        <path d="M36 50c6-6 22-6 28 0" {...stroke} strokeWidth={3} className={s.artCut} />
+        <path
+          d="M37 33C29 43 22 52 23 65c1 15 13 24 27 24s26-9 27-24c1-13-6-22-14-32z"
+          fill="currentColor"
+        />
+        <g className={s.artCut} {...stroke} strokeWidth={2.5} opacity={0.55}>
+          <path d="M39 37l-7 13M61 37l7 13" />
+          <path d="M31 67c1 7 5 12 11 15" strokeWidth={3} />
+        </g>
+        <ellipse cx="50" cy="33" rx="13" ry="4.5" fill="currentColor" />
+        <ellipse cx="50" cy="33" rx="10" ry="3" className={s.artCutFill} />
+        <ellipse cx="53" cy="33" rx="3.4" ry="1.4" fill="currentColor" />
+        <path d="M53 33l5-23q1-4 5-4h9" {...stroke} strokeWidth={4.5} />
+        <g className={s.artStraw}>
+          <circle cx="54" cy="29" r="1.3" className={s.artCutFill} />
+          <circle cx="54" cy="29" r="1.3" className={s.artCutFill} />
+        </g>
       </g>
     </svg>
   );
 }
 
+const BOTTLE = 'M38 30h24v6c4 3 6 7 6 12v34c0 4-3 7-7 7H39c-4 0-7-3-7-7V48c0-5 2-9 6-12z';
+// One wave period is 32 units. The water is drawn over five periods and slides exactly one
+// period per loop, so the loop is seamless and the bottle is always full width.
+const WAVE = 'M-32 0q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0 16 0V64H-32z';
+
 function WaterBottle() {
+  const clip = useId();
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <defs>
-        <clipPath id="gz-bottle-clip">
-          <path d="M38 30h24v6c4 3 6 7 6 12v34c0 4-3 7-7 7H39c-4 0-7-3-7-7V48c0-5 2-9 6-12z" />
+        <clipPath id={clip}>
+          <path d={BOTTLE} />
         </clipPath>
       </defs>
-      <rect x="40" y="16" width="20" height="10" rx="3" fill="currentColor" />
-      <g clipPath="url(#gz-bottle-clip)">
+      <rect x="40" y="15" width="20" height="10" rx="3" fill="currentColor" />
+      <rect x="43" y="25" width="14" height="4" rx="1" fill="currentColor" opacity={0.55} />
+      <g clipPath={`url(#${clip})`}>
         <g className={s.artFill}>
-          <path
-            className={s.artWaterWave}
-            d="M0 60q8-5 16 0t16 0 16 0 16 0 16 0 16 0 16 0V100H0z"
-            fill="currentColor"
-          />
+          <g transform="translate(0 56)">
+            <path className={s.artWaveBack} d={WAVE} fill="currentColor" opacity={0.35} />
+            <g transform="translate(0 3)">
+              <path className={s.artWaveFront} d={WAVE} fill="currentColor" />
+            </g>
+          </g>
+          <g className={s.artBubbles}>
+            <circle cx="44" cy="84" r="2.2" className={s.artCutFill} />
+            <circle cx="55" cy="80" r="1.8" className={s.artCutFill} />
+            <circle cx="50" cy="86" r="1.5" className={s.artCutFill} />
+          </g>
         </g>
       </g>
-      <path
-        d="M38 30h24v6c4 3 6 7 6 12v34c0 4-3 7-7 7H39c-4 0-7-3-7-7V48c0-5 2-9 6-12z"
-        {...stroke}
-        strokeWidth={4}
-      />
+      <path d={BOTTLE} {...stroke} strokeWidth={4} />
+      <path d="M38.5 50v24" {...stroke} strokeWidth={2.5} className={s.artCut} opacity={0.6} />
     </svg>
   );
 }
@@ -256,16 +280,26 @@ function Flame() {
 }
 
 function Flex() {
+  // The flexed-arm (💪) pose: a sleeved upper arm from the left, a clear notch at the inner
+  // elbow, the forearm up and a fist on top. The arm curls from the shoulder while the bicep
+  // circle (hidden inside the outline at rest) swells past the peak on each flex.
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <g className={s.artPulse}>
+      <g className={s.artFlex}>
+        <circle className={s.artBicep} cx="38" cy="48" r="13" fill="currentColor" />
         <path
-          d="M20 74c6-18 14-30 22-38l-4-12c4-4 12-4 16 2l2 12c10-6 24-2 26 10 2 14-10 26-26 26z"
+          d="M17 50C22 42 29 35 38 34C47 33 55 41 58 57C60 49 62 41 65 35C60 32 57 27 57 21C57 14 62 9 69 9C77 9 84 13 85 20C86 27 84 32 80 36C85 44 87 55 85 66C84 76 79 82 70 86C56 91 34 91 17 88Z"
           fill="currentColor"
         />
+        <path d="M4 52c0-3 2-5 5-5h10v44H9c-3 0-5-2-5-5z" fill="currentColor" />
+        <g className={s.artCut} {...stroke} strokeWidth={2.5}>
+          <path d="M63 18q9-4 19 0M62 25q9-4 20 0M27 46q4-7 12-9" opacity={0.6} />
+          {/* T-shirt sleeve hem. */}
+          <path d="M19 49v40" strokeWidth={3} />
+        </g>
       </g>
       <g className={s.artSparks} {...stroke} strokeWidth={3.5}>
-        <path d="M78 22l6-6M84 34h8M70 14v-6" />
+        <path d="M17 31l-6-5M27 24l-2-8M39 23l3-8" />
       </g>
     </svg>
   );
@@ -322,7 +356,7 @@ export const orbitSets: Record<OrbitSet, { label: string; icons: OrbitIcon[] }> 
     label: 'Fuel',
     icons: [
       { id: 'bowl', label: 'Eat clean', caption: 'Warm, wholesome meals', Art: SaladBowl },
-      { id: 'coconut', label: 'Tender coconut', caption: 'Chennai’s best recovery', Art: Coconut },
+      { id: 'coconut', label: 'Coconut', caption: 'Chennai’s best recovery', Art: Coconut },
       { id: 'water', label: 'Hydrate', caption: 'Three litres a day', Art: WaterBottle },
       { id: 'shake', label: 'Protein', caption: 'Recover and rebuild', Art: Shaker },
       { id: 'apple', label: 'Fresh fruit', caption: 'Real food first', Art: AppleArt },

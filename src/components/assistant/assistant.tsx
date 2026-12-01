@@ -4,8 +4,11 @@
  * It asks for the visitor's name and contact number (both required), then three or four taps
  * (or a typed question), with optional height and weight where a coach would use them. It ends
  * with a summary card and a ready-made WhatsApp message, or a call or email. Any button on the
- * page can open it pre-filled through `AssistantButton`. Answers live in memory for the visit
- * only; nothing is written to the device.
+ * page can open it pre-filled through `AssistantButton`. Quick answers (timings, location,
+ * pricing, the free trial, online coaching, programs, what to bring) reply instantly, also to a
+ * typed question, and lead into the matching request. Closing and reopening from the launcher
+ * resumes the conversation. Answers live in memory for the visit only; nothing is written to
+ * the device.
  */
 import {
   createContext,
@@ -19,15 +22,19 @@ import {
 } from 'react';
 import {
   ArrowLeft,
+  ArrowUpRight,
   Check,
   Copy,
   Mail,
+  MapPin,
+  MessageCircleQuestion,
   Phone,
   PhoneCall,
   RotateCcw,
   Send,
   ShieldCheck,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   assistantCheer,
@@ -40,25 +47,37 @@ import {
   cleanName,
   DIAL_CODES,
   dialCodeForZone,
+  formatStudioDay,
   guessTopic,
   INTENTS,
+  matchQuickAnswer,
   NAME_STEP,
   normalizePhone,
   PHONE_STEP,
+  QUICK_ANSWERS,
+  quickAnswer,
+  slotOptionsForDay,
+  studioOpensLabel,
   type AssistantAnswers,
   type AssistantIntent,
   type AssistantOption,
   type AssistantStep,
+  type QuickAction,
+  type QuickAnswerId,
 } from '@/lib/assistant-flow';
 import { mailLink, phoneLink, studioContact, whatsappLink } from '@/lib/contact';
 import { formatTime, isStudioOpen, zoneCity } from '@/lib/studio-time';
 import { useVisitorZone } from '@/components/use-visitor-zone';
 import { GeezMark } from '@/components/geez-mark';
+import { trackSite } from '@/lib/site-track';
 import s from './assistant.module.css';
 
 export type AssistantPreset = Omit<AssistantAnswers, 'intent'> & { intent?: AssistantIntent };
 
-const AssistantContext = createContext<{ open: (preset?: AssistantPreset) => void } | null>(null);
+const AssistantContext = createContext<{
+  /** Opens the assistant; `returnTo` gets focus back on close (default: the focused element). */
+  open: (preset?: AssistantPreset, returnTo?: HTMLElement) => void;
+} | null>(null);
 
 export function useAssistant() {
   const value = useContext(AssistantContext);
@@ -66,17 +85,23 @@ export function useAssistant() {
   return value;
 }
 
-/** A button that opens the assistant, optionally pre-filled (intent, program, plan, ...). */
+/**
+ * A button that opens the assistant, optionally pre-filled (intent, program, plan, ...).
+ * `onBeforeOpen` runs first: a dialog uses it to close itself and returns the element that
+ * should get focus back when the assistant closes (the button itself is about to disappear).
+ */
 export function AssistantButton({
   preset,
   className,
   children,
   ariaLabel,
+  onBeforeOpen,
 }: {
   preset?: AssistantPreset;
   className?: string;
   children: React.ReactNode;
   ariaLabel?: string;
+  onBeforeOpen?: () => HTMLElement | null | void;
 }) {
   const { open } = useAssistant();
   return (
@@ -85,7 +110,10 @@ export function AssistantButton({
       className={className}
       aria-label={ariaLabel}
       aria-haspopup="dialog"
-      onClick={() => open(preset)}
+      onClick={() => {
+        const returnTo = onBeforeOpen?.();
+        open(preset, returnTo ?? undefined);
+      }}
     >
       {children}
     </button>
@@ -100,13 +128,21 @@ function WhatsAppIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-type Entry = { from: 'bot' | 'you'; text: string; key: string };
+/** `anchor` marks where the log scrolls to: the start of the newest quick answer. */
+type Entry = { from: 'bot' | 'you'; text: string; key: string; anchor?: boolean };
+/** A quick answer in the chat: tapped from the chips, or matched from a typed question. */
+type QuickEntry = { key: string; id: QuickAnswerId; asked: string; typed: boolean };
 
 /** The first step at or after `from` that the opening button did not already answer. */
 function skipAnswered(steps: AssistantStep[], from: number, preset: AssistantPreset) {
   let index = from;
   while (index < steps.length && preset[steps[index].id] !== undefined) index += 1;
   return index;
+}
+
+/** The same keys set to undefined, to take answers back out. */
+function clearOf(answers: AssistantPreset): AssistantPreset {
+  return Object.fromEntries(Object.keys(answers).map((key) => [key, undefined]));
 }
 
 /** The visitor's hour (0-23) in their own time zone. */
@@ -172,6 +208,11 @@ export function AssistantProvider({
   const [copied, setCopied] = useState(false);
   // True when the visitor typed a question instead of tapping through the choices.
   const [freeAsk, setFreeAsk] = useState(false);
+  // Quick answers given so far, and answers a quick answer's button filled in (place: online).
+  const [quick, setQuick] = useState<QuickEntry[]>([]);
+  const [extra, setExtra] = useState<AssistantPreset>({});
+  // The day chosen on the slot step (YYYY-MM-DD, IST); the first open day until tapped.
+  const [pickedDay, setPickedDay] = useState<string | undefined>();
   const [nudge, setNudge] = useState(false);
   const zone = useVisitorZone();
   const [now, setNow] = useState(() => new Date());
@@ -181,6 +222,8 @@ export function AssistantProvider({
   const panel = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Once the visitor has given their name, the launcher reopens the same conversation.
+  const resumable = useRef(false);
   useVisibleViewport(isOpen, layer);
 
   useEffect(() => {
@@ -212,13 +255,22 @@ export function AssistantProvider({
   }, []);
 
   const open = useCallback(
-    (next?: AssistantPreset) => {
+    (next?: AssistantPreset, returnTo?: HTMLElement) => {
       const time = new Date();
       const { name, phone } = known.current;
-      opener.current = document.activeElement as HTMLElement | null;
+      opener.current = returnTo ?? (document.activeElement as HTMLElement | null);
       dismissNudge();
       setNow(time);
+      trackSite('assistant', 'open');
+      if (!next && resumable.current) {
+        setOpen(true);
+        return;
+      }
+      if (next?.intent) trackSite('assistant', `intent:${next.intent}`);
       setPreset(next ?? {});
+      setExtra({});
+      setQuick([]);
+      setPickedDay(undefined);
       setAnswers({ ...(next ?? {}), name: name ?? undefined, phone: phone ?? undefined });
       setIntro(name === null ? 0 : phone === null ? 1 : 2);
       setStepIndex(
@@ -237,15 +289,26 @@ export function AssistantProvider({
   );
   const close = useCallback(() => {
     setOpen(false);
-    requestAnimationFrame(() => opener.current?.focus?.());
+    requestAnimationFrame(() => {
+      // The opener may be gone (a dialog that closed itself); the launcher takes focus then.
+      const target = opener.current?.isConnected
+        ? opener.current
+        : document.querySelector<HTMLElement>('[data-assistant-launcher]');
+      target?.focus?.();
+    });
   }, []);
 
   const steps = useMemo(
     () => (answers.intent ? assistantSteps(answers.intent, zone, now, answers.topic) : []),
     [answers.intent, answers.topic, zone, now],
   );
+  // What the opening button or a quick answer already chose; those steps are skipped.
+  const fixed = useMemo(() => ({ ...preset, ...extra }), [preset, extra]);
   const name = cleanName(answers.name);
   const introDone = intro >= 2;
+  useEffect(() => {
+    resumable.current = intro >= 1;
+  }, [intro]);
   const done = introDone && !!answers.intent && stepIndex >= steps.length;
   const step: AssistantStep | null =
     intro === 0
@@ -258,7 +321,7 @@ export function AssistantProvider({
   const phonePrompt = `Thanks${name ? `, ${name}` : ''}! ${PHONE_STEP.prompt}`;
 
   // A short "typing" pause before each new question.
-  const typingKey = `${intro}:${answers.intent ?? ''}:${stepIndex}`;
+  const typingKey = `${intro}:${answers.intent ?? ''}:${stepIndex}:${quick.length}`;
   const typing = isOpen && settledKey !== typingKey;
   useEffect(() => {
     if (!isOpen) return;
@@ -304,10 +367,20 @@ export function AssistantProvider({
       node?.querySelector<HTMLElement>('[data-options] button') ??
       node?.querySelector<HTMLElement>('button');
     target?.focus({ preventScroll: true });
-    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' });
-  }, [isOpen, typing, stepIndex, answers.intent, done, intro]);
+    // Scroll to the newest quick answer's question so the answer reads from its start (the
+    // chips below it can be long); otherwise to the end of the chat.
+    const box = log.current;
+    const anchor = box?.querySelector<HTMLElement>('[data-anchor]');
+    if (box)
+      box.scrollTo({
+        top: anchor
+          ? box.scrollTop + anchor.getBoundingClientRect().top - box.getBoundingClientRect().top - 8
+          : box.scrollHeight,
+        behavior: 'smooth',
+      });
+  }, [isOpen, typing, stepIndex, answers.intent, done, intro, quick.length]);
 
-  const greeting = assistantGreeting(name, zoneHour(now, zone));
+  const greeting = assistantGreeting(name, zoneHour(now, zone), preset);
   const history: Entry[] = [{ from: 'bot', text: NAME_STEP.prompt, key: 'hi' }];
   if (intro >= 1) {
     history.push({ from: 'you', text: name ?? '', key: 'name' });
@@ -316,19 +389,35 @@ export function AssistantProvider({
   if (introDone) {
     history.push({ from: 'you', text: answers.phone ?? '', key: 'phone' });
     history.push({ from: 'bot', text: greeting, key: 'greeting' });
+    for (const entry of quick) {
+      history.push({
+        from: 'you',
+        text: entry.asked,
+        key: `${entry.key}-q`,
+        anchor: !answers.intent && entry === quick.at(-1),
+      });
+      history.push({
+        from: 'bot',
+        text: quickAnswer(entry.id, zone, now).text,
+        key: `${entry.key}-a`,
+      });
+    }
   }
-  if (introDone && answers.intent && !freeAsk)
+  // A request the opening button chose is already in the greeting, so it is not repeated as
+  // the visitor's message.
+  if (introDone && answers.intent && !freeAsk && !preset.intent)
     history.push({
       from: 'you',
       text: INTENTS.find((intent) => intent.id === answers.intent)!.label,
       key: 'intent',
     });
-  if (introDone && freeAsk && answers.question)
+  // A typed question already shows above when it first got a quick answer.
+  if (introDone && freeAsk && answers.question && quick.at(-1)?.asked !== answers.question)
     history.push({ from: 'you', text: answers.question, key: 'free-question' });
   for (const [index, item] of steps.entries()) {
     if (!introDone || index >= stepIndex) break;
     if (freeAsk && (item.id === 'topic' || item.id === 'question')) continue;
-    if (preset[item.id] !== undefined) continue;
+    if (fixed[item.id] !== undefined) continue;
     history.push({
       from: 'bot',
       text: index === 0 ? item.prompt : `${assistantCheer(index, name)} ${item.prompt}`,
@@ -354,32 +443,55 @@ export function AssistantProvider({
       return parts.length ? parts.join(' · ') : 'Skipped';
     }
     const value = answers[item.id];
-    if (item.kind === 'choice')
-      return item.options?.find((option) => option.id === value)?.label ?? String(value ?? '');
+    if (item.kind === 'choice') {
+      const label =
+        item.options?.find((option) => option.id === value)?.label ?? String(value ?? '');
+      return item.days && answers.day ? `${formatStudioDay(answers.day)} · ${label}` : label;
+    }
     return String(value || 'Skipped');
   }
 
   function advance() {
     setFieldError('');
-    setStepIndex(skipAnswered(steps, stepIndex + 1, preset));
+    setStepIndex(skipAnswered(steps, stepIndex + 1, fixed));
   }
-  function pickIntent(intent: AssistantIntent) {
-    setAnswers((current) => ({ ...current, intent }));
-    setStepIndex(skipAnswered(assistantSteps(intent, zone, now), 0, preset));
+  function pickIntent(intent: AssistantIntent, given: AssistantPreset = {}) {
+    trackSite('assistant', `intent:${intent}`);
+    setExtra(given);
+    setAnswers((current) => ({ ...current, ...given, intent }));
+    setStepIndex(skipAnswered(assistantSteps(intent, zone, now), 0, { ...preset, ...given }));
   }
+  function answerQuickly(id: QuickAnswerId, asked: string, typed: boolean) {
+    trackSite('assistant', `quick:${id}`);
+    setQuick((current) => [...current, { key: `quick-${current.length}`, id, asked, typed }]);
+  }
+  function runQuickAction(action: QuickAction) {
+    if (action.kind === 'intent') pickIntent(action.intent, action.answers);
+  }
+  /** A typed question: an instant answer when one fits, otherwise straight to a coach. */
   function askFreely() {
     const text = ask.trim();
     if (!text) return;
+    setAsk('');
+    const match = matchQuickAnswer(text);
+    if (match) answerQuickly(match, text, true);
+    else askCoach(text);
+  }
+  function askCoach(text: string) {
+    trackSite('assistant', 'intent:question');
     const topic = guessTopic(text);
     setAnswers((current) => ({ ...current, intent: 'question', topic, question: text }));
     setFreeAsk(true);
     // Topic and question are answered; any later step (body details) still follows.
     setStepIndex(2);
-    setAsk('');
   }
   function choose(option: AssistantOption) {
     if (!step || step.kind !== 'choice') return;
-    setAnswers((current) => ({ ...current, [step.id]: option.id }));
+    setAnswers((current) => ({
+      ...current,
+      [step.id]: option.id,
+      ...(step.days ? { day: activeDay } : {}),
+    }));
     advance();
   }
   function submitName() {
@@ -455,17 +567,19 @@ export function AssistantProvider({
       return;
     }
     let index = stepIndex - 1;
-    while (index >= 0 && preset[steps[index].id] !== undefined) index -= 1;
+    while (index >= 0 && fixed[steps[index].id] !== undefined) index -= 1;
     if (answers.intent && index >= 0) {
       const item = steps[index];
       setAnswers((current) =>
         item.kind === 'body'
           ? { ...current, heightCm: undefined, weightKg: undefined }
-          : { ...current, [item.id]: undefined },
+          : { ...current, [item.id]: undefined, ...(item.days ? { day: undefined } : {}) },
       );
       setStepIndex(index);
     } else if (answers.intent && !preset.intent) {
-      setAnswers((current) => ({ ...current, intent: undefined }));
+      // Back to the menu, dropping what a quick answer pre-filled (such as place: online).
+      setAnswers((current) => ({ ...current, ...clearOf(extra), intent: undefined }));
+      setExtra({});
       setStepIndex(0);
     } else {
       // Back to the contact number, already filled in.
@@ -475,6 +589,9 @@ export function AssistantProvider({
   }
   function startOver() {
     setFreeAsk(false);
+    setExtra({});
+    setQuick([]);
+    setPickedDay(undefined);
     setAnswers({ ...preset, name: answers.name, phone: answers.phone, intent: preset.intent });
     setStepIndex(
       preset.intent ? skipAnswered(assistantSteps(preset.intent, zone, now), 0, preset) : 0,
@@ -484,6 +601,7 @@ export function AssistantProvider({
     setCopied(false);
   }
   async function copyMessage() {
+    trackSite('lead', 'copy');
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
@@ -492,6 +610,17 @@ export function AssistantProvider({
       setCopied(false);
     }
   }
+
+  // The slot step's day chips: the visitor's pick, or the first day the studio is open.
+  const activeDay =
+    step?.days && pickedDay && step.days.some((day) => day.id === pickedDay)
+      ? pickedDay
+      : step?.days?.[0]?.id;
+  const slotChoices = step?.days ? slotOptionsForDay(activeDay, zone, now) : step?.options;
+  const atMenu = introDone && !answers.intent;
+  const lastQuick = atMenu ? quick.at(-1) : undefined;
+  const lastAction = lastQuick ? quickAnswer(lastQuick.id, zone, now).action : undefined;
+  const asked = new Set(quick.map((entry) => entry.id));
 
   const message = done ? assistantMessage(answers, zone, now) : '';
   const summary = done ? assistantSummary(answers, zone, now) : [];
@@ -566,7 +695,7 @@ export function AssistantProvider({
                 <small>
                   {openNow
                     ? 'Studio open now · replies within the hour'
-                    : 'Studio closed · we reply first thing'}{' '}
+                    : `Studio closed · opens ${studioOpensLabel(now, zone)}`}{' '}
                   · {formatTime(now, zone)} {zoneCity(zone)}
                 </small>
               </div>
@@ -595,9 +724,21 @@ export function AssistantProvider({
             >
               <i style={{ width: `${progress * 100}%` }} />
             </div>
-            <div className={s.log} ref={log} aria-live="polite">
+            {/* Focusable so the conversation can be scrolled from the keyboard. */}
+            <div
+              className={s.log}
+              ref={log}
+              role="log"
+              aria-live="polite"
+              aria-label="Conversation"
+              tabIndex={0}
+            >
               {history.map((entry) => (
-                <p key={entry.key} className={entry.from === 'bot' ? s.bot : s.you}>
+                <p
+                  key={entry.key}
+                  className={entry.from === 'bot' ? s.bot : s.you}
+                  data-anchor={entry.anchor || undefined}
+                >
                   {entry.text}
                 </p>
               ))}
@@ -612,6 +753,62 @@ export function AssistantProvider({
                 <p className={s.bot} key={`${step?.id}-prompt`}>
                   {prompt}
                 </p>
+              )}
+              {!typing && lastQuick && (
+                <div className={s.answerActions} key={`${lastQuick.key}-actions`}>
+                  {lastAction?.kind === 'link' && (
+                    <a
+                      className={s.answerAction}
+                      href={lastAction.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-autofocus
+                    >
+                      <MapPin size={15} aria-hidden="true" /> {lastAction.label}
+                    </a>
+                  )}
+                  {lastAction?.kind === 'intent' && (
+                    <button
+                      type="button"
+                      className={s.answerAction}
+                      data-autofocus
+                      onClick={() => runQuickAction(lastAction)}
+                    >
+                      {lastAction.label} <ArrowUpRight size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                  {lastQuick.typed && (
+                    <button
+                      type="button"
+                      className={s.answerGhost}
+                      onClick={() => askCoach(lastQuick.asked)}
+                    >
+                      <MessageCircleQuestion size={15} aria-hidden="true" /> Ask a coach anyway
+                    </button>
+                  )}
+                </div>
+              )}
+              {!typing && atMenu && asked.size < QUICK_ANSWERS.length && (
+                <div
+                  className={s.quick}
+                  role="group"
+                  aria-labelledby={`${titleId}-quick`}
+                  key={`quick-${quick.length}`}
+                >
+                  <span id={`${titleId}-quick`} className={s.quickTitle}>
+                    <Zap size={13} aria-hidden="true" /> Quick answers
+                  </span>
+                  {QUICK_ANSWERS.filter((item) => !asked.has(item.id)).map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={s.quickChip}
+                      onClick={() => answerQuickly(item.id, item.question, false)}
+                    >
+                      <span aria-hidden="true">{item.emoji}</span> {item.label}
+                    </button>
+                  ))}
+                </div>
               )}
               {!typing && done && (
                 <>
@@ -662,7 +859,7 @@ export function AssistantProvider({
             <footer className={s.foot}>
               {introDone && !answers.intent && !typing && (
                 <>
-                  <div className={s.options} data-options>
+                  <div className={`${s.options} ${s.menu}`} data-options>
                     {INTENTS.map((intent) => (
                       <button
                         type="button"
@@ -810,9 +1007,25 @@ export function AssistantProvider({
                   </div>
                 </form>
               )}
+              {step?.kind === 'choice' && step.days && !typing && (
+                <div className={s.days} role="group" aria-label="Preferred day">
+                  {step.days.map((day) => (
+                    <button
+                      type="button"
+                      key={day.id}
+                      className={s.day}
+                      aria-pressed={day.id === activeDay}
+                      onClick={() => setPickedDay(day.id)}
+                    >
+                      <b>{day.label}</b>
+                      <small>{day.hint}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
               {step?.kind === 'choice' && !typing && (
                 <div className={s.options} data-options>
-                  {step.options?.map((option) => (
+                  {slotChoices?.map((option) => (
                     <button
                       type="button"
                       key={option.id}

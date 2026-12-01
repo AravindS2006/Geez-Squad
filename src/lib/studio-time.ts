@@ -35,6 +35,18 @@ export function studioHour(now: Date) {
   return ist.getUTCHours() + ist.getUTCMinutes() / 60;
 }
 
+/** The next time the studio opens (Monday to Saturday at `openHour` IST) after `now`. */
+export function nextStudioOpening(now: Date, openHour: number) {
+  const first = studioInstant(now, openHour);
+  for (let offset = 0; offset < 8; offset += 1) {
+    // IST has no daylight saving, so whole days are exactly 24 hours apart.
+    const candidate = new Date(first.getTime() + offset * 86_400_000);
+    const weekday = new Date(candidate.getTime() + IST_OFFSET_MINUTES * 60_000).getUTCDay();
+    if (weekday !== 0 && candidate.getTime() > now.getTime()) return candidate;
+  }
+  return first;
+}
+
 export function isStudioOpen(now: Date, openHour: number, closeHour: number) {
   const ist = new Date(now.getTime() + IST_OFFSET_MINUTES * 60_000);
   const hour = studioHour(now);

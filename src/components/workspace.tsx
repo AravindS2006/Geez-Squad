@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import {
   LayoutDashboard,
   Images,
+  Radar,
   UserRound,
   ClipboardPen,
   Users,
@@ -100,6 +101,7 @@ import { WeeklyProgress } from './weekly-report';
 import { Community } from './community';
 import { Messages } from './messages';
 import { ShowcaseManager } from './showcase-manager';
+import { SiteTraffic } from './site-traffic';
 import { ExerciseTile, PlanCard } from './plan-library';
 import { StudioFloor } from './studio-floor';
 import { TraineeProfile } from './trainee-profile';
@@ -131,6 +133,7 @@ const nav = [
   { id: 'community', name: 'Community', icon: Sparkles },
   { id: 'messages', name: 'Messages', icon: MessageCircle },
   { id: 'showcase', name: 'Showcase', icon: Images },
+  { id: 'site-traffic', name: 'Site traffic', icon: Radar },
   { id: 'profile', name: 'My profile', icon: UserRound },
   { id: 'floor', name: 'Studio floor', icon: ClipboardPen },
 ];
@@ -271,7 +274,10 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           ],
         },
         { name: 'Squad', items: ['community', 'messages'] },
-        { name: 'Administration', items: ['enquiries', 'staff', 'studio-details', 'showcase'] },
+        {
+          name: 'Administration',
+          items: ['enquiries', 'staff', 'studio-details', 'showcase', 'site-traffic'],
+        },
       ]
     : coach
       ? [
@@ -345,6 +351,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'community',
       'messages',
       'showcase',
+      'site-traffic',
       'profile',
       'floor',
     ].includes(view) &&
@@ -1580,6 +1587,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           )}
           {activeView === 'community' && <Community workspace={data} />}
           {activeView === 'showcase' && admin && <ShowcaseManager demo={data.demo} />}
+          {activeView === 'site-traffic' && admin && <SiteTraffic demo={data.demo} />}
           {activeView === 'profile' && <TraineeProfile workspace={data} />}
           {activeView === 'floor' && coach && <StudioFloor workspace={data} />}
           {activeView === 'messages' && (

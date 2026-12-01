@@ -519,6 +519,9 @@
   animation-delay: calc(0.2s + var(--i) * 90ms);
 }
 .orbitLabel strong {
+  /* One line for every label; a label a little wider than its circle overflows evenly into
+     the gap (the longest, "Fresh fruit", needs 70px of a 66px slot on a 390px phone). */
+  white-space: nowrap;
   font-family: var(--font-athletic);
   font-size: clamp(15px, 1.7vw, 22px);
   font-weight: 400;
@@ -739,19 +742,23 @@
     transform: rotate(6deg);
   }
 }
-.artSip {
-  animation: sip 1.4s ease-in infinite;
+/* Sips running up the coconut straw (from the opening, along the straw's slope). */
+.artStraw circle {
+  animation: straw 1.4s ease-in infinite;
 }
-@keyframes sip {
+.artStraw circle:nth-child(2) {
+  animation-delay: 0.7s;
+}
+@keyframes straw {
   from {
-    transform: translate(3px, 12px);
+    transform: translate(0, 0);
     opacity: 0;
   }
-  40% {
+  25% {
     opacity: 1;
   }
   to {
-    transform: translate(-1px, -10px);
+    transform: translate(3.6px, -17px);
     opacity: 0;
   }
 }
@@ -762,23 +769,32 @@
   fill: var(--gz-paper);
 }
 .artFill {
-  animation: fill 3.2s ease-in-out infinite;
+  animation: fill 3.6s ease-in-out infinite;
 }
 @keyframes fill {
   0%,
   100% {
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-4px);
   }
 }
-.artWaterWave {
-  animation: wave 1.2s linear infinite reverse;
+/* Both waves move exactly one period (32 units) per loop, so the water never jumps. */
+.artWaveFront {
+  animation: waveFront 1.6s linear infinite;
 }
-@keyframes wave {
+.artWaveBack {
+  animation: waveBack 2.4s linear infinite;
+}
+@keyframes waveFront {
   to {
-    transform: translateX(40px);
+    transform: translateX(-32px);
+  }
+}
+@keyframes waveBack {
+  from {
+    transform: translateX(-32px);
   }
 }
 .artShake {
@@ -851,13 +867,33 @@
     transform: translateY(-5px);
   }
 }
-.artPulse {
-  transform-origin: 30% 80%;
-  animation: pulse 1.1s ease-in-out infinite;
+/* Strong: the arm curls a little from the shoulder while the bicep pumps up. */
+.artFlex {
+  transform-box: view-box;
+  transform-origin: 10px 70px;
+  animation: flex 1.6s ease-in-out infinite;
 }
-@keyframes pulse {
+@keyframes flex {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
   50% {
-    transform: scale(1.1) rotate(-4deg);
+    transform: rotate(-4deg);
+  }
+}
+.artBicep {
+  transform-box: view-box;
+  transform-origin: 38px 61px;
+  animation: bicep 1.6s ease-in-out infinite;
+}
+@keyframes bicep {
+  0%,
+  100% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.16);
   }
 }
 .artBlink {

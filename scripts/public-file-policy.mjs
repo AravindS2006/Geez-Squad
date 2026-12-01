@@ -1,7 +1,14 @@
 const templates = new Set(['.env.example', '.env.production.example']);
+/**
+ * The one place video may be committed: curated landing-page clips, named in lowercase words
+ * joined by hyphens, directly in public/videos/ (scripts/encode-landing-video.mjs writes them).
+ * Every other video file anywhere, including subfolders, stays blocked as a possible recording.
+ */
+const landingVideo = /^public\/videos\/[a-z0-9]+(?:-[a-z0-9]+)*\.mp4$/;
 export function privatePathReason(file) {
   const normalized = file.replaceAll('\\', '/');
   if (templates.has(normalized)) return null;
+  if (landingVideo.test(normalized)) return null;
   if (
     /(^|\/)(?:\.git|\.vercel|\.agents|\.codex|\.ssh|\.aws|\.azure|\.next|node_modules|test-results|playwright-report)(\/|$)/i.test(
       normalized,

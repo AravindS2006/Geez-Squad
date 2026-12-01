@@ -63,9 +63,12 @@ function Portrait({
 
 function CoachDialog({ coach, onClose }: { coach: CoachProfile; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
+  // The coach card that opened the dialog; focus goes back to it on close.
+  const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    opener.current = previous;
     panel.current?.querySelector<HTMLElement>('button')?.focus();
     const handle = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -134,9 +137,15 @@ function CoachDialog({ coach, onClose }: { coach: CoachProfile; onClose: () => v
             </ul>
           )}
           <div className={s.coachDialogActions}>
+            {/* The profile closes first: the assistant makes the page behind it inert, so a
+                dialog left open would sit there unusable, with a dead Close button. */}
             <AssistantButton
               className={s.ctaPrimary}
               preset={{ intent: 'demo', coach: coach.name }}
+              onBeforeOpen={() => {
+                onClose();
+                return opener.current;
+              }}
             >
               Train with {firstName(coach.name)} <ArrowUpRight size={17} aria-hidden="true" />
             </AssistantButton>

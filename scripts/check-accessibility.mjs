@@ -60,6 +60,9 @@ for (const path of [
   '/demo?view=settings',
   '/demo?view=practice',
   '/demo?view=nutrition',
+  '/demo?view=floor',
+  '/demo?view=site-traffic',
+  '/demo?view=weekly',
   '/login',
   '/privacy',
   '/terms',
@@ -214,11 +217,10 @@ try {
     'nutrition',
     'settings',
   ]);
+  // Trainees practise with manual and timed logging; camera counting is the coach's assistant.
   await trainee.goto(`${base}/app?view=practice`);
-  await trainee.getByRole('button', { name: 'Enable camera', exact: true }).waitFor();
-  await scan('/app?view=practice (trainee, camera off)', trainee);
-  await enableCamera(trainee);
-  await scan('/app?view=practice (trainee, fake camera)', trainee);
+  await trainee.getByRole('button', { name: 'Enable camera preview', exact: true }).waitFor();
+  await scan('/app?view=practice (trainee, manual logging)', trainee);
   await openLiveClass(trainee);
   await trainee
     .getByRole('button', { name: /^(Enable camera|Turn on session camera)$/ })

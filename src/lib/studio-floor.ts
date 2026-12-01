@@ -101,11 +101,15 @@ export const floorExerciseSchema = z
     exercise: z.string().trim().min(1).max(40),
     name: z.string().trim().min(1).max(60),
     sets: z.array(setSchema).min(1).max(12),
+    /** Each set was done on both sides (mobility drills, single-leg work). */
+    perSide: z.boolean().optional(),
   })
   .strict();
 export type FloorExercise = z.infer<typeof floorExerciseSchema>;
 
 export const FLOOR_FOCUS = ['Mobility', 'Strength', 'Conditioning', 'Recovery', 'Assessment'];
+export const LOGBOOK_MODES = ['studio', 'online'] as const;
+export type LogbookMode = (typeof LOGBOOK_MODES)[number];
 
 export const studioFloorCommandSchema = z.discriminatedUnion('action', [
   z
@@ -130,10 +134,29 @@ export const studioFloorCommandSchema = z.discriminatedUnion('action', [
       exercises: z.array(floorExerciseSchema).max(20),
       energy: z.number().int().min(1).max(5).nullable().default(null),
       note: z.string().trim().max(1000).default(''),
+      /** Online sessions (video call, phone, WhatsApp) are not studio visits. */
+      mode: z.enum(LOGBOOK_MODES).default('studio'),
+      bodyweightKg: z.number().min(25).max(300).nullable().default(null),
     })
     .strict(),
+  z
+    .object({
+      action: z.literal('meal'),
+      memberId,
+      /** Client-generated, so a retried save updates the same entry. */
+      id: z.uuid(),
+      date,
+      meal: z.enum(['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Water']),
+      description: z.string().trim().min(1).max(500),
+      calories: z.number().int().min(0).max(20000).nullable(),
+      protein: z.number().min(0).max(1000).nullable(),
+      carbs: z.number().min(0).max(2000).nullable(),
+      fat: z.number().min(0).max(1000).nullable(),
+      waterMl: z.number().int().min(0).max(20000).default(0),
+    })
+    .strict(),
+  z.object({ action: z.literal('removeMeal'), memberId, id: z.uuid() }).strict(),
 ]);
-export type StudioFloorCommand = z.infer<typeof studioFloorCommandSchema>;
 
 export const studioCheckInSchema = z
   .object({ code: z.string().regex(/^\d{4}$/, 'Enter the 4-digit code from the front desk.') })

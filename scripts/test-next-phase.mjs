@@ -227,6 +227,67 @@ try {
     ...scheduled,
     startsAt: new Date(Date.parse(startsAt) + 45 * 60000).toISOString(),
   });
+  // Coach counting assistant: the coach who ran a class lists and corrects its counted sets,
+  // even when someone else is the trainee's primary coach; nobody else can list them.
+  const host = await account('host');
+  await db.studioRoleGrant.create({
+    data: { studioId: studio.id, userId: host.id, role: 'coach' },
+  });
+  const hosted = await request(admin, '/api/command', {
+    action: 'createClass',
+    title: 'Assistant count class',
+    hostId: host.id,
+    startsAt: new Date(Date.now() + 5 * 86400000).toISOString(),
+    duration: 30,
+    capacity: 2,
+    participantIds: [member.id],
+  });
+  const counted = await db.workoutSet.create({
+    data: {
+      clientId: randomUUID(),
+      userId: member.id,
+      classId: hosted.id,
+      exercise: 'squat',
+      ruleVersion: 'profile-v12',
+      setNumber: 1,
+      target: 12,
+      reps: 9,
+      activeMs: 40000,
+      trackedMs: 38000,
+      completed: false,
+      startedAt: new Date(Date.now() - 60000),
+      endedAt: new Date(Date.now() - 20000),
+      measurement: { measurementSource: 'automatic', targetUnit: 'reps' },
+    },
+  });
+  const listPath = `/api/workout-sets/corrections?classId=${hosted.id}&userId=${member.id}`;
+  const listed = await request(host, listPath);
+  assert.deepEqual(
+    listed.sets.map((set) => [set.id, set.reps, set.source, set.correction]),
+    [[counted.id, 9, 'automatic', null]],
+  );
+  checks++;
+  for (const actor of [member, stranger, coach]) await request(actor, listPath, undefined, 404);
+  const recount = {
+    clientId: randomUUID(),
+    setId: counted.id,
+    reps: 12,
+    holdMs: 0,
+    reason: 'Coach recount during the live session',
+  };
+  await request(stranger, '/api/workout-sets/corrections', recount, 404);
+  await request(host, '/api/workout-sets/corrections', recount);
+  const fixed = await request(host, listPath);
+  assert.deepEqual(fixed.sets[0].correction, { reps: 12, holdMs: 0 });
+  // Append-only: the assistant's own count stays on the set.
+  assert.equal((await db.workoutSet.findUniqueOrThrow({ where: { id: counted.id } })).reps, 9);
+  checks += 2;
+  await request(
+    host,
+    '/api/workout-sets/corrections',
+    { ...recount, clientId: randomUUID(), reps: 400 },
+    400,
+  );
   await db.studioRoleGrant.updateMany({ where: { userId: coach.id }, data: { status: 'revoked' } });
   await request(coach, path, undefined, 404);
   console.log(

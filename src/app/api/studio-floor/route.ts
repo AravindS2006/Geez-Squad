@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { loggedRoute } from '@/lib/request-log';
 import { ApiError, rateLimit, readJson, requireUser, safeError } from '@/lib/security';
@@ -38,7 +39,7 @@ async function get(request: Request) {
       if (memberId) {
         if (memberId.length > 100) throw new ApiError(400, 'Choose a member.');
         const { member } = await requireMemberCoaching(actor.id, memberId, tx);
-        const [assessments, sessions, attendance] = await Promise.all([
+        const [assessments, sessions, attendance, nutrition] = await Promise.all([
           tx.mobilityAssessment.findMany({
             where: { memberId: member.id },
             orderBy: [{ assessedOn: 'desc' }, { createdAt: 'desc' }],
@@ -58,12 +59,15 @@ async function get(request: Request) {
               note: true,
               startedAt: true,
               endedAt: true,
+              mode: true,
+              bodyweightKg: true,
             },
           }),
           tx.studioAttendance.findMany({
             where: { memberId: member.id, date: { gte: dateDaysAgo(today, 180) } },
             select: { date: true },
           }),
+          memberNutrition(tx, member.userId, today),
         ]);
         return NextResponse.json(
           {
@@ -79,6 +83,10 @@ async function get(request: Request) {
               endedAt: row.endedAt?.toISOString() ?? null,
             })),
             attendance: attendance.map((row) => row.date),
+            // The latest body weight the coach may see: logged in a session or a check-in.
+            bodyweightKg:
+              sessions.find((row) => row.bodyweightKg)?.bodyweightKg ?? nutrition.checkInWeight,
+            nutrition: nutrition.view,
           },
           { headers: noStore },
         );
@@ -106,7 +114,7 @@ async function get(request: Request) {
           where: { memberId: { in: ids } },
           orderBy: [{ date: 'desc' }, { startedAt: 'desc' }],
           distinct: ['memberId'],
-          select: { memberId: true, date: true, focus: true },
+          select: { memberId: true, date: true, focus: true, mode: true },
         }),
         tx.studioAttendance.findMany({
           where: { studioId: access.studio.id, date: today, memberId: { in: ids } },
@@ -138,6 +146,58 @@ async function get(request: Request) {
   }
 }
 
+/**
+ * What the coach logbook shows about a member's food: meals any coach logged (always, by the
+ * studio's rule that coaches can log food for their members) and, only when the member shares
+ * their journal, their own entries and targets. Seven days, newest first.
+ */
+async function memberNutrition(tx: Prisma.TransactionClient, userId: string | null, today: string) {
+  if (!userId) return { view: null, checkInWeight: null };
+  const [profile, checkIn] = await Promise.all([
+    tx.nutritionProfile.findUnique({
+      where: { userId },
+      select: { shareWithCoach: true, calories: true, protein: true },
+    }),
+    tx.checkIn.findFirst({
+      where: { userId, bodyweightKg: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      select: { bodyweightKg: true },
+    }),
+  ]);
+  const shared = !!profile?.shareWithCoach;
+  const entries = await tx.nutritionEntry.findMany({
+    where: {
+      userId,
+      date: { gte: dateDaysAgo(today, 6), lte: today },
+      ...(shared ? {} : { loggedById: { not: null } }),
+    },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    take: 300,
+    select: {
+      id: true,
+      date: true,
+      meal: true,
+      description: true,
+      calories: true,
+      protein: true,
+      carbs: true,
+      fat: true,
+      waterMl: true,
+      loggedById: true,
+    },
+  });
+  return {
+    view: {
+      shared,
+      target: shared
+        ? { calories: profile?.calories ?? null, protein: profile?.protein ?? null }
+        : null,
+      entries: entries.map(({ loggedById, ...entry }) => ({ ...entry, byCoach: !!loggedById })),
+    },
+    checkInWeight: checkIn?.bodyweightKg ?? null,
+  };
+}
+
 function dateDaysAgo(day: string, days: number) {
   const date = new Date(`${day}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() - days);
@@ -150,7 +210,12 @@ async function post(request: Request) {
     const command = studioFloorCommandSchema.parse(await readJson(request));
     await rateLimit(actor.id, 'studio-floor', 60);
     const today = studioDay(new Date());
-    const day = command.action === 'assess' ? command.assessedOn : command.date;
+    const day =
+      command.action === 'assess'
+        ? command.assessedOn
+        : command.action === 'removeMeal'
+          ? today
+          : command.date;
     if (day > today || day < dateDaysAgo(today, 30))
       throw new ApiError(400, 'Log a date within the last 30 days.');
     const result = await db.$transaction(
@@ -175,6 +240,54 @@ async function post(request: Request) {
           });
           return created;
         }
+        if (command.action === 'meal' || command.action === 'removeMeal') {
+          // Coaches may always log food for the members they coach (studio rule); the meal
+          // lands in the member's own nutrition journal, marked as logged by the coach.
+          if (!member.userId)
+            throw new ApiError(409, 'This member has no app account to keep a food journal.');
+          const existing = await tx.nutritionEntry.findUnique({
+            where: { id: command.id },
+            select: { userId: true, loggedById: true, date: true },
+          });
+          // Only coach-logged entries of this member; their own entries stay theirs.
+          if (existing && (existing.userId !== member.userId || !existing.loggedById))
+            throw new ApiError(404, 'This entry is not available.');
+          if (command.action === 'removeMeal') {
+            if (existing) await tx.nutritionEntry.delete({ where: { id: command.id } });
+          } else {
+            if (
+              (!existing || existing.date !== command.date) &&
+              (await tx.nutritionEntry.count({
+                where: { userId: member.userId, date: command.date },
+              })) >= 100
+            )
+              throw new ApiError(409, 'Daily journal limit reached.');
+            const entry = {
+              date: command.date,
+              meal: command.meal,
+              description: command.description,
+              calories: command.calories,
+              protein: command.protein,
+              carbs: command.carbs,
+              fat: command.fat,
+              waterMl: command.waterMl,
+              loggedById: actor.id,
+            };
+            await tx.nutritionEntry.upsert({
+              where: { id: command.id },
+              create: { id: command.id, userId: member.userId, ...entry },
+              update: entry,
+            });
+          }
+          await tx.auditEvent.create({
+            data: {
+              actorId: actor.id,
+              targetId: member.id,
+              action: `studioFloor.${command.action}`,
+            },
+          });
+          return { id: command.id };
+        }
         const existing = await tx.studioSession.findUnique({
           where: { id: command.id },
           select: { memberId: true, studioId: true },
@@ -189,6 +302,8 @@ async function post(request: Request) {
           exercises: command.exercises,
           energy: command.energy,
           note: command.note,
+          mode: command.mode,
+          bodyweightKg: command.bodyweightKg,
         };
         const saved = await tx.studioSession.upsert({
           where: { id: command.id },
@@ -202,12 +317,14 @@ async function post(request: Request) {
           update: data,
           select: { id: true },
         });
-        // A floor session is a studio visit: it lands on the attendance register too.
-        await tx.studioAttendance.upsert({
-          where: { memberId_date: { memberId: member.id, date: command.date } },
-          create: { studioId: access.studio.id, memberId: member.id, date: command.date },
-          update: {},
-        });
+        // A studio session is a studio visit: it lands on the attendance register too.
+        // Online sessions are not visits.
+        if (command.mode === 'studio')
+          await tx.studioAttendance.upsert({
+            where: { memberId_date: { memberId: member.id, date: command.date } },
+            create: { studioId: access.studio.id, memberId: member.id, date: command.date },
+            update: {},
+          });
         await tx.auditEvent.create({
           data: { actorId: actor.id, targetId: member.id, action: 'studioFloor.session' },
         });

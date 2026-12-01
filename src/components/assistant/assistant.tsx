@@ -69,7 +69,6 @@ import { mailLink, phoneLink, studioContact, whatsappLink } from '@/lib/contact'
 import { formatTime, isStudioOpen, zoneCity } from '@/lib/studio-time';
 import { useVisitorZone } from '@/components/use-visitor-zone';
 import { GeezMark } from '@/components/geez-mark';
-import { trackSite } from '@/lib/site-track';
 import s from './assistant.module.css';
 
 export type AssistantPreset = Omit<AssistantAnswers, 'intent'> & { intent?: AssistantIntent };
@@ -261,12 +260,10 @@ export function AssistantProvider({
       opener.current = returnTo ?? (document.activeElement as HTMLElement | null);
       dismissNudge();
       setNow(time);
-      trackSite('assistant', 'open');
       if (!next && resumable.current) {
         setOpen(true);
         return;
       }
-      if (next?.intent) trackSite('assistant', `intent:${next.intent}`);
       setPreset(next ?? {});
       setExtra({});
       setQuick([]);
@@ -456,13 +453,11 @@ export function AssistantProvider({
     setStepIndex(skipAnswered(steps, stepIndex + 1, fixed));
   }
   function pickIntent(intent: AssistantIntent, given: AssistantPreset = {}) {
-    trackSite('assistant', `intent:${intent}`);
     setExtra(given);
     setAnswers((current) => ({ ...current, ...given, intent }));
     setStepIndex(skipAnswered(assistantSteps(intent, zone, now), 0, { ...preset, ...given }));
   }
   function answerQuickly(id: QuickAnswerId, asked: string, typed: boolean) {
-    trackSite('assistant', `quick:${id}`);
     setQuick((current) => [...current, { key: `quick-${current.length}`, id, asked, typed }]);
   }
   function runQuickAction(action: QuickAction) {
@@ -478,7 +473,6 @@ export function AssistantProvider({
     else askCoach(text);
   }
   function askCoach(text: string) {
-    trackSite('assistant', 'intent:question');
     const topic = guessTopic(text);
     setAnswers((current) => ({ ...current, intent: 'question', topic, question: text }));
     setFreeAsk(true);
@@ -601,7 +595,6 @@ export function AssistantProvider({
     setCopied(false);
   }
   async function copyMessage() {
-    trackSite('lead', 'copy');
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);

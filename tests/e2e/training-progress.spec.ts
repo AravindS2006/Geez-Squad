@@ -4,9 +4,8 @@ import { test, expect, chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID, randomBytes } from 'node:crypto';
-import { addPoseFixture, moveThroughAngles } from './support/pose-fixture';
 process.loadEnvFile('.env');
-test('coach assignments, check-ins, private notes and a retried camera set persist through reload', async () => {
+test('coach assignments, check-ins, private notes and a retried practice set persist through reload', async () => {
   test.setTimeout(90000);
   const db = new PrismaClient();
   const id = randomUUID();
@@ -168,8 +167,10 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
     expect(await coach.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await addPoseFixture(trainee);
     await trainee.goto('/app?view=practice');
+    // Trainees practise with manual logging; camera counting is the coach's assistant.
+    await expect(trainee.getByRole('heading', { name: 'Practice', level: 1 })).toBeVisible();
+    await expect(trainee.locator('.camera-analyzer:not(.manual-workout)')).toHaveCount(0);
     await expect(
       trainee.getByLabel('Save workout history to my profile and share with my coach'),
     ).not.toBeChecked();
@@ -186,19 +187,11 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
         });
       else await route.continue();
     });
-    await trainee.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(trainee.getByText('Pose detected', { exact: true })).toBeVisible();
     await trainee.getByRole('button', { name: 'Start set', exact: true }).click();
-    await expect(trainee.getByRole('button', { name: 'Pause set', exact: true })).toBeVisible({
-      timeout: 15000,
-    });
-    await moveThroughAngles(trainee, [165, 150, 135, 120, 105, 95]);
-    await trainee.waitForTimeout(350);
-    await moveThroughAngles(trainee, [105, 120, 135, 150, 165, 180]);
-    await expect(trainee.getByTestId('cumulative-reps')).toHaveText('01');
+    await trainee.waitForTimeout(1200);
+    await trainee.getByLabel('Manual repetitions').fill('1');
+    await trainee.getByRole('button', { name: 'Finish set', exact: true }).click();
     await expect(trainee.getByRole('button', { name: 'Retry saving', exact: true })).toBeVisible();
-    await expect(trainee.locator('.set-completion')).toContainText('Set 1 complete · 1/1 reps');
-    const completionText = await trainee.locator('.set-completion strong').textContent();
     expect(
       await trainee.evaluate(
         () => JSON.parse(localStorage.getItem('geez-squad:pending-sets:v1') ?? '[]').length,
@@ -206,7 +199,6 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
     ).toBe(1);
     await trainee.getByRole('button', { name: 'Retry saving', exact: true }).click();
     await expect(trainee.getByRole('status').filter({ hasText: 'Workout saved' })).toBeVisible();
-    await expect(trainee.locator('.set-completion strong')).toHaveText(completionText!);
     await trainee.goto('/app?view=analytics');
     await trainee.getByRole('tab', { name: 'Records', exact: true }).click();
     await expect(trainee.getByText('Recent workout sets', { exact: true })).toBeVisible();
@@ -222,9 +214,11 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
       exercise: 'squat',
       loadKg: 5,
     });
-    expect(saved[0].measurement).toMatchObject({ loadBasis: 'total' });
-    expect(saved[0].qualityScore).toBeGreaterThan(0);
-    expect(saved[0].trackedMs).toBeGreaterThan(0);
+    expect(saved[0].measurement).toMatchObject({
+      loadBasis: 'total',
+      measurementSource: 'manual',
+    });
+    expect(saved[0].activeMs).toBeGreaterThan(0);
     await trainee.getByText('Measurement details', { exact: true }).click();
     await expect(
       trainee.locator('.progress-metric').filter({ hasText: 'Reported load volume' }),
@@ -256,20 +250,8 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
     await trainee.getByLabel('Exercise to practice').selectOption('plan:0');
     await trainee.getByRole('button', { name: 'New workout', exact: true }).click();
     await trainee.getByLabel('Save workout history to my profile and share with my coach').check();
-    await trainee.getByRole('button', { name: 'Workout settings', exact: true }).click();
-    await trainee.getByLabel('Reps per set').fill('2');
-    await trainee.getByRole('button', { name: 'Close dialog' }).click();
-    await trainee.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(trainee.getByText('Pose detected', { exact: true })).toBeVisible();
-    await expect(trainee.getByTestId('cumulative-reps')).toHaveText('01');
     await trainee.getByRole('button', { name: 'Start set', exact: true }).click();
-    await expect(trainee.getByRole('button', { name: 'Pause set', exact: true })).toBeVisible({
-      timeout: 15000,
-    });
-    await moveThroughAngles(trainee, [165, 150, 135, 120, 105, 95]);
-    await trainee.waitForTimeout(350);
-    await moveThroughAngles(trainee, [105, 120, 135, 150, 165, 180]);
-    await expect(trainee.getByTestId('cumulative-reps')).toHaveText('02');
+    await trainee.waitForTimeout(1200);
     await trainee.getByRole('link', { name: 'Back to workspace', exact: true }).click();
     await expect(trainee).not.toHaveURL(/view=practice/);
     await trainee.getByRole('button', { name: 'Open navigation' }).click();
@@ -279,7 +261,7 @@ test('coach assignments, check-ins, private notes and a retried camera set persi
     const interrupted = await db.workoutSet.findFirstOrThrow({
       where: { userId: users[1], completed: false },
     });
-    expect(interrupted).toMatchObject({ reps: 1, target: 2, exercise: 'squat' });
+    expect(interrupted).toMatchObject({ reps: 0, target: 1, exercise: 'squat' });
     expect(interrupted.activeMs).toBeGreaterThan(0);
     await trainee.reload();
     await trainee.getByRole('tab', { name: 'Records', exact: true }).click();

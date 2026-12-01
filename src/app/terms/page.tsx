@@ -63,11 +63,12 @@ export default function TermsPage() {
 
       <h2>Camera use</h2>
       <p>
-        Camera access is requested only when you turn the camera on. Pose analysis runs on your
-        device: camera frames are not uploaded for analysis and are not recorded. Limited movement
-        summaries (such as rep counts, estimated form score, tracking confidence, exercise and
-        feedback) can be saved while you are in a live class, or in practice when you enable saved
-        history. Raw camera frames and body landmarks are not stored with your history.
+        Camera access is requested only when you turn the camera on. In live sessions a counting
+        assistant helps your coach count your reps; your coach reviews and can correct its counts.
+        It runs on your device: camera frames are not uploaded for analysis and are not recorded.
+        Limited movement summaries (such as rep counts, estimated form score, tracking confidence,
+        exercise and feedback) can be saved while you are in a live class, or in practice when you
+        enable saved history. Raw camera frames and body landmarks are not stored with your history.
       </p>
       <p>
         When you consent and join a live coaching session, your camera and microphone streams are

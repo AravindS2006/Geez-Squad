@@ -93,18 +93,21 @@ export function SessionReportCard({
           {report.totals.holdSeconds > 0 && (
             <Stat value={`${report.totals.holdSeconds}s`} label="holds & timed drills" />
           )}
-          <Stat
-            value={report.scores.form === null ? '—' : `${report.scores.form}%`}
-            label="form estimate"
-            delta={
-              report.progress?.formDelta != null
-                ? {
-                    text: `${signed(report.progress.formDelta, ' pts')} vs last`,
-                    down: report.progress.formDelta < 0,
-                  }
-                : null
-            }
-          />
+          {/* The counting assistant's form estimate is for the coach. */}
+          {loaded.canShare && (
+            <Stat
+              value={report.scores.form === null ? '—' : `${report.scores.form}%`}
+              label="form estimate"
+              delta={
+                report.progress?.formDelta != null
+                  ? {
+                      text: `${signed(report.progress.formDelta, ' pts')} vs last`,
+                      down: report.progress.formDelta < 0,
+                    }
+                  : null
+              }
+            />
+          )}
           <Stat value={`${report.scores.completion}%`} label="of target done" />
         </div>
         {report.readiness && (
@@ -152,8 +155,10 @@ export function SessionReportCard({
           }
         />
         <p className={s.fine}>
-          Calories are estimated from active time, movement type and bodyweight. Form and range
-          estimate visible movement from the camera (beta) and are not a medical assessment.
+          Calories are estimated from active time, movement type and bodyweight.
+          {loaded.canShare
+            ? ' Form and range come from the counting assistant (beta); check them against the video. They are not a medical assessment.'
+            : ' Scores are coaching estimates, not a medical assessment.'}
         </p>
         {loaded.canShare && (
           <ShareBar

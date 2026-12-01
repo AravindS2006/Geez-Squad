@@ -354,17 +354,12 @@
 }
 .addRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.addRow select,
-.customRow input {
+.addRow select {
   width: 100%;
   min-height: 44px;
-}
-.customRow {
-  display: flex;
-  gap: 8px;
 }
 .restRow,
 .energy {

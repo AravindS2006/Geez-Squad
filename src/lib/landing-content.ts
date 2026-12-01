@@ -113,6 +113,11 @@ export type GalleryShot = {
   caption: string;
   /** The post or listing the photo came from, when it should link back. */
   href?: string;
+  /**
+   * Which part of the photo stays in view when it is cropped (CSS `object-position`, for
+   * example `50% 12%` keeps faces near the top in frame). Centre when not set.
+   */
+  focus?: string;
 };
 
 /**
@@ -169,6 +174,8 @@ export const studioGallery: GalleryShot[] = [
     alt: 'Geez Squad coach with clients at the studio',
     source: 'instagram',
     caption: 'After the session',
+    // A tall photo with both faces in the top fifth: the default centre crop cut them off.
+    focus: '50% 8%',
   },
 ];
 

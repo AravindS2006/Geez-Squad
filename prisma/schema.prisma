@@ -63,6 +63,9 @@ model NutritionEntry {
   carbs Float?
   fat Float?
   waterMl Int @default(0)
+  // The coach or admin who logged the meal for the trainee (coach logbook); null when the
+  // trainee logged it.
+  loggedById String?
   createdAt DateTime @default(now())
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, date])
@@ -738,7 +741,8 @@ model MobilityAssessment {
   @@index([studioId, assessedOn])
 }
 
-// In-studio coaching: a floor session a coach logs live for a studio member.
+// Coach logbook: a session a coach logs for a member, in the studio or online (video call,
+// phone or WhatsApp). Replaces the paper notebook.
 model StudioSession {
   id String @id @default(cuid())
   studioId String
@@ -751,6 +755,10 @@ model StudioSession {
   exercises Json
   energy Int?
   note String @default("")
+  // "studio" or "online". Only studio sessions count as a studio visit.
+  mode String @default("studio")
+  // Body weight on the day, for the calorie estimate.
+  bodyweightKg Float?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   studio Studio @relation(fields: [studioId], references: [id], onDelete: Cascade)

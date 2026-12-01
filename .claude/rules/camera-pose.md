@@ -29,8 +29,11 @@ exercise geometry → per-limb states → rep events → technique feedback → 
 - **Partial credit (profile-v12)**: a rep counts at `PARTIAL_REP_REACH` (65%) of the range;
   it is flagged partial and scored lower. It is rejected as a different movement only when
   over 35% of the cycle is invalid and it ends invalid, or 60%+ is invalid. Different movements and too-fast reps stay rejected. No voice cues.
-- **Live room**: trainees use the `discreet` analyzer (no skeleton or pose readouts); change
-  CSS, not the element tree.
+- **Live room**: counting is the coach's assistant. Trainees use the `discreet` analyzer: no
+  skeleton, count, countdown, set controls, cue card, settings or rep sound; sets arm by
+  themselves (`startSet` from a task, all guards kept). Hide with CSS, not the element tree.
+  Coaches fix counts with append-only corrections (`count-corrections.tsx`). Trainee practice
+  is manual or timed only.
 - **Count only observed frames.** Smoothing, mirroring and resizing must not create
   evidence or swap anatomical left and right. Brief uncertainty keeps evidence and adds no
   hidden time. Sustained loss requires fresh readiness.

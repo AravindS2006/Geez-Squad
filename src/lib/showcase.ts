@@ -55,7 +55,6 @@ export const showcaseEntrySchema = z
     published: z.boolean().default(true),
   })
   .strict();
-export type ShowcaseEntryInput = z.infer<typeof showcaseEntrySchema>;
 
 export const showcaseCommandSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('save'), entry: showcaseEntrySchema }).strict(),
@@ -63,7 +62,6 @@ export const showcaseCommandSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('move'), id, direction: z.enum(['up', 'down']) }).strict(),
   z.object({ action: z.literal('publish'), id, published: z.boolean() }).strict(),
 ]);
-export type ShowcaseCommand = z.infer<typeof showcaseCommandSchema>;
 
 /** A stored entry as the API returns it. */
 export type ShowcaseEntry = {

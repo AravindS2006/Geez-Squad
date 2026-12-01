@@ -16,6 +16,13 @@ import s from './landing.module.css';
 
 const ROTATE_MS = 4200;
 
+/**
+ * Keeps a photo's subject in frame when it is cropped: the same point anchors the crop and
+ * the slow zoom, so the drift never pushes faces out of the frame.
+ */
+const focusStyle = (shot: GalleryShot) =>
+  shot.focus ? { objectPosition: shot.focus, transformOrigin: shot.focus } : undefined;
+
 const SOURCE: Record<
   GallerySource,
   { label: string; Icon: (p: { size?: number }) => React.JSX.Element }
@@ -86,6 +93,7 @@ export function StudioGallery({
               sizes="(max-width: 760px) 92vw, 40vw"
               priority={i === 0}
               unoptimized={shot.src.endsWith('.svg')}
+              style={focusStyle(shot)}
             />
           </span>
         ))}
@@ -139,6 +147,7 @@ export function StudioGallery({
                 fill
                 sizes="72px"
                 unoptimized={shot.src.endsWith('.svg')}
+                style={focusStyle(shot)}
               />
             </button>
           ))}

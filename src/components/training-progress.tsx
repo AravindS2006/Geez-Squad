@@ -626,7 +626,7 @@ export function TrainingProgress({
                   action={
                     !cohort ? (
                       <button className="button lime" onClick={onPractice}>
-                        Open camera practice
+                        Open practice
                       </button>
                     ) : undefined
                   }
@@ -707,7 +707,7 @@ export function TrainingProgress({
                 action={
                   !cohort ? (
                     <button className="button lime" onClick={onPractice}>
-                      Open camera practice
+                      Open practice
                     </button>
                   ) : undefined
                 }

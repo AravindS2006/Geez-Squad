@@ -1,8 +1,9 @@
 # Geez Squad: project context for coding agents
 
-Last reconciled with source: 30 November 2026 (third client feedback round, see
-`CLIENT_FEEDBACK_2026-11-30-ROUND-3.md`, which wins over the second, `CLIENT_FEEDBACK_2026-11-30.md`;
-the first is `CLIENT_FEEDBACK_2026-11-29.md`). Start here and in the root
+Last reconciled with source: 1 December 2026 (fourth client feedback round, see
+`CLIENT_FEEDBACK_2026-12-01-ROUND-4.md`, which wins over the third,
+`CLIENT_FEEDBACK_2026-11-30-ROUND-3.md`, the second, `CLIENT_FEEDBACK_2026-11-30.md`, and the
+first, `CLIENT_FEEDBACK_2026-11-29.md`). Running costs: `DEPLOYMENT_COSTS.md`. Start here and in the root
 `AGENTS.md`; `CLAUDE.md` imports that entry point. Source and current test results
 take precedence over claims in older phase reports. Read the current user request
 and Git status before making changes, and preserve work belonging to the user.
@@ -19,9 +20,11 @@ authenticated application roles are separate concepts.
 Live coaching is 1-on-1 first: a session has one trainee by default and never more
 than five (`MAX_CLASS_CLIENTS` in `class-policy.ts`, enforced by the command route's zod
 schemas). One person per camera. The older 36-tile gallery code remains for legacy
-sessions but is not a product target. Trainees see a plain video call in the live room
-(`discreet` analyzer: no skeleton, pose badge, technique or confidence readouts; the rep
-count stays) while counting keeps feeding the coach and the session report. Ordinary sessions are not recorded. Camera frames
+sessions but is not a product target. Camera counting is the **coach's assistant**: trainees
+see a plain video call in the live room (`discreet` analyzer: no skeleton, count, countdown,
+set controls, cue card, settings, tracking wording or rep sound; sets arm by themselves) while
+counting feeds the coach, who fixes miscounts per set (`count-corrections.tsx`, append-only
+corrections). Trainee practice is manual and timed only; coaches keep camera practice. Ordinary sessions are not recorded. Camera frames
 are analyzed locally; saved metrics and optional local diagnostic traces have
 different privacy rules.
 
@@ -85,7 +88,9 @@ actual local camera analysis when enabled, with no saved customer history.
 | Public landing page | `src/app/page.tsx`, `src/components/landing/*` (five logo circles, movement explorer, programs, coach showcase, world clock, challenge join flow), `brand-moments.ts` (time of day and festival tint), `landing-content.ts` (built-in fallback content), `contact.ts` (the only contact phone/email) |
 | Showcase (admin-managed landing content) | `showcase.ts` (schemas, public selection, fallbacks), `showcase-server.ts`, `/api/showcase`, `/api/showcase/images`, `showcase-manager.tsx` (Administration → Showcase) |
 | Assistant | `assistant/assistant.tsx` ("Ask Geez", `AssistantButton`), `assistant-flow.ts`, `challenge-pass.ts`, `studio-time.ts` |
-| In-studio coaching | `studio-floor.ts` (mobility screen, floor sessions, calendar), `studio-floor-access.ts`, `studio-check-in.ts`, `/api/studio-floor`, `/api/my-studio`, `studio-floor.tsx` (coach), `trainee-profile.tsx`, `activity-calendar.tsx` |
+| Coach logbook (online and in-studio) | `studio-floor.ts` (schemas, mobility screen, calendar), `coach-logbook.ts` (notebook shorthand parser, energy model, last-time memory and progression, report roll-up), `studio-floor-access.ts`, `studio-check-in.ts`, `/api/studio-floor` (sessions with `mode` and `bodyweightKg`, coach-logged `meal`/`removeMeal`), `/api/my-studio`, `studio-floor.tsx` (the "Coach logbook" view, id `floor`), `coach-logbook.tsx` (LogSession, MealLog), `trainee-profile.tsx`, `activity-calendar.tsx` |
+| Food model and energy | `food-model.ts` (food table and plain-words parser), `food-writer.tsx` (journal and coach food box), `energy-server.ts` (training kcal per day for the journal), `calorie-math.ts` (`GROUP_MET`, targets) |
+| Site visitors | `site-analytics.ts` (beacon schema, bot/opt-out filters, `visitorCounts`), `site-analytics-server.ts`, `site-tracker.tsx` (one beacon per page view), `/api/site-events`, `/api/site-analytics`, `site-traffic.tsx` |
 | Live coach kit | `live-coaching.ts`, `live-coach-kit.tsx` (one-tap cues, interval timer) used by `studio.tsx` and `coach-monitor.tsx` |
 | Account lifecycle | `/api/export`, `/api/account` (self-service deletion), `account-deletion.ts`, `account-deletion-policy.ts`, `account-deletion.tsx` |
 | Persistence | `prisma/schema.prisma`, paired `prisma/migrations/` and `prisma/postgres/migrations/`, `src/lib/db.ts` |
@@ -179,8 +184,11 @@ evidence and never feed the release gates.
 - History uses cursors and server-filtered aggregates, not totals of the first
   500 loaded rows.
 - Nutrition sharing is off by default. Recheck the current coach assignment and
-  studio scope on reads and writes; staff status alone is insufficient.
-- Session reports: the trainee, the class's host coach or an admin. Check-in data and
+  studio scope on reads and writes; staff status alone is insufficient. By studio decision
+  (round 4) the assigned coach or an admin may always *log* meals for a member through the
+  logbook (`loggedById`); reading the member's own entries still needs sharing.
+- Session reports: the trainee, the class's host coach or an admin. The same class managers
+  list and correct a class's counted sets (`managesClassSets` in `class-set-access.ts`). Check-in data and
   the trainee's phone only for the trainee, an admin or the current primary coach.
   Weekly reports: the trainee, their primary coach (from the assignment date) or an
   admin; anyone else gets 404. Calories are a labeled MET estimate, never a measurement.

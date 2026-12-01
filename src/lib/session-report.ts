@@ -8,6 +8,8 @@
  * measurements and estimate visible movement only.
  */
 import { exerciseDefinition, type ExerciseDefinition } from './exercise-library';
+import { GROUP_MET } from './calorie-math';
+import { logbookSummary, type LogbookSummary, type LoggedExercise } from './coach-logbook';
 import { getExerciseProfile } from './exercise-profiles';
 import { isAutomaticExercise } from './exercise-library';
 import { correctivePlan, ISSUE_LABEL, type CorrectivePlan, type Weakness } from './corrective-plan';
@@ -101,15 +103,7 @@ export type SessionReport = {
   corrective: CorrectivePlan;
 };
 
-/** MET values by library group (Compendium-style ranges for bodyweight training). */
-const MET: Record<string, number> = {
-  Mobility: 2.8,
-  Core: 3.8,
-  'Lower body': 5,
-  'Upper body': 4.5,
-  Strength: 5,
-  Conditioning: 8,
-};
+const MET = GROUP_MET;
 export const ASSUMED_BODYWEIGHT_KG = 65;
 
 const round = (n: number, digits = 0) => {
@@ -423,7 +417,113 @@ export type WeeklyReport = {
     soreness: number | null;
     sleepHours: number | null;
   };
+  /** Sessions the coach logged in the coach logbook (studio and online), or null without any. */
+  logbook: (LogbookSummary & { lastWeekSessions: number }) | null;
+  /** The food journal entries this reader may see, or null without any. */
+  nutrition: WeekNutrition | null;
 };
+
+/** A coach-logged session as the weekly report reads it. */
+export type ReportLogbookSession = {
+  date: string;
+  mode: string;
+  minutes: number | null;
+  bodyweightKg: number | null;
+  exercises: LoggedExercise[];
+};
+/** A food journal entry as the weekly report reads it. */
+export type ReportMeal = {
+  date: string;
+  meal: string;
+  calories: number | null;
+  protein: number | null;
+  byCoach: boolean;
+};
+export type WeekNutrition = {
+  /** Days with at least one food entry. */
+  daysLogged: number;
+  /** Average per logged day, from entries that have the value. */
+  avgKcal: number | null;
+  avgProtein: number | null;
+  targetKcal: number | null;
+  targetProtein: number | null;
+  /** Entries the coach logged for the trainee. */
+  coachLogged: number;
+  insights: string[];
+};
+
+/**
+ * The week's food picture: average energy and protein per logged day against the targets (or,
+ * without a protein target, 1.6 g per kg of body weight), in plain sentences. Estimates.
+ */
+export function weekNutrition(
+  meals: ReportMeal[],
+  target: { calories: number | null; protein: number | null } | null,
+  bodyweightKg: number | null,
+): WeekNutrition | null {
+  const food = meals.filter((meal) => meal.meal !== 'Water');
+  if (!food.length) return null;
+  const days = new Map<
+    string,
+    { kcal: number; kcalKnown: boolean; protein: number; proteinKnown: boolean }
+  >();
+  for (const meal of food) {
+    const day = days.get(meal.date) ?? {
+      kcal: 0,
+      kcalKnown: false,
+      protein: 0,
+      proteinKnown: false,
+    };
+    if (meal.calories !== null) {
+      day.kcal += meal.calories;
+      day.kcalKnown = true;
+    }
+    if (meal.protein !== null) {
+      day.protein += meal.protein;
+      day.proteinKnown = true;
+    }
+    days.set(meal.date, day);
+  }
+  const list = [...days.values()];
+  const kcalDays = list.filter((day) => day.kcalKnown);
+  const proteinDays = list.filter((day) => day.proteinKnown);
+  const avgKcal = kcalDays.length
+    ? Math.round(kcalDays.reduce((sum, day) => sum + day.kcal, 0) / kcalDays.length)
+    : null;
+  const avgProtein = proteinDays.length
+    ? Math.round(proteinDays.reduce((sum, day) => sum + day.protein, 0) / proteinDays.length)
+    : null;
+  const targetKcal = target?.calories ?? null;
+  const targetProtein = target?.protein ?? (bodyweightKg ? Math.round(bodyweightKg * 1.6) : null);
+  const insights: string[] = [];
+  if (avgKcal !== null && targetKcal) {
+    const gap = avgKcal - targetKcal;
+    if (Math.abs(gap) <= targetKcal * 0.1)
+      insights.push('Calories were close to target on logged days.');
+    else
+      insights.push(
+        `About ${Math.abs(Math.round(gap / 10) * 10)} kcal a day ${gap > 0 ? 'over' : 'under'} the ${targetKcal} kcal target.`,
+      );
+  }
+  if (avgProtein !== null && targetProtein) {
+    if (avgProtein < targetProtein * 0.85)
+      insights.push(
+        `Protein averaged ${avgProtein} g, about ${targetProtein - avgProtein} g short of ${targetProtein} g. Eggs, paneer, dal, chicken or whey close the gap.`,
+      );
+    else insights.push(`Protein averaged ${avgProtein} g a day, on track for ${targetProtein} g.`);
+  }
+  if (days.size < 4)
+    insights.push(`Food logged on ${days.size} of 7 days; more days give a truer picture.`);
+  return {
+    daysLogged: days.size,
+    avgKcal,
+    avgProtein,
+    targetKcal,
+    targetProtein,
+    coachLogged: food.filter((meal) => meal.byCoach).length,
+    insights,
+  };
+}
 
 export type WeekStats = {
   sessions: number;
@@ -485,6 +585,11 @@ export function buildWeeklyReport(input: {
   now: Date;
   timeZone: string;
   customExercises?: ExerciseDefinition[];
+  /** Coach logbook sessions in the last 14 days. */
+  logbook?: ReportLogbookSession[];
+  /** Food journal entries in the last 7 days that the reader may see. */
+  meals?: ReportMeal[];
+  nutritionTarget?: { calories: number | null; protein: number | null } | null;
 }): WeeklyReport {
   const custom = input.customExercises ?? [];
   const tz = input.timeZone;
@@ -534,8 +639,33 @@ export function buildWeeklyReport(input: {
     improvements.unshift(
       `${thisWeek.sessions - lastWeek.sessions} more session${thisWeek.sessions - lastWeek.sessions === 1 ? '' : 's'} than last week.`,
     );
-  const activeDayKeys = new Set(thisSets.map((s) => dayKey(s.startedAt, tz)));
-  const allDays = new Set(input.sets.map((s) => dayKey(s.startedAt, tz)));
+  const weekStart = dayKey(weekStartAt + DAY, tz);
+  const weekEnd = dayKey(end, tz);
+  const lastWeekStart = dayKey(lastStartAt + DAY, tz);
+  const logged = input.logbook ?? [];
+  const thisLogged = logged.filter((row) => row.date >= weekStart && row.date <= weekEnd);
+  const lastLogged = logged.filter((row) => row.date >= lastWeekStart && row.date < weekStart);
+  const logbook = thisLogged.length
+    ? { ...logbookSummary(thisLogged, bodyweight), lastWeekSessions: lastLogged.length }
+    : null;
+  if (logbook && logbook.sessions > lastLogged.length)
+    improvements.push(
+      `${logbook.sessions - lastLogged.length} more coached session${logbook.sessions - lastLogged.length === 1 ? '' : 's'} than last week.`,
+    );
+  const latestWeight = logged.find((row) => row.bodyweightKg)?.bodyweightKg ?? bodyweight;
+  const nutrition = weekNutrition(
+    (input.meals ?? []).filter((meal) => meal.date >= weekStart && meal.date <= weekEnd),
+    input.nutritionTarget ?? null,
+    latestWeight,
+  );
+  const activeDayKeys = new Set([
+    ...thisSets.map((s) => dayKey(s.startedAt, tz)),
+    ...thisLogged.map((row) => row.date),
+  ]);
+  const allDays = new Set([
+    ...input.sets.map((s) => dayKey(s.startedAt, tz)),
+    ...logged.map((row) => row.date),
+  ]);
   let streak = 0;
   for (let i = 0; i < 60; i++) {
     const key = dayKey(end - i * DAY, tz);
@@ -546,8 +676,8 @@ export function buildWeeklyReport(input: {
   return {
     version: 1,
     trainee: input.trainee,
-    weekStart: dayKey(weekStartAt + DAY, tz),
-    weekEnd: dayKey(end, tz),
+    weekStart,
+    weekEnd,
     thisWeek,
     lastWeek,
     consistency: { activeDays: activeDayKeys.size, streakDays: streak },
@@ -555,13 +685,9 @@ export function buildWeeklyReport(input: {
     weaknesses,
     exercises,
     corrective: correctivePlan(weaknesses, 'This week’s corrective'),
-    headline: !thisSets.length
-      ? 'No training saved this week. A short mobility flow is a great restart.'
-      : thisWeek.sessions >= 4
-        ? 'Huge week! Consistency like this is how transformations happen.'
-        : thisWeek.sessions >= 2
-          ? 'Good week of training. Keep stacking sessions.'
-          : 'One session down. Aim for two or three next week.',
+    headline: weekHeadline(thisWeek.sessions + (logbook?.sessions ?? 0)),
+    logbook,
+    nutrition,
     checkIns: {
       count: checkIns.length,
       energy:
@@ -578,6 +704,16 @@ export function buildWeeklyReport(input: {
           : round(mean(checkIns.map((c) => c.sleepHours))!, 1),
     },
   };
+}
+
+function weekHeadline(sessions: number) {
+  return sessions === 0
+    ? 'No training saved this week. A short mobility flow is a great restart.'
+    : sessions >= 4
+      ? 'Huge week! Consistency like this is how transformations happen.'
+      : sessions >= 2
+        ? 'Good week of training. Keep stacking sessions.'
+        : 'One session down. Aim for two or three next week.';
 }
 
 /** Plain-text summary for WhatsApp and the email text part. */
@@ -611,6 +747,16 @@ export function weeklyReportText(report: WeeklyReport, studioName = 'Geez Squad'
     report.headline,
     '',
     `Sessions ${w.sessions} · Sets ${w.sets} · Reps ${w.reps} · ${w.activeMinutes} active min · ~${w.kcal} kcal`,
+    ...(report.logbook
+      ? [
+          `🗒 Coached sessions ${report.logbook.sessions} (${report.logbook.online} online) · ${report.logbook.minutes} min · ~${report.logbook.kcal} kcal · ${report.logbook.mobilityMinutes} min mobility`,
+        ]
+      : []),
+    ...(report.nutrition
+      ? [
+          `🍽 Food logged ${report.nutrition.daysLogged}/7 days${report.nutrition.avgKcal !== null ? ` · ~${report.nutrition.avgKcal} kcal/day` : ''}${report.nutrition.avgProtein !== null ? ` · ${report.nutrition.avgProtein} g protein/day` : ''}`,
+        ]
+      : []),
     `Streak: ${report.consistency.streakDays} days`,
     '',
     ...(report.improvements.length

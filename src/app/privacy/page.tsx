@@ -16,11 +16,14 @@ export default function PrivacyPage() {
         their legal privacy policy, contact information, and service terms before accepting real
         customers.
       </p>
-      <h2>Local camera practice</h2>
+      <h2>Coach counting assistant</h2>
       <p>
-        The pose model runs on your device. Camera frames are not uploaded for analysis and are not
-        recorded. The model estimates body landmarks and compares limited geometry rules. Browser
-        camera permission is requested only when you enable the camera.
+        During a live session, a counting assistant on your device helps your coach count your reps
+        and hold time. It runs on your device: camera frames are not uploaded for analysis and are
+        not recorded. It estimates body landmarks and compares limited geometry rules. Its counts go
+        to your coach, who checks them against the video and corrects any that are wrong;
+        corrections keep the original count, who changed it and why. Browser camera permission is
+        requested only when you turn the camera on.
       </p>
       <h2>Joining a live coaching session</h2>
       <p>

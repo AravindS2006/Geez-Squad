@@ -6,6 +6,7 @@ import type { WorkspaceData, ClassView } from '@/lib/types';
 import { exercises, exerciseName } from '@/lib/catalog';
 import { exerciseDefinition } from '@/lib/exercise-library';
 import { planBlocks } from '@/lib/workout-run';
+import { coachingFeatures } from '@/lib/coaching-features';
 import { ExerciseFigure } from './exercise-figure';
 import { WorkoutPlayer } from './workout-player';
 import styles from './camera-practice.module.css';
@@ -31,6 +32,14 @@ export function CameraPractice({
   const [assignedBlock, setAssignedBlock] = useState(plan && !initialExercise ? 0 : -1);
   const [readyNext, setReadyNext] = useState(false);
   const [runId] = useState(() => crypto.randomUUID());
+  // Camera counting is the coach's assistant: coaches can try it here, trainees practise
+  // with manual and timed logging and never see tracking.
+  const coach = data.permissions?.coach ?? data.user.role === 'coach';
+  const features = useMemo(
+    () =>
+      coach ? data.features : { ...(data.features ?? coachingFeatures()), measurement: false },
+    [coach, data.features],
+  );
   const definition = exerciseDefinition(exercise, data.customExercises);
   const movementOptions = [...exercises, ...(data.customExercises ?? [])]
     .filter((x) => data.features?.library !== false || x.profileId)
@@ -42,7 +51,7 @@ export function CameraPractice({
   return (
     <section
       className={`meeting-practice ${styles.practice}`}
-      aria-label="Camera practice workspace"
+      aria-label={coach ? 'Camera practice workspace' : 'Practice workspace'}
     >
       <header className={`practice-heading ${styles.heading}`}>
         <Link
@@ -53,8 +62,8 @@ export function CameraPractice({
           <ArrowLeft size={20} />
         </Link>
         <div>
-          <span className="eyebrow">CAMERA PRACTICE</span>
-          <h1>Camera practice</h1>
+          <span className="eyebrow">{coach ? 'CAMERA PRACTICE' : 'PRACTICE'}</span>
+          <h1>{coach ? 'Camera practice' : 'Practice'}</h1>
         </div>
         <label>
           Movement
@@ -117,7 +126,7 @@ export function CameraPractice({
           <WorkoutPlayer
             runId={runId}
             customExercises={data.customExercises}
-            features={data.features}
+            features={features}
             onWorkoutComplete={() => setReadyNext(true)}
             exercise={exercise}
             block={
@@ -159,15 +168,25 @@ export function CameraPractice({
               <li key={i}>{step}</li>
             ))}
           </ol>
-          <div className="practice-steps">
-            <span>01 · Frame your full movement</span>
-            <span>02 · Choose your set and arm mode</span>
-            <span>03 · Start when you’re ready</span>
-          </div>
-          <p>
-            Keep hands and feet inside the frame. If tracking becomes uncertain, pause and reframe
-            or choose manual tracking.
-          </p>
+          {coach ? (
+            <>
+              <div className="practice-steps">
+                <span>01 · Frame your full movement</span>
+                <span>02 · Choose your set and arm mode</span>
+                <span>03 · Start when you’re ready</span>
+              </div>
+              <p>
+                Keep hands and feet inside the frame. If tracking becomes uncertain, pause and
+                reframe or choose manual tracking.
+              </p>
+            </>
+          ) : (
+            <div className="practice-steps">
+              <span>01 · Set up your space</span>
+              <span>02 · Start the set and move with control</span>
+              <span>03 · Record what you completed</span>
+            </div>
+          )}
         </aside>
       </div>
       {plan && assignedBlock >= 0 && (
@@ -215,7 +234,7 @@ export function CameraPractice({
         </details>
       )}
       <p className={`practice-privacy ${styles.privacy}`}>
-        Camera frames are processed on this device.{' '}
+        {coach ? 'Camera frames are processed on this device. ' : ''}
         {saveHistory
           ? 'Set summaries are saved to your profile and available to your coach.'
           : 'Practice history stays on this page unless you enable saving.'}

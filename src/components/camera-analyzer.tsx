@@ -127,6 +127,26 @@ const movementSteps = Object.fromEntries(
   }),
 ) as Record<ExerciseId, [string, string, string]>;
 
+/**
+ * The live room's coach assistant arms sets by itself, so a limb exercise the coach did not
+ * give a mode uses alternating (it also counts both limbs moving together; one-limb work
+ * undercounts and the coach corrects it). Practice and coach-chosen modes are unchanged.
+ */
+function withAssistantArmMode(
+  exercise: ExerciseId,
+  discreet: boolean,
+  config: Partial<WorkoutConfig>,
+): WorkoutConfig {
+  const modes = exerciseDefinition(exercise).modes;
+  if (!discreet || !modes.length || config.armMode) return normalizeWorkoutConfig(exercise, config);
+  const armMode = modes.includes('alternating') ? 'alternating' : modes[0]!;
+  return normalizeWorkoutConfig(exercise, {
+    ...config,
+    armMode,
+    side: armMode === 'right' ? 'right' : 'left',
+  });
+}
+
 const empty: Analysis = {
   reps: 0,
   holdSeconds: 0,
@@ -216,7 +236,9 @@ export function CameraAnalyzer({
     quality: number | null;
     record?: WorkoutSetRecord;
   };
-  const [config, setConfig] = useState(() => defaultWorkoutConfig(exercise, block));
+  const [config, setConfig] = useState(() =>
+    withAssistantArmMode(exercise, discreet, defaultWorkoutConfig(exercise, block)),
+  );
   const [mode, setMode] = useState<Mode>('setup');
   const [completedSets, setCompletedSets] = useState<SetResult[]>([]);
   const [completion, setCompletion] = useState('');
@@ -369,6 +391,8 @@ export function CameraAnalyzer({
   }
   function signalRep() {
     const context = soundContext.current;
+    // The live room's coach assistant is silent: a beep would tell the trainee it counts.
+    if (discreetRef.current) return;
     if (!soundRef.current || !context || context.state !== 'running') return;
     const oscillator = context.createOscillator(),
       gain = context.createGain();
@@ -748,7 +772,7 @@ export function CameraAnalyzer({
     const savedRange = migrateSavedThresholds(exercise, saved);
     const restoredRange = migrateSavedThresholds(exercise, restored?.config);
     const rangeReset = restored ? restoredRange.reset : savedRange.reset;
-    const nextConfig = normalizeWorkoutConfig(exercise, {
+    const nextConfig = withAssistantArmMode(exercise, discreetRef.current, {
       ...savedRange.config,
       ...(restored ? restoredRange.config : {}),
       ...(block
@@ -869,6 +893,19 @@ export function CameraAnalyzer({
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [mode, restUntil]);
+  // Coach assistant (live room): the trainee never taps Start set. A set arms by itself
+  // whenever the session is running and the camera is ready, and starts counting once the
+  // usual start-position check passes, with no countdown shown. Rest and set limits still
+  // apply; the coach corrects any miscount from the coach view (limb exercises get a mode
+  // from `withAssistantArmMode`). Runs after every render (no dependency list); the guards
+  // make it a no-op until a set can arm.
+  useEffect(() => {
+    if (!discreet || status !== 'ready' || paused || armed || calibration) return;
+    if (mode !== 'setup' && !(mode === 'rest' && restLeft === 0)) return;
+    // Armed from a task, not during the effect; startSet rechecks every guard.
+    const timer = setTimeout(startSet, 0);
+    return () => clearTimeout(timer);
+  });
   useEffect(() => {
     if (paused || localPaused) {
       cancelStart();
@@ -1583,13 +1620,17 @@ export function CameraAnalyzer({
             <div className="camera-icon">
               <Camera size={32} />
             </div>
-            <h3>Your workout camera</h3>
+            <h3>{discreet ? 'Your camera' : 'Your workout camera'}</h3>
             {error && (
               <p className="camera-access-error" role="alert">
                 {error}
               </p>
             )}
-            <p>{profile.cameraCue}. Keep your head in view and step back until these joints fit.</p>
+            <p>
+              {discreet
+                ? 'Turn on your camera so your coach can see you. Step back until your whole body is in view.'
+                : `${profile.cameraCue}. Keep your head in view and step back until these joints fit.`}
+            </p>
             <button
               className="button lime"
               disabled={sessionCamera && !onEnableCamera}
@@ -1602,7 +1643,9 @@ export function CameraAnalyzer({
             >
               <Camera size={17} /> {sessionCamera ? 'Turn on session camera' : 'Enable camera'}
             </button>
-            {sessionCamera && <p>Your coach sees the same camera used for tracking.</p>}
+            {sessionCamera && !discreet && (
+              <p>Your coach sees the same camera used for tracking.</p>
+            )}
           </div>
         )}
         {((armed && countdown !== null) || showGo) && (
@@ -1626,7 +1669,9 @@ export function CameraAnalyzer({
             <span>
               {waitingForCamera
                 ? 'Allow camera access in your browser to continue.'
-                : 'Camera connected. Preparing pose tracking…'}
+                : discreet
+                  ? 'Starting your camera…'
+                  : 'Camera connected. Preparing pose tracking…'}
             </span>
             <button
               className="button outline"
@@ -1641,7 +1686,11 @@ export function CameraAnalyzer({
         )}
         {playbackBlocked && status === 'ready' && (
           <div className="camera-loading" role="status">
-            <span>Camera playback paused. Tap to resume tracking.</span>
+            <span>
+              {discreet
+                ? 'Camera playback paused. Tap to resume.'
+                : 'Camera playback paused. Tap to resume tracking.'}
+            </span>
             <button
               className="button lime"
               onClick={() => {

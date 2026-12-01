@@ -134,7 +134,3 @@ export function ThemeToggle() {
     </button>
   );
 }
-
-export function useLandingTheme() {
-  return useMomentState().theme;
-}

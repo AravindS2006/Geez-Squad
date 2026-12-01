@@ -674,5 +674,3 @@ export function quickAnswer(
 function lower(text: string) {
   return /^[A-Z][a-z]*$/.test(text.split(' ')[0]) ? text[0].toLowerCase() + text.slice(1) : text;
 }
-
-export const assistantContact = studioContact;

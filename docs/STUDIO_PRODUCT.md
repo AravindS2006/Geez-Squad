@@ -50,8 +50,6 @@ This release records payments that the operator has already received; it does no
 
 ## Generated visual asset
 
-The built-in image-generation tool created `public/images/studio-hero.png`, copied into this repository and served through Next.js image optimization. The image is illustrative, not a photograph of the actual studio or its members.
-
-Final prompt:
-
-> Use case: photorealistic-natural. Asset type: website hero photograph for Geez Squad, a premium welcoming fitness studio in India. A candid editorial photograph of two adult South Asian athletes, woman foreground in forest-green training clothes and man slightly behind, doing a strength training session with dumbbells in a beautifully minimal warm concrete boutique fitness studio. Athletic everyday bodies, determined but friendly mood, natural afternoon window light from the side, tactile film grain, premium sports magazine photography, olive and warm neutral palette with a little lime detail. Portrait composition suitable for cropping into a tall website panel. Keep faces and dumbbells fully visible. No text, no logos, no watermarks. Save the generated asset for project use.
+An earlier release used an AI-generated hero photograph (`public/images/studio-hero.png`). The
+landing page now uses the studio's own photos and artwork, so the unused file was removed on
+1 December 2026.

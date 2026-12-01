@@ -127,15 +127,15 @@ const nav = [
   { id: 'analytics', name: 'Insights', icon: ChartNoAxesCombined },
   { id: 'studio-details', name: 'Studio details', icon: Building2 },
   { id: 'benefits', name: 'My membership & classes', icon: CreditCard },
-  { id: 'practice', name: 'Camera practice', icon: ScanLine },
+  { id: 'practice', name: 'Practice', icon: ScanLine },
   { id: 'reports', name: 'Session reports', icon: ClipboardList },
   { id: 'weekly', name: 'Weekly progress', icon: TrendingUp },
   { id: 'community', name: 'Community', icon: Sparkles },
   { id: 'messages', name: 'Messages', icon: MessageCircle },
   { id: 'showcase', name: 'Showcase', icon: Images },
-  { id: 'site-traffic', name: 'Site traffic', icon: Radar },
+  { id: 'site-traffic', name: 'Site visitors', icon: Radar },
   { id: 'profile', name: 'My profile', icon: UserRound },
-  { id: 'floor', name: 'Studio floor', icon: ClipboardPen },
+  { id: 'floor', name: 'Coach logbook', icon: ClipboardPen },
 ];
 type Command = Record<string, unknown>;
 export function Workspace({ initial, view }: { initial: WorkspaceData; view: string }) {
@@ -936,7 +936,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                   onClick={() => (coach ? show('schedule') : go('practice'))}
                 >
                   {coach ? <Plus size={17} /> : <ScanLine size={17} />}{' '}
-                  {coach ? 'Schedule session' : 'Camera practice'}
+                  {coach ? 'Schedule session' : 'Practice'}
                 </button>
               </div>
               {!coach && !data.demo && (

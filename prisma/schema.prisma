@@ -337,6 +337,9 @@ model WorkoutPlan {
 model ClassSession {
   workoutSnapshot Json?
   activeBlockId String?
+  // The coach's live choice for the current movement (limb mode, sets, reps); see
+  // src/lib/live-target.ts. Cleared when the movement changes.
+  liveTarget Json?
   controlSequence Int @default(0)
   videoRoomName String?
   id String @id @default(cuid())
@@ -379,8 +382,20 @@ model Enrollment {
   class ClassSession @relation(fields: [classId], references: [id], onDelete: Cascade)
   metric Metric?
   summary WorkoutSummary?
+  reminders SessionReminder[]
   @@unique([classId, userId])
   @@index([userId])
+}
+// One row per live-session email sent to an enrolled trainee ("booked", "day", "hour"). The
+// unique key includes the session start, so a rescheduled session gets fresh reminders.
+model SessionReminder {
+  id String @id @default(cuid())
+  enrollmentId String
+  kind String
+  startsAt DateTime
+  sentAt DateTime @default(now())
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  @@unique([enrollmentId, kind, startsAt])
 }
 model Metric {
   measurement Json?

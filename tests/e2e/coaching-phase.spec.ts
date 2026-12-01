@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
+import { provisionTestAdmin } from './support/admin';
 process.loadEnvFile('.env');
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
@@ -161,6 +162,8 @@ test('bilateral curl UI ignores a single arm and persists per-arm measurements',
         })
       ).ok(),
     ).toBe(true);
+    // Camera counting practice is the coach's (trainees practise with manual and timed logs).
+    await provisionTestAdmin(db, email);
     expect(
       (
         await page.request.post('/api/command', {

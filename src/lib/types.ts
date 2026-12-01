@@ -1,6 +1,7 @@
 import type { ArmMode, ExerciseDefinition, LibraryExerciseId } from './exercise-library';
 import type { Arms } from './rep-events';
 import type { CheckInJournal } from './daily-check-in';
+import type { LiveTarget } from './live-target';
 export type ExerciseId = LibraryExerciseId;
 export type Person = { id: string; name: string; email: string; role: string; goal: string };
 export type Block = {
@@ -114,6 +115,8 @@ export type CheckInView = {
 export type AssignmentView = { userId: string; planId: string; assignedAt: string };
 export type ClassView = {
   activeBlockId?: string | null;
+  /** The coach's live mode, sets and reps for the current movement (live-target.ts). */
+  liveTarget?: LiveTarget | null;
   controlSequence?: number;
   permissions?: { canManage: boolean; hostId: string; presenterIds?: string[] };
   id: string;

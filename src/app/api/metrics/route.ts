@@ -18,6 +18,7 @@ import { splitMeasurement } from '@/lib/measurement-contract';
 import { requireExercise } from '@/lib/exercise-access';
 import type { Prisma } from '@prisma/client';
 import { planBlocks } from '@/lib/workout-run';
+import { parseLiveTarget } from '@/lib/live-target';
 import type { Block } from '@/lib/types';
 import { classManagerIds } from '@/lib/studio-access';
 import { notifyMeeting } from '@/lib/meeting-events';
@@ -67,18 +68,21 @@ async function handlePOST(request: Request) {
                 data.arms)
             )
               throw new ApiError(400, 'Manual summaries cannot contain inferred measurements.');
-            if (item.activeBlockId && item.workoutSnapshot) {
-              const block = planBlocks({
-                id: item.planId ?? item.id,
-                blocks: item.workoutSnapshot as unknown as Block[],
-              }).find((b) => b.id === item.activeBlockId);
-              if (block?.armMode && data.armMode !== block.armMode)
-                throw new ApiError(
-                  409,
-                  'Use the coach-assigned workout mode or reload this page.',
-                  'CLIENT_UPDATE_REQUIRED',
-                );
-            }
+            // The coach's live mode wins over the plan block's (src/lib/live-target.ts).
+            const block =
+              item.activeBlockId && item.workoutSnapshot
+                ? planBlocks({
+                    id: item.planId ?? item.id,
+                    blocks: item.workoutSnapshot as unknown as Block[],
+                  }).find((b) => b.id === item.activeBlockId)
+                : undefined;
+            const assignedMode = parseLiveTarget(item.liveTarget)?.armMode ?? block?.armMode;
+            if (assignedMode && data.armMode !== assignedMode)
+              throw new ApiError(
+                409,
+                'Use the coach-assigned workout mode or reload this page.',
+                'CLIENT_UPDATE_REQUIRED',
+              );
             if (data.blockId && data.blockId !== item.activeBlockId)
               throw new ApiError(409, 'The current workout block changed.');
             if (data.targetUnit && data.targetUnit !== definition.targetUnit)

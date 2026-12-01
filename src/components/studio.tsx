@@ -72,7 +72,8 @@ import {
   shouldSubscribe,
   type MediaSubscription,
 } from '@/lib/meeting-policy';
-import { IntervalTimer, QuickCues } from './live-coach-kit';
+import { IntervalTimer, LiveTargetControls, QuickCues, useIntervalTimer } from './live-coach-kit';
+import { effectiveLiveBlock, mergeLiveTarget, type LiveTarget } from '@/lib/live-target';
 const CameraAnalyzer = dynamic(() => import('./workout-player').then((m) => m.WorkoutPlayer), {
   ssr: false,
 });
@@ -96,6 +97,7 @@ type LiveState = Pick<
   | 'endedAt'
   | 'participants'
   | 'activeBlockId'
+  | 'liveTarget'
   | 'controlSequence'
 > & {
   messages: MessageView[];
@@ -498,7 +500,12 @@ export function Studio({
       shareNow.current = null;
     };
   }, [demo, coach, sharingSummaries]);
-  async function control(control: string, exercise?: string, blockId?: string) {
+  async function control(
+    control: string,
+    exercise?: string,
+    blockId?: string,
+    target?: LiveTarget,
+  ) {
     if (!item || controlPending.current) return;
     controlPending.current = true;
     controlVersion.current++;
@@ -506,23 +513,44 @@ export function Studio({
     setError('');
     try {
       if (demo) {
-        await onDemoControl?.({ action: 'classControl', id: item.id, control, exercise, blockId });
-        setItem((c) =>
-          c
-            ? {
-                ...c,
-                status: control === 'start' ? 'live' : control === 'end' ? 'completed' : c.status,
-                paused: control === 'pause' ? true : control === 'resume' ? false : c.paused,
-                exercise: (exercise as ClassView['exercise']) || c.exercise,
-                revision: control === 'exercise' ? c.revision + 1 : c.revision,
-                activeBlockId: control === 'exercise' ? (blockId ?? null) : c.activeBlockId,
-                startedAt: control === 'start' ? new Date().toISOString() : c.startedAt,
-                endedAt: control === 'end' ? new Date().toISOString() : c.endedAt,
-              }
-            : c,
-        );
+        await onDemoControl?.({
+          action: 'classControl',
+          id: item.id,
+          control,
+          exercise,
+          blockId,
+          ...target,
+        });
+        setItem((c) => {
+          if (!c) return c;
+          const merged =
+            control === 'target'
+              ? mergeLiveTarget(c.liveTarget ?? null, target ?? {})
+              : {
+                  next: control === 'exercise' ? null : (c.liveTarget ?? null),
+                  modeChanged: false,
+                };
+          return {
+            ...c,
+            status: control === 'start' ? 'live' : control === 'end' ? 'completed' : c.status,
+            paused: control === 'pause' ? true : control === 'resume' ? false : c.paused,
+            exercise: (exercise as ClassView['exercise']) || c.exercise,
+            revision: control === 'exercise' || merged.modeChanged ? c.revision + 1 : c.revision,
+            liveTarget: merged.next,
+            activeBlockId: control === 'exercise' ? (blockId ?? null) : c.activeBlockId,
+            startedAt: control === 'start' ? new Date().toISOString() : c.startedAt,
+            endedAt: control === 'end' ? new Date().toISOString() : c.endedAt,
+          };
+        });
       } else {
-        await apiCommand({ action: 'classControl', id: item.id, control, exercise, blockId });
+        await apiCommand({
+          action: 'classControl',
+          id: item.id,
+          control,
+          exercise,
+          blockId,
+          ...target,
+        });
         const s = await fetchJson<LiveState>(`/api/classes/${item.id}`);
         setItem((c) => (c ? { ...c, ...s } : c));
       }
@@ -892,7 +920,8 @@ export function Studio({
       setDeviceBusy(false);
     }
   }
-  async function send(text: string, kind = 'chat', recipientId?: string) {
+  /** `keepDraft`: an automatic cue (the interval timer) leaves the coach's typed cue alone. */
+  async function send(text: string, kind = 'chat', recipientId?: string, keepDraft = false) {
     if (!item || !text.trim()) return false;
     setError('');
     try {
@@ -914,6 +943,7 @@ export function Studio({
         const s = await fetchJson<LiveState>(`/api/classes/${item.id}`);
         setMessages(s.messages);
       }
+      if (keepDraft) return true;
       if (kind === 'chat') setDraft('');
       else setCue('');
       return true;
@@ -922,6 +952,12 @@ export function Studio({
       return false;
     }
   }
+  // Owned by the room, not by the Coach tools tab, so tab switches and closing the panel never
+  // stop a running interval timer.
+  const intervalTimer = useIntervalTimer({
+    live: item?.status === 'live',
+    onAnnounce: (text) => send(text, 'cue', undefined, true),
+  });
   async function help(requested: boolean, target?: string) {
     if (!item) return;
     try {
@@ -1110,8 +1146,23 @@ export function Studio({
           </select>
         </label>
       )}
+      {roomFeatures.meeting && coach && (
+        <LiveTargetControls
+          exercise={item.exercise}
+          customExercises={customExercises}
+          block={effectiveLiveBlock(
+            item.workout,
+            item.activeBlockId,
+            item.exercise,
+            item.liveTarget,
+          )}
+          chosenMode={item.liveTarget?.armMode ?? null}
+          disabled={busy || item.status !== 'live'}
+          onChange={(target) => void control('target', undefined, undefined, target)}
+        />
+      )}
       {!item.workout?.length && (
-        <p>Choose a movement for this session. Trainees control their own sets.</p>
+        <p>Choose a movement, then its side, sets and reps. The assistant counts for you.</p>
       )}
       {item.workout?.map((block, index) => (
         <button
@@ -1210,7 +1261,7 @@ export function Studio({
         targetName={focused?.name}
         onSend={(text) => send(text, 'cue', focus || undefined)}
       />
-      <IntervalTimer live={item.status === 'live'} onAnnounce={(text) => send(text, 'cue')} />
+      <IntervalTimer timer={intervalTimer} />
       <form
         className="form-stack"
         onSubmit={(e) => {
@@ -1809,13 +1860,13 @@ export function Studio({
                       saveForUser={!demo && consent ? user.id : undefined}
                       historyUserId={!demo ? user.id : undefined}
                       classId={item.id}
-                      block={
-                        item.activeBlockId
-                          ? item.workout?.find((b) => b.id === item.activeBlockId)
-                          : item.activeBlockId === undefined
-                            ? item.workout?.find((b) => b.exercise === item.exercise)
-                            : undefined
-                      }
+                      // The active plan block with the coach's live mode, sets and reps.
+                      block={effectiveLiveBlock(
+                        item.workout,
+                        item.activeBlockId,
+                        item.exercise,
+                        item.liveTarget,
+                      )}
                       // After consent, a dropped or failed room lets the trainee track with a
                       // local camera; the room's camera replaces it once video rejoins.
                       sessionCamera={

@@ -89,9 +89,10 @@ test('returning member resumes the workspace and can manage a private nutrition 
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
-      await expect(page.locator('.camera-view')).toBeVisible();
-      const camera = await page.locator('.camera-view').boundingBox();
-      expect(camera!.height).toBeGreaterThanOrEqual(400);
+      // Trainees practise with manual and timed logging (camera counting is the coach's).
+      await expect(page.locator('.manual-workout')).toBeVisible();
+      const workout = await page.locator('.manual-workout').boundingBox();
+      expect(workout!.height).toBeGreaterThanOrEqual(400);
       const outside = await page.evaluate(() =>
         [...document.querySelectorAll('main *')].flatMap((e) => {
           const b = e.getBoundingClientRect();

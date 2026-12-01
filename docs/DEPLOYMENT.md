@@ -107,6 +107,7 @@ When the domain is available, add it to Resend (a sending subdomain is suitable)
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Required when delivery mode is `smtp`; `EMAIL_FROM` must use the `SMTP_USER` address; port 465 or 587 |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Required only when delivery mode is `resend` |
 | `CRON_SECRET` | Protected scheduled cleanup |
+| `SESSION_REMINDER_EMAILS=on` (optional) | Live-session emails to enrolled trainees: booked, the day before and about an hour before. Sent by `/api/session-reminders/cron`, which `.github/workflows/session-reminders.yml` calls every 15 minutes. That workflow needs the repository variable `UPTIME_URL` and the repository secret `CRON_SECRET` (same value as Vercel Production); it skips while either is missing |
 | `LOG_LEVEL` (optional) | Server log verbosity |
 | `LANDING_STUDIO_ID` (optional) | Studio whose Showcase (coaches, achievers, challenges) the public home page shows; defaults to the oldest active studio |
 | `POSE_MODEL_MIRROR_URL` (optional, build only) | HTTPS base URL that serves byte-identical `pose_landmarker_{lite,full,heavy}.task`, tried before Google storage. Files are accepted only when they match the pinned SHA-256 |

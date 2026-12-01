@@ -196,6 +196,10 @@ test('a trainee follows an invitation through signup, onboarding, enrollment, an
     await expect(checkIn).toBeVisible();
     await checkIn.getByRole('button', { name: 'Close dialog' }).click();
     await expect(checkIn).toHaveCount(0);
+    // Once a day: closing it without saving keeps Home clear for the rest of the day.
+    await trainee.reload();
+    await expect(trainee.getByRole('heading', { name: /^Welcome back,/ })).toBeVisible();
+    await expect(checkIn).toHaveCount(0);
     await coach.reload();
     await expect(coach.getByRole('heading', { name: 'Journey Trainee' })).toBeVisible();
     await grantStudioTerm(db, traineeEmail);

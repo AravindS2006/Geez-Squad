@@ -49,7 +49,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await assistant.getByRole('button', { name: 'Continue' }).click();
   // The contact number is required next; the country code is chosen from the visitor's zone.
   await assistant.getByRole('combobox', { name: 'Country code' }).selectOption('+91');
-  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9840012345');
   await assistant.getByRole('button', { name: 'Continue' }).click();
   await expect(assistant.getByText(/Asha! Great to meet you/)).toBeVisible();
   await assistant.getByRole('button', { name: /At the studio/ }).click();
@@ -88,7 +88,7 @@ test('training with a coach closes the profile and hands over to the assistant',
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await assistant.getByRole('textbox', { name: 'Your name' }).fill('Asha');
   await assistant.getByRole('button', { name: 'Continue' }).click();
-  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9840012345');
   await assistant.getByRole('button', { name: 'Continue' }).click();
   await expect(
     assistant.getByText(`Let’s set up your free trial with ${coach.split(/\s+/)[0]}.`, {
@@ -106,7 +106,7 @@ test('quick answers reply instantly and lead into a request', async ({ page }) =
   const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
   await assistant.getByRole('textbox', { name: 'Your name' }).fill('Ravi');
   await assistant.getByRole('button', { name: 'Continue' }).click();
-  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9876543210');
+  await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9840012345');
   await assistant.getByRole('button', { name: 'Continue' }).click();
   await assistant
     .getByRole('group', { name: 'Quick answers' })

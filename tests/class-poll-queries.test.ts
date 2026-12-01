@@ -10,7 +10,10 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const fx = vi.hoisted(() => {
-  const file = `${process.env.TEMP || process.env.TMP || '.'}/geez-class-poll-${process.pid}-${Date.now()}.db`;
+  // Absolute: Linux runners set neither TEMP nor TMP, and Prisma resolves a relative SQLite
+  // path against a different directory for `db push` than for the runtime client.
+  const dir = process.env.TEMP || process.env.TMP || process.cwd();
+  const file = `${dir}/geez-class-poll-${process.pid}-${Date.now()}.db`;
   process.env.BETTER_AUTH_SECRET = 'class-poll-query-budget-test-secret-0001';
   process.env.BETTER_AUTH_URL = 'http://localhost:3000';
   process.env.EMAIL_DELIVERY = 'test';

@@ -913,7 +913,7 @@ export function AssistantProvider({
                     minLength={2}
                     maxLength={50}
                     required
-                    pattern="[\p{L}\p{M} .'’\-]+"
+                    pattern="[\p{L}\p{M} .'’-]+"
                     autoComplete="name"
                     enterKeyHint="next"
                     aria-invalid={fieldError ? true : undefined}

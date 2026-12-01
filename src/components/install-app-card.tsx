@@ -1,13 +1,12 @@
 'use client';
 /**
  * "Get the app" card. The full card sits on the login page; the compact one floats inside the
- * signed-in app. Every real browser installs where it is: one tap where the browser offers its
- * install popup (Chrome, Samsung Internet, Brave, Edge, Opera, desktop Chromium), otherwise
- * that browser's own menu steps (Firefox, Safari on a Mac, or any browser that has not offered
- * the popup). Browsers that add the app with their own badge (Brave, Edge, Firefox, Opera)
- * also get an optional link to Chrome for a badge-free icon. Only an app's built-in browser
- * (WhatsApp, Instagram), which cannot install at all, is sent to Chrome. iPhone Safari gets the
- * two steps to add it to the home screen. Hidden once the app runs installed.
+ * signed-in app. One tap installs where the browser makes a real app (Chrome and Samsung
+ * Internet on Android, Chromium browsers on desktop). On Android, an app's built-in browser
+ * (WhatsApp, Instagram), which cannot install at all, and browsers that only add a shortcut
+ * with their own badge (Brave, Edge, Firefox, Opera, phone makers' browsers) get one tap to
+ * reopen the page in Chrome, where Install makes a real app. iPhone Safari gets the two steps
+ * to add it to the home screen. Hidden once the app runs installed.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -20,13 +19,7 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
-import {
-  chromeIntentUrl,
-  installInChrome,
-  installsRealApp,
-  installSteps,
-  mayPromptInstall,
-} from '@/lib/install-platform';
+import { chromeIntentUrl, installInChrome, installSteps } from '@/lib/install-platform';
 import { GeezMark } from './geez-mark';
 import { promptInstall, useInstallState } from './pwa-install-store';
 import s from './install-app-card.module.css';
@@ -45,11 +38,8 @@ export function InstallAppCard({
   // visitor has used the page for a moment. A tap before that waits for the announcement and
   // then opens the install popup, instead of showing menu steps.
   const [waiting, setWaiting] = useState(false);
-  const toChrome = installInChrome(platform);
-  const usesPrompt = mayPromptInstall(platform, browser);
-  // Android browsers other than Chrome and Samsung Internet add the app with a browser badge.
-  const badged = platform === 'android' && !installsRealApp(browser);
-  const menuSteps = installSteps(browser, platform);
+  const toChrome = installInChrome(platform, browser);
+  const usesPrompt = (platform === 'android' && !toChrome) || platform === 'desktop';
   useEffect(() => {
     if (!waiting) return;
     if (prompt) {
@@ -123,7 +113,9 @@ export function InstallAppCard({
             <ExternalLink size={18} aria-hidden="true" /> Open in Chrome to install
           </a>
           <p className={s.note}>
-            This app’s browser can’t install apps. Chrome installs in one tap.
+            {platform === 'android-inapp'
+              ? 'This app’s browser can’t install apps. Chrome installs in one tap.'
+              : 'This browser only adds a shortcut with its own badge. Chrome installs Geez Squad as a real app.'}
           </p>
         </>
       ) : (
@@ -134,15 +126,8 @@ export function InstallAppCard({
           aria-controls="install-steps"
           onClick={() => setSteps((value) => !value)}
         >
-          <Smartphone size={18} aria-hidden="true" />{' '}
-          {steps ? 'Hide steps' : platform === 'desktop' ? 'Install steps' : 'Add to home screen'}
+          <Smartphone size={18} aria-hidden="true" /> {steps ? 'Hide steps' : 'Add to home screen'}
         </button>
-      )}
-      {badged && !accepted && !installedElsewhere && (
-        <p className={s.note}>
-          This browser adds Geez Squad with its own small badge on the icon.{' '}
-          <a href={chromeIntentUrl(window.location.href)}>Open in Chrome</a> for an icon without it.
-        </p>
       )}
       {!prompt && !toChrome && steps && (
         <ol id="install-steps" className={s.steps}>
@@ -167,15 +152,13 @@ export function InstallAppCard({
               <li>
                 <Share size={16} aria-hidden="true" />
                 <span>
-                  Tap <b>Share</b> (in Chrome, Edge and Brave it is in the address bar or the ⋯
-                  menu).
+                  Open this page in <b>Safari</b> (iPhone apps install from Safari).
                 </span>
               </li>
               <li>
                 <PlusSquare size={16} aria-hidden="true" />
                 <span>
-                  Choose <b>Add to Home Screen</b>, then <b>Add</b>. Not listed? Open this page in
-                  Safari and do the same there.
+                  Tap <b>Share</b>, then <b>Add to Home Screen</b>.
                 </span>
               </li>
             </>
@@ -183,17 +166,16 @@ export function InstallAppCard({
             <>
               <li>
                 <MoreVertical size={16} aria-hidden="true" />
-                <span>{menuSteps.menu}.</span>
+                <span>{installSteps(browser).menu}.</span>
               </li>
               <li>
                 <PlusSquare size={16} aria-hidden="true" />
-                <span>{menuSteps.item}.</span>
+                <span>{installSteps(browser).item}.</span>
               </li>
               <li className={s.hint}>
                 <span>
-                  Already installed Geez Squad before? Open it from your{' '}
-                  {platform === 'desktop' ? 'apps' : 'home screen'}; the browser does not offer to
-                  install it twice.
+                  Already installed Geez Squad before? Open it from your home screen; the browser
+                  does not offer to install it twice.
                 </span>
               </li>
             </>

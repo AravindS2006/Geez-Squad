@@ -214,7 +214,7 @@ export function CheckInForm({
         event.preventDefault();
         const answers = normalizeJournal(journal);
         try {
-          await onSave({
+          const result = await onSave({
             action: 'checkIn',
             energy,
             soreness,
@@ -224,7 +224,12 @@ export function CheckInForm({
             note,
             journal: isEmptyJournal(answers) ? null : answers,
           });
-          onSaved('Your check-in is saved.');
+          const recorded = (result as { attendanceRecorded?: unknown } | null)?.attendanceRecorded;
+          onSaved(
+            typeof recorded === 'number' && recorded > 0
+              ? "Your check-in is saved. Today's studio visit is recorded."
+              : 'Your check-in is saved. Studio attendance needs an active membership.',
+          );
         } catch {
           /* The workspace displays the server error beside this form. */
         }

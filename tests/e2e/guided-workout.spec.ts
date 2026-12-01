@@ -14,7 +14,7 @@ import {
 
 process.loadEnvFile('.env');
 
-test('coach pause cancels pending movement and a live target edit keeps the running count', async () => {
+test('pausing cancels calibration and pending movement while retaining completed repetitions', async () => {
   test.setTimeout(60000);
   const browser = await chromium.launch({
     channel: 'msedge',
@@ -80,17 +80,17 @@ test('coach pause cancels pending movement and a live target edit keeps the runn
     });
     expect(created.ok()).toBe(true);
     const session = await created.json();
-    async function control(value: 'start' | 'pause' | 'resume' | 'target', extra = {}) {
+    async function control(value: 'start' | 'pause' | 'resume') {
       const result = await coach.request.post(`${origin}/api/command`, {
         headers,
-        data: { action: 'classControl', id: session.id, control: value, ...extra },
+        data: { action: 'classControl', id: session.id, control: value },
       });
       expect(result.ok()).toBe(true);
     }
     await control('start');
     await addPoseFixture(page);
     await page.goto(`/studio/${session.id}`);
-    await changePose(page, { poseAngle: 180 });
+    await changePose(page, { poseAngle: 170 });
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
     // Live rooms hide the pose badge from trainees; wait on the analyzer's tracking state.
     await expect(page.locator('.camera-analyzer[data-pose-tracked="true"]')).toBeVisible();
@@ -98,15 +98,40 @@ test('coach pause cancels pending movement and a live target edit keeps the runn
     const analyzer = page.locator('.camera-analyzer');
     await analyzer.evaluate((node, id) => node.setAttribute('data-pause-fixture', id), fixtureId);
     const reps = page.getByTestId('cumulative-reps');
-    const phase = page.locator('.phase-text');
-    const setLabel = page.locator('.camera-bottom span').first();
-    // The trainee sees a plain video call: no set controls. The set arms by itself and starts
-    // counting once the start position holds (the countdown runs hidden).
-    await expect(page.getByRole('button', { name: 'Start set', exact: true })).toBeHidden();
-    await expect(phase).toHaveText('start position', { timeout: 20000 });
+    const settings = page.getByRole('button', { name: 'Workout settings', exact: true });
+    const start = page.getByRole('button', { name: 'Start set', exact: true });
+    const cancelCalibration = page.getByRole('button', { name: 'Cancel calibration', exact: true });
+
+    await settings.click();
+    await page.getByLabel('Reps per set').fill('3');
+    await page.getByRole('button', { name: 'Calibrate movement with your coach' }).click();
+    await expect(cancelCalibration).toBeVisible();
+    await expect(page.locator('.analyzer-cue')).toContainText('comfortable end position');
+    await control('pause');
+    // Exercise and revision remain unchanged. This exercises the pause lifecycle,
+    // rather than passing because a different exercise remounts the analyzer.
+    await expect(cancelCalibration).toHaveCount(0);
+    await expect(start).toBeDisabled();
+    await expect(reps).toHaveText('00');
+    await expect(analyzer).toHaveAttribute('data-pause-fixture', fixtureId);
+    expect(await page.evaluate(() => (window as unknown as PoseFixture).drawnPoseJoints)).toBe(0);
+    await control('resume');
+    await expect(start).toBeEnabled();
+    await expect(cancelCalibration).toHaveCount(0);
+    await settings.click();
+    await page.getByText('Adjust tracking with your coach', { exact: true }).click();
+    await expect(page.getByLabel('Higher endpoint (°)')).toHaveValue('155');
+    await expect(page.getByLabel('Lower endpoint (°)')).toHaveValue('112');
+    await page.getByRole('button', { name: 'Close dialog' }).click();
+
+    await changePose(page, { poseAngle: 180 });
+    await start.click();
+    const pause = page.getByRole('button', { name: 'Pause set', exact: true });
+    const resume = page.getByRole('button', { name: 'Resume set', exact: true });
+    await expect(pause).toBeVisible();
     async function lower() {
       await moveThroughAngles(page, [165, 145, 125, 105, 95]);
-      await expect(phase).toHaveText('lowered');
+      await expect(page.locator('.phase-text')).toHaveText('lowered');
       await page.waitForTimeout(650);
     }
     async function extend() {
@@ -115,23 +140,17 @@ test('coach pause cancels pending movement and a live target edit keeps the runn
     await lower();
     await extend();
     await expect(reps).toHaveText('01');
-    // The coach changes the sets and reps mid-set: applied in place, the count and the
-    // analyzer stay (no remount, no new revision).
-    await expect(setLabel).toHaveText('Set 1 / 3');
-    await control('target', { sets: 4, reps: 6 });
-    await expect(setLabel).toHaveText('Set 1 / 4');
-    await expect(reps).toHaveText('01');
-    await expect(analyzer).toHaveAttribute('data-pause-fixture', fixtureId);
     await lower();
-    await control('pause');
-    await expect(phase).toHaveText('Paused');
+    await pause.click();
+    await expect(resume).toBeVisible();
     await expect(reps).toHaveText('01');
     expect(await page.evaluate(() => (window as unknown as PoseFixture).drawnPoseJoints)).toBe(0);
-    await control('resume');
-    await expect(phase).toHaveText('find start position', { timeout: 20000 });
+    await resume.click();
+    await expect(pause).toBeVisible();
+    await expect(page.locator('.phase-text')).toHaveText('find start position');
     // Returning from the pre-pause bottom cannot complete the discarded rep.
     await extend();
-    await expect(phase).toHaveText('start position', { timeout: 20000 });
+    await expect(page.locator('.phase-text')).toHaveText('start position');
     await expect(reps).toHaveText('01');
     await lower();
     await extend();

@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { loggedRoute } from '@/lib/request-log';
 import { requirePhysicalClassAvailability } from '@/lib/teaching-availability';
 import {
@@ -32,7 +32,6 @@ import {
 import { TrackSource } from 'livekit-server-sdk';
 import { validateBlocks, requireExercise } from '@/lib/exercise-access';
 import { planBlocks } from '@/lib/workout-run';
-import { liveTargetSchema, mergeLiveTarget, parseLiveTarget } from '@/lib/live-target';
 import type { Block } from '@/lib/types';
 import { notifyMeeting } from '@/lib/meeting-events';
 import {
@@ -41,6 +40,7 @@ import {
   classPermissions,
   grantTrainee,
   requireStudio,
+  traineeStudioIds,
 } from '@/lib/studio-access';
 import {
   closeClassRoom,
@@ -314,9 +314,9 @@ async function handlePOST(request: Request) {
         const { action: _action, journal, ...values } = data;
         const answers = journal ? normalizeJournal(journal) : null;
         const date = studioToday();
-        // The daily check-in is a wellbeing report only. It never records a studio visit:
-        // visits come from the front-desk code (/api/my-studio) or the staff register.
-        await writeTransaction(
+        // A member's own check-in also marks today's in-studio visit, using the same
+        // rule as the staff register: an accepted, active member with a term covering today.
+        const recorded = await writeTransaction(
           () =>
             db.$transaction(
               async (tx) => {
@@ -340,12 +340,38 @@ async function handlePOST(request: Request) {
                     userId: user.id,
                   },
                 });
+                const members = await tx.studioMember.findMany({
+                  where: {
+                    userId: user.id,
+                    status: 'active',
+                    terms: {
+                      some: { status: 'active', startsOn: { lte: date }, endsOn: { gte: date } },
+                    },
+                  },
+                  select: { id: true, studioId: true },
+                });
+                const allowed = await traineeStudioIds(
+                  user.id,
+                  members.map((m) => m.studioId),
+                  tx,
+                );
+                let count = 0;
+                for (const member of members) {
+                  if (!allowed.has(member.studioId)) continue;
+                  await tx.studioAttendance.upsert({
+                    where: { memberId_date: { memberId: member.id, date } },
+                    create: { memberId: member.id, studioId: member.studioId, date },
+                    update: {},
+                  });
+                  count++;
+                }
+                return count;
               },
               { isolationLevel: 'Serializable' },
             ),
           isSqliteDatabase(),
         );
-        result = { ok: true };
+        result = { ok: true, attendanceRecorded: recorded };
         break;
       }
       case 'deletePlan': {
@@ -702,19 +728,6 @@ async function handlePOST(request: Request) {
           throw new ApiError(409, 'The session state has changed. Refresh and retry.');
         if (data.control === 'exercise' && !data.exercise)
           throw new ApiError(400, 'Choose an exercise.');
-        const targetEdit = liveTargetSchema.parse({
-          ...(data.armMode !== undefined ? { armMode: data.armMode } : {}),
-          ...(data.sets !== undefined ? { sets: data.sets } : {}),
-          ...(data.reps !== undefined ? { reps: data.reps } : {}),
-        });
-        if (data.control === 'target' && !Object.keys(targetEdit).length)
-          throw new ApiError(400, 'Choose a mode, sets or reps.');
-        if (
-          data.control !== 'target' &&
-          data.control !== 'exercise' &&
-          Object.keys(targetEdit).length
-        )
-          throw new ApiError(400, 'Mode, sets and reps go with a movement.');
         const linkedPlan = item.planId
           ? await db.workoutPlan.findUnique({ where: { id: item.planId } })
           : null;
@@ -726,15 +739,6 @@ async function handlePOST(request: Request) {
         if (data.blockId && (!selectedBlock || selectedBlock.exercise !== data.exercise))
           throw new ApiError(400, 'Choose a current workout block.');
         if (data.exercise) await requireExercise(data.exercise, item.studioId);
-        // A limb mode must be one the movement supports (built-in or the studio's own).
-        if (targetEdit.armMode) {
-          const definition = await requireExercise(
-            data.control === 'target' ? item.exercise : data.exercise!,
-            item.studioId,
-          );
-          if (!definition.modes.includes(targetEdit.armMode))
-            throw new ApiError(400, 'Unsupported exercise mode.');
-        }
         if (data.control === 'end') {
           // Shared with automatic completion: commit first, then revoke tokens and close the room.
           const ended = await completeLiveClass(item, {
@@ -771,24 +775,8 @@ async function handlePOST(request: Request) {
                     exercise: data.exercise,
                     activeBlockId: selectedBlock?.id ?? null,
                     revision: { increment: 1 },
-                    // A new movement starts from its plan block or defaults, unless the coach
-                    // chose its mode, sets or reps in the same step.
-                    liveTarget: Object.keys(targetEdit).length ? targetEdit : Prisma.DbNull,
                   }
-                : data.control === 'target'
-                  ? (() => {
-                      // Sets and reps apply to the running count; a new limb mode starts a new
-                      // count revision, so a set's mode never changes while it is counted.
-                      const { next, modeChanged } = mergeLiveTarget(
-                        parseLiveTarget(item.liveTarget),
-                        targetEdit,
-                      );
-                      return {
-                        liveTarget: next ?? Prisma.DbNull,
-                        ...(modeChanged ? { revision: { increment: 1 } } : {}),
-                      };
-                    })()
-                  : { paused: data.control === 'pause' };
+                : { paused: data.control === 'pause' };
         const updated = await db.classSession.updateMany({
           where: { id: item.id, status: allowed, revision: item.revision, hostId: item.hostId },
           data: { ...change, controlSequence: { increment: 1 } },

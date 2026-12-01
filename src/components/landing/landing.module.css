@@ -563,11 +563,9 @@
   background: var(--lx-text);
   color: var(--lx-ink);
 }
-/* Pause stops everything that loops: the circles and every animated part of the art inside. */
 .orbitsWrap[data-paused] .orbit,
 .orbitsWrap[data-paused] .orbitHalo,
-.orbitsWrap[data-paused] .orbitShine,
-.orbitsWrap[data-paused] .orbitArt * {
+.orbitsWrap[data-paused] .orbitShine {
   animation-play-state: paused;
 }
 
@@ -3043,10 +3041,6 @@
 }
 .galleryFrame[data-active] img {
   animation: kenBurns 7s ease-out both;
-}
-/* Pause also holds the slow zoom on the current photo. */
-.gallery[data-paused] .galleryFrame[data-active] img {
-  animation-play-state: paused;
 }
 @keyframes kenBurns {
   from {

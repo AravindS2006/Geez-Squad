@@ -34,16 +34,12 @@ export const QUICK_CUES: QuickCue[] = [
   { id: 'last', label: '🏁 Last set', text: '🏁 Last set. Finish strong!', group: 'Pace' },
 ];
 
-/** The numbers an interval workout runs on: a preset or the coach's own edit. */
-export type IntervalPlan = {
+export type IntervalPreset = {
+  id: string;
+  label: string;
   workSeconds: number;
   restSeconds: number;
   rounds: number;
-};
-
-export type IntervalPreset = IntervalPlan & {
-  id: string;
-  label: string;
 };
 
 export const INTERVAL_PRESETS: IntervalPreset[] = [
@@ -53,46 +49,12 @@ export const INTERVAL_PRESETS: IntervalPreset[] = [
   { id: 'emom', label: 'EMOM 60 s × 10', workSeconds: 60, restSeconds: 0, rounds: 10 },
 ];
 
-/** What the coach may type for each number: [min, max, step of the − / + buttons]. */
-export const INTERVAL_LIMITS = {
-  workSeconds: [5, 600, 5],
-  restSeconds: [0, 300, 5],
-  rounds: [1, 50, 1],
-} as const satisfies Record<keyof IntervalPlan, readonly [number, number, number]>;
-
-/** A plan with every number a whole value inside `INTERVAL_LIMITS` (bad input keeps `base`). */
-export function clampIntervalPlan(next: Partial<IntervalPlan>, base: IntervalPlan): IntervalPlan {
-  const pick = (key: keyof IntervalPlan) => {
-    const [min, max] = INTERVAL_LIMITS[key];
-    const value = next[key];
-    if (value === undefined || !Number.isFinite(value)) return base[key];
-    return Math.min(max, Math.max(min, Math.round(value)));
-  };
-  return {
-    workSeconds: pick('workSeconds'),
-    restSeconds: pick('restSeconds'),
-    rounds: pick('rounds'),
-  };
-}
-
-/** The preset these numbers match, or null for a custom plan. */
-export function matchingPreset(plan: IntervalPlan) {
-  return (
-    INTERVAL_PRESETS.find(
-      (preset) =>
-        preset.workSeconds === plan.workSeconds &&
-        preset.restSeconds === plan.restSeconds &&
-        preset.rounds === plan.rounds,
-    ) ?? null
-  );
-}
-
 export type IntervalState =
   | { phase: 'work' | 'rest'; round: number; remaining: number; total: number }
   | { phase: 'done'; round: number; remaining: 0; total: number };
 
 /** Where an interval workout is after `elapsedSeconds` (whole seconds, from the start). */
-export function intervalState(preset: IntervalPlan, elapsedSeconds: number): IntervalState {
+export function intervalState(preset: IntervalPreset, elapsedSeconds: number): IntervalState {
   const cycle = preset.workSeconds + preset.restSeconds;
   const total = cycle * preset.rounds - preset.restSeconds;
   const elapsed = Math.max(0, Math.floor(elapsedSeconds));
@@ -105,7 +67,7 @@ export function intervalState(preset: IntervalPlan, elapsedSeconds: number): Int
 }
 
 /** The class cue for a phase change, or null when nothing should be announced. */
-export function phaseCue(preset: IntervalPlan, state: IntervalState) {
+export function phaseCue(preset: IntervalPreset, state: IntervalState) {
   if (state.phase === 'done') return `✅ Done! ${preset.rounds} rounds complete. Great work.`;
   if (state.phase === 'rest')
     return `😮‍💨 Rest ${preset.restSeconds} s. Round ${state.round + 1} next.`;

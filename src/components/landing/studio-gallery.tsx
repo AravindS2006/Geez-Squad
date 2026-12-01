@@ -54,9 +54,6 @@ export function StudioGallery({
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
-  // Once the visitor uses Pause/Play, that choice wins over the hover/focus hold: otherwise
-  // the pointer resting on (or focus staying in) the button kept the photos held after Play.
-  const [chosen, setChosen] = useState(false);
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -66,17 +63,16 @@ export function StudioGallery({
     return () => media?.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    if (paused || reduced || (held && !chosen) || shots.length < 2) return;
+    if (held || paused || reduced || shots.length < 2) return;
     const timer = setInterval(() => setIndex((value) => (value + 1) % shots.length), ROTATE_MS);
     return () => clearInterval(timer);
-  }, [held, chosen, paused, reduced, shots.length]);
+  }, [held, paused, reduced, shots.length]);
   const current = shots[index];
   if (!current) return null;
   const source = SOURCE[current.source];
   return (
     <div
       className={s.gallery}
-      data-paused={paused || undefined}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
@@ -124,10 +120,7 @@ export function StudioGallery({
             className={s.galleryPause}
             aria-label={paused ? 'Play the photos' : 'Pause the photos'}
             aria-pressed={paused}
-            onClick={() => {
-              setChosen(true);
-              setPaused((value) => !value);
-            }}
+            onClick={() => setPaused((value) => !value)}
           >
             {paused ? (
               <Play size={14} aria-hidden="true" />

@@ -171,8 +171,7 @@ export function dialCodeForZone(zone: string): string {
 /**
  * A contact number from a country code and what the visitor typed, formatted for the message,
  * or null when it is not a plausible number. A number typed with its own "+" code wins over the
- * selected code. Indian mobiles must be 10 digits starting 6–9. Placeholder numbers (one digit
- * repeated, or a straight 0–9 run) are rejected.
+ * selected code. Indian mobiles must be 10 digits starting 6–9.
  */
 export function normalizePhone(dial: string, typed: string): string | null {
   const raw = typed.trim();
@@ -188,7 +187,6 @@ export function normalizePhone(dial: string, typed: string): string | null {
     digits = digits.slice(2);
   }
   digits = digits.replace(/^0+/, '');
-  if (isPlaceholderNumber(digits)) return null;
   if (code === '91') {
     if (!/^[6-9]\d{9}$/.test(digits)) return null;
     return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
@@ -196,10 +194,6 @@ export function normalizePhone(dial: string, typed: string): string | null {
   if (digits.length < 6 || digits.length > 12) return null;
   return `+${code} ${digits}`;
 }
-
-const PLACEHOLDER_RUNS = ['1234567890', '0123456789', '9876543210', '0987654321'];
-const isPlaceholderNumber = (digits: string) =>
-  /^(\d)\1+$/.test(digits) || PLACEHOLDER_RUNS.includes(digits);
 
 /** Height (cm) and weight (kg) as typed; each optional, each checked against adult ranges. */
 export function cleanBody(height: string, weight: string) {

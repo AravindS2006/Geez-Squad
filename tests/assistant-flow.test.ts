@@ -105,17 +105,14 @@ describe('assistant flow', () => {
     expect(has(assistantSteps('question', 'Asia/Kolkata', now, 'fat-loss'))).toBe(true);
   });
   it('checks and formats contact numbers', () => {
-    expect(normalizePhone('+91', '98400 12345')).toBe('+91 98400 12345');
-    expect(normalizePhone('+91', '098400-12345')).toBe('+91 98400 12345');
-    expect(normalizePhone('+91', '919840012345')).toBe('+91 98400 12345');
+    expect(normalizePhone('+91', '98765 43210')).toBe('+91 98765 43210');
+    expect(normalizePhone('+91', '098765-43210')).toBe('+91 98765 43210');
+    expect(normalizePhone('+91', '919876543210')).toBe('+91 98765 43210');
     expect(normalizePhone('+91', '+971 50 123 4567')).toBe('+971 501234567');
     expect(normalizePhone('+44', '07700 900123')).toBe('+44 7700900123');
     expect(normalizePhone('+91', '12345 67890')).toBeNull();
     expect(normalizePhone('+91', '98765')).toBeNull();
     expect(normalizePhone('+91', 'call me')).toBeNull();
-    expect(normalizePhone('+91', '99999 99999')).toBeNull();
-    expect(normalizePhone('+91', '98765 43210')).toBeNull();
-    expect(normalizePhone('+44', '1234567890')).toBeNull();
     expect(dialCodeForZone('Asia/Dubai')).toBe('+971');
     expect(dialCodeForZone('America/New_York')).toBe('+1');
     expect(dialCodeForZone('Asia/Kolkata')).toBe('+91');

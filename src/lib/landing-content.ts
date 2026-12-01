@@ -170,15 +170,12 @@ export const studioGallery: GalleryShot[] = [
     caption: 'Coach and client',
   },
   {
-    // Renamed with "-v2" when the photo was replaced, so browsers and the image optimizer
-    // (which cache by URL) fetch the new picture instead of the old one under the same name.
-    src: '/images/PHOTO-2023-11-14-12-00-10-v2.jpg',
-    alt: 'Four Geez Squad coaches and clients posing together on the studio floor',
+    src: '/images/PHOTO-2023-11-14-12-00-10.jpg',
+    alt: 'Geez Squad coach with clients at the studio',
     source: 'instagram',
     caption: 'After the session',
-    // 4:5 like the stage; the faces sit between 16% and 39% of the height, so the zoom and the
-    // square thumbnail centre on them.
-    focus: '50% 28%',
+    // A tall photo with both faces in the top fifth: the default centre crop cut them off.
+    focus: '50% 8%',
   },
 ];
 

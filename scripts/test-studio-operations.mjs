@@ -327,12 +327,7 @@ try {
     note: '',
   });
   check(memberCheckIn.status, 200, 'member check-in saved');
-  // The daily check-in is a wellbeing report; it never records a studio visit.
-  check(
-    memberCheckIn.data.attendanceRecorded,
-    undefined,
-    'daily check-in leaves studio attendance',
-  );
+  check(memberCheckIn.data.attendanceRecorded, 1, 'member check-in records studio attendance');
   check(
     (await post({ action: 'attendance', memberId: first, date: addDays(today, -91) })).status,
     400,

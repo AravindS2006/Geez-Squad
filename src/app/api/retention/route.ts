@@ -11,6 +11,7 @@ import {
   retentionCutoff,
   WEBHOOK_EVENT_RETENTION_DAYS,
 } from '@/lib/retention-policy';
+import { SITE_RETENTION_DAYS } from '@/lib/site-analytics';
 
 /** Seconds; the batched pruning below stops after PRUNE_TIME_BUDGET_MS. */
 export const maxDuration = 60;
@@ -55,9 +56,16 @@ async function handleGET(request: Request) {
       async (batch) => (await db.auditEvent.deleteMany({ where: { id: { in: batch } } })).count,
       limits,
     );
+    // Anonymous site traffic is kept 13 months, for year-on-year comparison.
+    const siteCutoff = retentionCutoff(now, SITE_RETENTION_DAYS);
+    const siteEvents = await pruneInBatches(
+      async (take) => ids(await db.siteEvent.findMany({ ...expired(siteCutoff), take })),
+      async (batch) => (await db.siteEvent.deleteMany({ where: { id: { in: batch } } })).count,
+      limits,
+    );
     // Backstop for live classes nobody is polling: coach gone or past the hard maximum.
     const classes = await completeAbandonedClasses(now);
-    return NextResponse.json({ ok: true, classes, webhookEvents, auditEvents });
+    return NextResponse.json({ ok: true, classes, webhookEvents, auditEvents, siteEvents });
   } catch (error) {
     return safeError(error);
   }

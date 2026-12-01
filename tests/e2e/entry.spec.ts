@@ -217,3 +217,96 @@ test('member stories, celebrity sessions and squad videos open in the story play
   expect(clip.status()).toBe(206);
   expect(clip.headers()['content-type']).toBe('video/mp4');
 });
+
+test('studio admins see anonymous traffic from the public site', async ({ browser, page }) => {
+  const email = `traffic-admin-${randomUUID()}@example.test`;
+  const address = testAddress();
+  const visitorAddress = testAddress();
+  const db = new PrismaClient();
+  await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': address });
+  const headers = { Origin: 'http://localhost:3000' };
+  // A real browser, not a headless one: headless user agents are not counted.
+  const visitor = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    extraHTTPHeaders: { 'x-forwarded-for': visitorAddress },
+  });
+  try {
+    const signup = await page.request.post('/api/auth/sign-up/email', {
+      headers,
+      data: { name: 'Traffic Admin', email, password: 'Local-Integration-Only-12345' },
+    });
+    expect(signup.ok()).toBe(true);
+    const studio = await provisionTestAdmin(db, email, 'Traffic test studio');
+    expect(
+      (
+        await page.request.post('/api/command', {
+          headers,
+          data: { action: 'onboard', name: 'Traffic Admin', role: 'trainee', adult: true },
+        })
+      ).ok(),
+    ).toBe(true);
+    // For this test the studio owns the public site (the oldest active studio does).
+    await db.studio.update({
+      where: { id: studio.id },
+      data: { createdAt: new Date('2000-01-01T00:00:00Z') },
+    });
+
+    const site = await visitor.newPage();
+    await site.goto('/?utm_source=instagram&utm_campaign=e2e-launch');
+    const stories = site.getByRole('list', { name: 'Member stories' });
+    await stories.scrollIntoViewIfNeeded();
+    await stories.getByRole('button').first().click();
+    await expect(site.getByRole('dialog', { name: 'Akshaya' })).toBeVisible();
+    await site.keyboard.press('Escape');
+    await site.getByRole('button', { name: 'Book a free trial' }).first().click();
+    await expect(site.getByRole('dialog', { name: 'Geez Squad assistant' })).toBeVisible();
+    await site.close({ runBeforeUnload: true });
+
+    await expect
+      .poll(
+        async () =>
+          (
+            await db.siteEvent.groupBy({
+              by: ['kind'],
+              where: { studioId: studio.id },
+            })
+          )
+            .map((row) => row.kind)
+            .sort()
+            .join(','),
+        { timeout: 15000 },
+      )
+      .toMatch(/assistant.*section.*video.*view/);
+    const rows = await db.siteEvent.findMany({ where: { studioId: studio.id } });
+    expect(JSON.stringify(rows)).not.toContain(visitorAddress);
+    expect(rows.find((row) => row.kind === 'view')).toMatchObject({
+      path: '/',
+      source: 'instagram',
+      campaign: 'e2e-launch',
+      device: 'desktop',
+    });
+
+    await page.goto('/app?view=site-traffic');
+    await expect(page.getByRole('heading', { name: 'Site traffic', level: 1 })).toBeVisible();
+    await expect(page.getByText(/(person|people) on the site now/)).toBeVisible();
+    const sources = page.getByRole('table', { name: 'Source' });
+    await expect(sources.getByRole('rowheader', { name: 'Instagram' })).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Campaign' })).toContainText('e2e-launch');
+    await expect(
+      page.getByRole('table', { name: 'Video plays and how much was watched' }),
+    ).toContainText('Akshaya');
+    await page.screenshot({ path: test.info().outputPath('site-traffic.png'), fullPage: true });
+  } finally {
+    await visitor.close();
+    const user = await db.user.findUnique({ where: { email } });
+    if (user) {
+      await db.auditEvent.deleteMany({ where: { actorId: user.id } });
+      await db.rateLimit.deleteMany({ where: { key: { contains: `:${user.id}:` } } });
+      // Deleting the owner removes the studio and its traffic.
+      await db.user.delete({ where: { id: user.id } });
+    }
+    await db.rateLimit.deleteMany({ where: { key: { contains: address } } });
+    await db.$disconnect();
+  }
+});

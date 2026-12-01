@@ -2,6 +2,12 @@ import styles from './bar-chart.module.css';
 
 export type BarDatum = { key: string; label: string; value: number; detail?: string };
 
+/** Every nth label plus the last, skipping a regular label that would crowd the last one. */
+function showLabel(index: number, length: number, every: number) {
+  if (index === length - 1) return true;
+  return index % every === 0 && length - 1 - index >= Math.ceil(every / 2);
+}
+
 /**
  * Dependency-free responsive bar chart. Values are drawn exactly as given;
  * the caller decides what a bar means. A visually hidden table carries the
@@ -46,7 +52,7 @@ export function BarChart({
       </div>
       <div className={styles.axis} aria-hidden>
         {data.map((d, i) => (
-          <span key={d.key}>{i % labelEvery === 0 || i === data.length - 1 ? d.label : ''}</span>
+          <span key={d.key}>{showLabel(i, data.length, labelEvery) ? d.label : ''}</span>
         ))}
       </div>
       <figcaption className={styles.caption}>{caption}</figcaption>

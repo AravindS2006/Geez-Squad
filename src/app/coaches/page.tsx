@@ -8,6 +8,7 @@ import { loadPublicShowcase } from '@/lib/showcase-server';
 import { MomentProvider, ThemeToggle } from '@/components/landing/moment';
 import { CoachShowcase } from '@/components/landing/coach-showcase';
 import { AssistantButton, AssistantProvider } from '@/components/assistant/assistant';
+import { SiteTracker } from '@/components/site-tracker';
 import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
 
@@ -56,6 +57,7 @@ export default async function CoachesPage() {
           </div>
           <CoachShowcase coaches={showcase.coaches} directory />
         </main>
+        <SiteTracker path="/coaches" />
       </AssistantProvider>
     </MomentProvider>
   );

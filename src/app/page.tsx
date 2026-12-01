@@ -40,6 +40,7 @@ import { WorldClock } from '@/components/landing/world-clock';
 import { InstagramGlyph, WhatsAppGlyph } from '@/components/landing/social-icons';
 import { AssistantButton, AssistantProvider } from '@/components/assistant/assistant';
 import { MemberStories, SquadLife, StarSessions } from '@/components/landing/video-showcase';
+import { SiteTracker } from '@/components/site-tracker';
 import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
 
@@ -659,6 +660,7 @@ export default async function Home({
           </nav>
           <small>© {now.getFullYear()} Geez Squad</small>
         </footer>
+        <SiteTracker path="/" />
       </AssistantProvider>
     </MomentProvider>
   );

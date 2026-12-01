@@ -189,7 +189,7 @@ test('role menus group daily work, keep account controls visible, and expose mob
             .analyze()
         ).violations,
       ).toEqual([]);
-      await drawer.getByRole('link', { name: 'Camera practice', exact: true }).click();
+      await drawer.getByRole('link', { name: 'Practice', exact: true }).click();
       await expect(page).toHaveURL(/view=practice/);
       await expect(quick).toHaveCount(0);
       await expect(page.getByRole('region', { name: 'Studio requests', exact: true })).toHaveCount(

@@ -279,6 +279,113 @@ try {
   assert.equal(detail.assessments[0].scores.deepSquat, 2);
   checks += 2;
 
+  // ---------- Coach logbook: online sessions, body weight, coach-logged food ----------
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  await post(coach, '/api/studio-floor', {
+    ...session,
+    id: `floor-${randomBytes(6).toString('hex')}`,
+    date: yesterday,
+    startedAt: new Date(Date.parse(`${yesterday}T06:00:00Z`)).toISOString(),
+    endedAt: new Date(Date.parse(`${yesterday}T06:40:00Z`)).toISOString(),
+    focus: 'Mobility',
+    mode: 'online',
+    bodyweightKg: 72,
+    exercises: [
+      {
+        exercise: 'hip9090',
+        name: '90/90 hip switch',
+        perSide: true,
+        sets: [{ reps: 8, loadKg: null, seconds: null }],
+      },
+    ],
+  });
+  // An online session is not a studio visit.
+  assert.equal(
+    await db.studioAttendance.count({ where: { memberId: profile.id, date: yesterday } }),
+    0,
+  );
+  await post(coach, '/api/studio-floor', { ...session, mode: 'zoom' }, 400);
+  const logbook = await json(coach, `/api/studio-floor?memberId=${profile.id}`);
+  assert.deepEqual(
+    logbook.sessions.map((row) => row.mode),
+    ['studio', 'online'],
+  );
+  assert.equal(logbook.sessions[1].exercises[0].perSide, true);
+  assert.equal(logbook.bodyweightKg, 72);
+  checks += 5;
+  // Coaches may always log food for the members they coach; it lands in the member's journal.
+  const meal = {
+    action: 'meal',
+    memberId: profile.id,
+    id: randomUUID(),
+    date: today,
+    meal: 'Breakfast',
+    description: '2 × Idli, 1 × Sambar',
+    calories: 246,
+    protein: 10,
+    carbs: 42,
+    fat: 4.4,
+    waterMl: 0,
+  };
+  await post(coach, '/api/studio-floor', meal);
+  await post(coach, '/api/studio-floor', { ...meal, calories: 250 });
+  const logged = await db.nutritionEntry.findMany({ where: { userId: member.id } });
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].loggedById, coach.id);
+  assert.equal(logged[0].calories, 250);
+  checks += 3;
+  await post(otherCoach, '/api/studio-floor', { ...meal, id: randomUUID() }, 404);
+  await post(rival, '/api/studio-floor', { ...meal, id: randomUUID() }, 404);
+  await post(member, '/api/studio-floor', { ...meal, id: randomUUID() }, 403);
+  // The member's own entries stay theirs: a coach can neither overwrite nor remove them,
+  // and cannot read them until the member shares the journal.
+  const own = randomUUID();
+  await post(member, '/api/nutrition', {
+    action: 'entry',
+    entry: { ...meal, id: own, meal: 'Snack', description: 'Private snack', calories: 90 },
+  });
+  await post(coach, '/api/studio-floor', { ...meal, id: own }, 404);
+  await post(
+    coach,
+    '/api/studio-floor',
+    { action: 'removeMeal', memberId: profile.id, id: own },
+    404,
+  );
+  let food = await json(coach, `/api/studio-floor?memberId=${profile.id}`);
+  assert.equal(food.nutrition.shared, false);
+  assert.deepEqual(
+    food.nutrition.entries.map((row) => [row.description, row.byCoach]),
+    [['2 × Idli, 1 × Sambar', true]],
+  );
+  checks += 2;
+  await post(member, '/api/nutrition', { action: 'sharing', shareWithCoach: true });
+  food = await json(coach, `/api/studio-floor?memberId=${profile.id}`);
+  assert.equal(food.nutrition.entries.length, 2);
+  checks++;
+  // The member's journal marks the coach's entry and estimates training calories.
+  const journal = await json(member, `/api/nutrition?date=${today}`);
+  assert.equal(journal.entries.find((row) => row.id === meal.id).byCoach, true);
+  assert.equal(journal.entries.find((row) => row.id === own).byCoach, false);
+  assert.ok(journal.burned[today] > 0 && journal.burned[yesterday] > 0);
+  assert.equal(JSON.stringify(journal).includes(coach.id), false);
+  checks += 4;
+  // The weekly report counts logged sessions and food.
+  const week = await json(member, '/api/weekly-report');
+  assert.equal(week.report.logbook.sessions, 2);
+  assert.equal(week.report.logbook.online, 1);
+  assert.equal(week.report.nutrition.daysLogged, 1);
+  assert.equal(week.report.nutrition.coachLogged, 1);
+  checks += 4;
+  await post(coach, '/api/studio-floor', {
+    action: 'removeMeal',
+    memberId: profile.id,
+    id: meal.id,
+  });
+  assert.equal(await db.nutritionEntry.count({ where: { id: meal.id } }), 0);
+  checks++;
+
   // ---------- Front-desk self check-in ----------
   const code =
     createHmac('sha256', process.env.BETTER_AUTH_SECRET)

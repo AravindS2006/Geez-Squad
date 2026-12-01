@@ -1,27 +1,14 @@
 'use client';
 /**
- * Studio floor: the coach's companion for in-person coaching at the studio. Today's
- * front-desk check-in code (with a full-screen view for the reception tablet), who is in the
- * studio today, and for each member a quick floor-session logger, the six-test Geez mobility
- * screen and their history calendar.
+ * Coach logbook (the "floor" view): the coach's replacement for the paper notebook, for online
+ * and studio clients. Today's front-desk check-in code (with a full-screen view for the
+ * reception tablet), who is in the studio today, and for each member the session logger
+ * (`coach-logbook.tsx`), the food logger, the six-test Geez mobility screen and their history.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  CalendarDays,
-  ClipboardPen,
-  Gauge,
-  Maximize2,
-  Minus,
-  Plus,
-  Search,
-  Timer,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { CalendarDays, ClipboardPen, Gauge, Maximize2, Search, Utensils, X } from 'lucide-react';
 import { fetchJson } from '@/lib/client';
-import { exercises as library } from '@/lib/catalog';
 import {
-  FLOOR_FOCUS,
   MOBILITY_TESTS,
   calendarDays,
   floorTotals,
@@ -33,7 +20,9 @@ import {
   type MobilityScores,
 } from '@/lib/studio-floor';
 import type { WorkspaceData } from '@/lib/types';
+import { describeSets } from '@/lib/coach-logbook';
 import { GeezLogo } from './geez-logo';
+import { LogSession, MealLog } from './coach-logbook';
 import { ActivityCalendar } from './activity-calendar';
 import { useToast } from './primitives/toast';
 import { Avatar, EmptyState, Modal, PageHeading } from './ui';
@@ -45,7 +34,7 @@ type RosterMember = {
   goal: string;
   hasAccount: boolean;
   mobility: { total: number; assessedOn: string } | null;
-  lastSession: { date: string; focus: string } | null;
+  lastSession: { date: string; focus: string; mode?: string } | null;
   checkedInAt: string | null;
 };
 type Roster = { today: string; checkInCode: string | null; members: RosterMember[] };
@@ -65,12 +54,12 @@ type MemberDetail = {
     exercises: FloorExercise[];
     energy: number | null;
     note: string;
+    mode?: string;
   }[];
   attendance: string[];
 };
 
 const ENERGY = ['😮‍💨', '😐', '🙂', '💪', '🔥'];
-const sessionId = () => `floor-${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
 
 function demoRoster(workspace: WorkspaceData): Roster {
   const today = studioDay(new Date());
@@ -103,349 +92,6 @@ function ScoreRing({ value, size = 64 }: { value: number; size?: number }) {
       <b>{value}</b>
       <small>{band.label}</small>
     </span>
-  );
-}
-
-function Stepper({
-  label,
-  value,
-  step,
-  min = 0,
-  max,
-  suffix,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  step: number;
-  min?: number;
-  max: number;
-  suffix?: string;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <div className={s.stepper} role="group" aria-label={label}>
-      <button
-        type="button"
-        aria-label={`Less ${label.toLowerCase()}`}
-        onClick={() => onChange(Math.max(min, Math.round((value - step) * 10) / 10))}
-      >
-        <Minus size={16} aria-hidden="true" />
-      </button>
-      <input
-        inputMode="decimal"
-        aria-label={label}
-        value={value}
-        onChange={(event) => {
-          const next = Number(event.target.value.replace(',', '.'));
-          if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)));
-        }}
-      />
-      {suffix && <span>{suffix}</span>}
-      <button
-        type="button"
-        aria-label={`More ${label.toLowerCase()}`}
-        onClick={() => onChange(Math.min(max, Math.round((value + step) * 10) / 10))}
-      >
-        <Plus size={16} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-function FloorSession({
-  member,
-  demo,
-  onClose,
-  onSaved,
-}: {
-  member: RosterMember;
-  demo: boolean;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [id] = useState(sessionId);
-  const [startedAt] = useState(() => new Date());
-  const [now, setNow] = useState(() => Date.now());
-  const [focus, setFocus] = useState('Strength');
-  const [items, setItems] = useState<FloorExercise[]>([]);
-  const [pick, setPick] = useState('');
-  const [custom, setCustom] = useState('');
-  const [energy, setEnergy] = useState<number | null>(null);
-  const [note, setNote] = useState('');
-  const [rest, setRest] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const toast = useToast();
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => {
-    if (rest === null) return;
-    const timer = setTimeout(() => {
-      if (rest <= 1) {
-        navigator.vibrate?.([200, 100, 200]);
-        setRest(null);
-      } else setRest(rest - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [rest]);
-  const elapsed = Math.floor((now - startedAt.getTime()) / 1000);
-  const totals = floorTotals(items);
-  const add = (exercise: string, name: string) =>
-    setItems((current) => [
-      ...current,
-      { exercise, name, sets: [{ reps: 10, loadKg: null, seconds: null }] },
-    ]);
-  const update = (index: number, next: FloorExercise) =>
-    setItems((current) => current.map((item, i) => (i === index ? next : item)));
-  async function save() {
-    setBusy(true);
-    setError('');
-    try {
-      if (!demo)
-        await fetchJson('/api/studio-floor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'session',
-            id,
-            memberId: member.id,
-            date: studioDay(startedAt),
-            startedAt: startedAt.toISOString(),
-            endedAt: new Date().toISOString(),
-            focus,
-            exercises: items,
-            energy,
-            note,
-          }),
-        });
-      toast.show(
-        demo
-          ? 'Sample studio: the session is not saved.'
-          : `Session saved · ${totals.sets} sets · ${totals.reps} reps${totals.volume ? ` · ${totals.volume} kg moved` : ''}`,
-        'success',
-      );
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'The session could not be saved. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal title={`Floor session · ${member.name}`} onClose={onClose} wide>
-      <div className={s.session}>
-        <div className={s.sessionBar}>
-          <span className={s.clock} aria-label="Session time">
-            <Timer size={16} aria-hidden="true" />
-            {String(Math.floor(elapsed / 60)).padStart(2, '0')}:
-            {String(elapsed % 60).padStart(2, '0')}
-          </span>
-          <div className={s.chips} role="group" aria-label="Session focus">
-            {FLOOR_FOCUS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={focus === value}
-                onClick={() => setFocus(value)}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-        </div>
-        {items.length === 0 && (
-          <p className={s.hint}>Add the first exercise. Sets copy the previous set to save taps.</p>
-        )}
-        <ol className={s.exercises}>
-          {items.map((item, index) => (
-            <li key={`${item.exercise}-${index}`} className={s.exercise}>
-              <header>
-                <strong>{item.name}</strong>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Remove ${item.name}`}
-                  onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
-                >
-                  <Trash2 size={16} aria-hidden="true" />
-                </button>
-              </header>
-              {item.sets.map((set, setIndex) => (
-                <div className={s.setRow} key={setIndex}>
-                  <span className={s.setNumber}>Set {setIndex + 1}</span>
-                  <Stepper
-                    label="Reps"
-                    value={set.reps}
-                    step={1}
-                    max={500}
-                    onChange={(reps) =>
-                      update(index, {
-                        ...item,
-                        sets: item.sets.map((value, i) =>
-                          i === setIndex ? { ...value, reps } : value,
-                        ),
-                      })
-                    }
-                  />
-                  <Stepper
-                    label="Load"
-                    value={set.loadKg ?? 0}
-                    step={2.5}
-                    max={500}
-                    suffix="kg"
-                    onChange={(loadKg) =>
-                      update(index, {
-                        ...item,
-                        sets: item.sets.map((value, i) =>
-                          i === setIndex ? { ...value, loadKg: loadKg || null } : value,
-                        ),
-                      })
-                    }
-                  />
-                  {item.sets.length > 1 && (
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Remove set ${setIndex + 1}`}
-                      onClick={() =>
-                        update(index, { ...item, sets: item.sets.filter((_, i) => i !== setIndex) })
-                      }
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <button
-                type="button"
-                className={s.addSet}
-                disabled={item.sets.length >= 12}
-                onClick={() =>
-                  update(index, { ...item, sets: [...item.sets, { ...item.sets.at(-1)! }] })
-                }
-              >
-                <Plus size={16} aria-hidden="true" /> Add set
-              </button>
-            </li>
-          ))}
-        </ol>
-        <div className={s.addRow}>
-          <label className={s.visuallyHidden} htmlFor={`${id}-pick`}>
-            Add an exercise from the library
-          </label>
-          <select
-            id={`${id}-pick`}
-            value={pick}
-            disabled={items.length >= 20}
-            onChange={(event) => {
-              const exercise = library.find((value) => value.id === event.target.value);
-              if (exercise) add(exercise.id, exercise.name);
-              setPick('');
-            }}
-          >
-            <option value="">Add from the library…</option>
-            {[...new Set(library.map((value) => value.group))].map((group) => (
-              <optgroup key={group} label={group}>
-                {library
-                  .filter((value) => value.group === group)
-                  .map((value) => (
-                    <option key={value.id} value={value.id}>
-                      {value.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-          <form
-            className={s.customRow}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!custom.trim()) return;
-              add(
-                `custom-${custom.trim().toLowerCase().replace(/\W+/g, '-').slice(0, 30)}`,
-                custom.trim(),
-              );
-              setCustom('');
-            }}
-          >
-            <label className={s.visuallyHidden} htmlFor={`${id}-custom`}>
-              Custom exercise name
-            </label>
-            <input
-              id={`${id}-custom`}
-              value={custom}
-              maxLength={60}
-              placeholder="Or type any exercise"
-              onChange={(event) => setCustom(event.target.value)}
-            />
-            <button type="submit" className="button outline" disabled={items.length >= 20}>
-              Add
-            </button>
-          </form>
-        </div>
-        <div className={s.restRow} role="group" aria-label="Rest timer">
-          <span>
-            <Timer size={16} aria-hidden="true" /> Rest
-          </span>
-          {[60, 90, 120].map((seconds) => (
-            <button key={seconds} type="button" onClick={() => setRest(seconds)}>
-              {seconds}s
-            </button>
-          ))}
-          {rest !== null && (
-            <b className={s.restLeft} role="timer" aria-live="off">
-              {rest}s
-            </b>
-          )}
-        </div>
-        <div className={s.energy} role="group" aria-label="How did they feel?">
-          <span>Energy</span>
-          {ENERGY.map((face, index) => (
-            <button
-              key={face}
-              type="button"
-              aria-pressed={energy === index + 1}
-              aria-label={`Energy ${index + 1} of 5`}
-              onClick={() => setEnergy(index + 1)}
-            >
-              {face}
-            </button>
-          ))}
-        </div>
-        <label className={s.note}>
-          Coach note
-          <textarea
-            rows={2}
-            maxLength={1000}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="Cues, wins, anything to remember next time"
-          />
-        </label>
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer className={s.sessionFoot}>
-          <span>
-            {totals.sets} sets · {totals.reps} reps
-            {totals.volume ? ` · ${totals.volume} kg` : ''}
-          </span>
-          <button
-            type="button"
-            className="button dark"
-            disabled={busy || !items.length}
-            onClick={() => void save()}
-          >
-            {busy ? 'Saving…' : 'Finish & save'}
-          </button>
-        </footer>
-      </div>
-    </Modal>
   );
 }
 
@@ -608,7 +254,7 @@ function History({ member, onClose }: { member: RosterMember; onClose: () => voi
     [detail],
   );
   return (
-    <Modal title={`${member.name} · studio history`} onClose={onClose} wide>
+    <Modal title={`${member.name} · logbook history`} onClose={onClose} wide>
       {error && (
         <p className="inline-error" role="alert">
           {error}
@@ -636,25 +282,23 @@ function History({ member, onClose }: { member: RosterMember; onClose: () => voi
               </ol>
             </section>
           )}
-          <section className={s.sessionList} aria-label="Floor sessions">
-            <h3>Floor sessions</h3>
-            {!detail.sessions.length && <p className={s.hint}>No floor sessions logged yet.</p>}
+          <section className={s.sessionList} aria-label="Logged sessions">
+            <h3>Logged sessions</h3>
+            {!detail.sessions.length && <p className={s.hint}>No sessions logged yet.</p>}
             {detail.sessions.map((row) => {
               const totals = floorTotals(row.exercises);
               return (
                 <details key={row.id}>
                   <summary>
-                    <b>{row.date}</b> · {row.focus || 'Session'} · {totals.sets} sets
+                    <b>{row.date}</b> · {row.mode === 'online' ? 'Online' : 'Studio'} ·{' '}
+                    {row.focus || 'Session'} · {totals.sets} sets
                     {totals.volume ? ` · ${totals.volume} kg` : ''}
                     {row.energy ? ` · ${ENERGY[row.energy - 1]}` : ''}
                   </summary>
                   <ul>
                     {row.exercises.map((exercise, index) => (
                       <li key={index}>
-                        {exercise.name}:{' '}
-                        {exercise.sets
-                          .map((set) => `${set.reps}${set.loadKg ? ` × ${set.loadKg} kg` : ''}`)
-                          .join(', ')}
+                        {exercise.name}: {describeSets(exercise)}
                       </li>
                     ))}
                   </ul>
@@ -700,7 +344,7 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<{
-    kind: 'session' | 'screen' | 'history';
+    kind: 'session' | 'food' | 'screen' | 'history';
     member: RosterMember;
   } | null>(null);
   const [kiosk, setKiosk] = useState(false);
@@ -725,9 +369,9 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
   return (
     <div className={s.floor}>
       <PageHeading
-        eyebrow="IN THE STUDIO"
-        title="Studio floor"
-        text="Log in-person sessions, score mobility and see who is in the studio today."
+        eyebrow="COACH LOGBOOK"
+        title="Coach logbook"
+        text="Your notebook, online and in the studio: log what each member did and ate, see what they did last time, score mobility and see who is in today."
       />
       {error && (
         <p className="inline-error" role="alert">
@@ -796,7 +440,9 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
                 <strong>{member.name}</strong>
                 <small>
                   {member.goal || 'No goal set'}
-                  {member.lastSession ? ` · last session ${member.lastSession.date}` : ''}
+                  {member.lastSession
+                    ? ` · last ${member.lastSession.mode === 'online' ? 'online ' : ''}session ${member.lastSession.date}`
+                    : ''}
                 </small>
                 <span className={s.badges}>
                   {member.checkedInAt && <span className={s.inBadge}>In today</span>}
@@ -814,7 +460,14 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
                   className="button dark"
                   onClick={() => setMode({ kind: 'session', member })}
                 >
-                  <ClipboardPen size={16} aria-hidden="true" /> Session
+                  <ClipboardPen size={16} aria-hidden="true" /> Log session
+                </button>
+                <button
+                  type="button"
+                  className="button outline"
+                  onClick={() => setMode({ kind: 'food', member })}
+                >
+                  <Utensils size={16} aria-hidden="true" /> Food
                 </button>
                 <button
                   type="button"
@@ -839,7 +492,7 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
         </ul>
       </section>
       {mode?.kind === 'session' && (
-        <FloorSession
+        <LogSession
           member={mode.member}
           demo={demo}
           onClose={() => setMode(null)}
@@ -848,6 +501,9 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
             void load();
           }}
         />
+      )}
+      {mode?.kind === 'food' && (
+        <MealLog member={mode.member} demo={demo} onClose={() => setMode(null)} />
       )}
       {mode?.kind === 'screen' && (
         <MobilityScreen

@@ -1,0 +1,99 @@
+/*
+ * Coach inspector: the assistant's per-set counts with a stepper to fix them. Uses the live
+ * room's graphite tokens there, and the workspace tokens anywhere else.
+ */
+.counts {
+  display: grid;
+  gap: 8px;
+}
+.head {
+  display: grid;
+  gap: 2px;
+}
+.head strong {
+  font-size: var(--fs-sm);
+}
+.head span,
+.empty,
+.status {
+  margin: 0;
+  color: var(--meeting-muted, var(--text-2));
+  font-size: var(--fs-xs);
+}
+.status:empty {
+  display: none;
+}
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--meeting-line, var(--border-1));
+  border-radius: var(--radius-md);
+}
+.what {
+  display: grid;
+  min-width: 0;
+}
+.what b {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.what small {
+  color: var(--meeting-muted, var(--text-2));
+  font-size: var(--fs-xs);
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stepper button,
+.save {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--meeting-line, var(--border-2));
+  border-radius: var(--radius-md);
+  background: var(--meeting-raised, var(--surface-1));
+  color: inherit;
+  cursor: pointer;
+}
+.stepper button:disabled,
+.save:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.stepper output {
+  min-width: 34px;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+.save {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  justify-content: center;
+  gap: 6px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-1);
+  font-weight: 700;
+}
+.stepper button:focus-visible,
+.save:focus-visible {
+  outline: 2px solid var(--meeting-text, var(--focus-ring));
+  outline-offset: 2px;
+}

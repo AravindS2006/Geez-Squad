@@ -35,6 +35,7 @@ export function CalorieTracker({
   canSetTarget,
   busy,
   onUseTarget,
+  burned = null,
 }: {
   /** The journal window (the seven days ending on `date`). */
   entries: NutritionEntry[];
@@ -45,6 +46,8 @@ export function CalorieTracker({
   canSetTarget: boolean;
   busy: boolean;
   onUseTarget: (calories: number) => Promise<boolean>;
+  /** Estimated kcal burned in training on `date`, or null when none was logged. */
+  burned?: number | null;
 }) {
   const day = calorieDay(
     entries.filter((entry) => entry.date === date),
@@ -139,6 +142,12 @@ export function CalorieTracker({
           ))}
         </ul>
       </div>
+      {burned ? (
+        <p className={s.note}>
+          Training burned about <b>{kcal(burned)} kcal</b> this day (estimate from logged sessions)
+          · net intake <b>{kcal(day.eaten - burned)} kcal</b>.
+        </p>
+      ) : null}
       {day.unknown > 0 && (
         <p className={s.note}>
           {day.unknown} {day.unknown === 1 ? 'entry has' : 'entries have'} no calories yet

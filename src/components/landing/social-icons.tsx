@@ -24,14 +24,6 @@ export function WhatsAppGlyph({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
-export function YouTubeGlyph({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none">
-      <rect x="2.5" y="5.5" width="19" height="13" rx="4" stroke="currentColor" strokeWidth="2" />
-      <path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor" />
-    </svg>
-  );
-}
 export function FacebookGlyph({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none">

@@ -24,6 +24,16 @@ export const ACTIVITIES: Activity[] = [
   { id: 'walk', label: 'Brisk walk', emoji: '🚶', met: 4.3 },
 ];
 
+/** MET values by library group (Compendium-style ranges for bodyweight training). */
+export const GROUP_MET: Record<string, number> = {
+  Mobility: 2.8,
+  Core: 3.8,
+  'Lower body': 5,
+  'Upper body': 4.5,
+  Strength: 5,
+  Conditioning: 8,
+};
+
 /** Estimated kcal burned: MET × 3.5 × kg ÷ 200 per minute, rounded. */
 export function burnedKcal(met: number, weightKg: number, minutes: number): number {
   if (!(met > 0) || !(weightKg > 0) || !(minutes > 0)) return 0;

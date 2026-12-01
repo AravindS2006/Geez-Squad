@@ -26,6 +26,8 @@ import {
 import { Avatar } from './ui';
 import { useCornerDrag } from './use-corner-drag';
 import { QuickCues } from './live-coach-kit';
+import { CountCorrections } from './count-corrections';
+import type { ExerciseDefinition } from '@/lib/exercise-library';
 
 const selfPreviewKey = 'geez-squad:coach-preview-corner:v1';
 /** Matches the scrolling grid's smallest row on short screens. */
@@ -56,6 +58,7 @@ export function CoachMonitor({
   connected,
   busy,
   selfVideo,
+  customExercises,
 }: {
   item: ClassView;
   remote: Participant[];
@@ -72,6 +75,8 @@ export function CoachMonitor({
   connected: boolean;
   busy: boolean;
   selfVideo: ReactNode;
+  /** The studio's own exercises, for naming sets in the count corrections. */
+  customExercises?: ExerciseDefinition[];
 }) {
   const [query, setQuery] = useState('');
   const [attentionOnly, setAttentionOnly] = useState(false);
@@ -485,7 +490,7 @@ export function CoachMonitor({
                   {selectedMetric
                     ? ['manual', 'timer'].includes(selectedMetric.measurementSource ?? '')
                       ? 'Manual tracking · coach observation'
-                      : `${Math.round(selectedMetric.confidence * 100)}% landmark confidence`
+                      : `Assistant count · ${Math.round(selectedMetric.confidence * 100)}% landmark confidence`
                     : 'Waiting for a fresh summary'}
                 </span>
               </div>
@@ -509,6 +514,15 @@ export function CoachMonitor({
                     ? 'Tempo —'
                     : `${selectedMetric.repSeconds.toFixed(1)}s / rep`}
                 </small>
+              )}
+              {!demo && (
+                <CountCorrections
+                  key={selected.id}
+                  classId={item.id}
+                  userId={selected.id}
+                  name={selected.name}
+                  customExercises={customExercises}
+                />
               )}
               <QuickCues
                 disabled={item.status !== 'live'}

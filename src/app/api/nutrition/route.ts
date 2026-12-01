@@ -5,6 +5,7 @@ import { ApiError, requireUser, readJson, rateLimit, safeError } from '@/lib/sec
 import { nutritionCommandSchema, emptyNutritionProfile } from '@/lib/nutrition';
 import { requireNutritionAccess } from '@/lib/nutrition-access';
 import { addDays, studioToday } from '@/lib/studio-operations';
+import { loadBurned } from '@/lib/energy-server';
 async function get(request: Request) {
   try {
     const actor = await requireUser();
@@ -20,16 +21,22 @@ async function get(request: Request) {
       throw new ApiError(400, 'Choose a valid journal date.');
     return await db.$transaction(async (tx) => {
       await requireNutritionAccess(actor.id, userId, tx);
-      const [profile, entries] = await Promise.all([
+      const [profile, entries, burned] = await Promise.all([
         tx.nutritionProfile.findUnique({ where: { userId } }),
         tx.nutritionEntry.findMany({
           where: { userId, date: { gte: addDays(date, -6), lte: date } },
           orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
           take: 701,
         }),
+        loadBurned(tx, userId, addDays(date, -6), date),
       ]);
       return NextResponse.json(
-        { profile: profile ?? emptyNutritionProfile, entries, canEditJournal: actor.id === userId },
+        {
+          profile: profile ?? emptyNutritionProfile,
+          entries: entries.map(({ loggedById, ...entry }) => ({ ...entry, byCoach: !!loggedById })),
+          burned,
+          canEditJournal: actor.id === userId,
+        },
         { headers: { 'Cache-Control': 'private, no-store' } },
       );
     });

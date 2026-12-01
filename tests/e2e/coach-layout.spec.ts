@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { PrismaClient } from '@prisma/client';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
-import { addPoseFixture } from './support/pose-fixture';
+import { addPoseFixture, moveThroughAngles } from './support/pose-fixture';
 
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
@@ -293,8 +293,9 @@ test('a trainee can switch between the three coach views without replacing worko
           Math.min(card.x + card.width, picker.x + picker.width) > Math.max(card.x, picker.x) &&
           Math.min(card.y + card.height, picker.y + picker.height) > Math.max(card.y, picker.y);
         expect(coversPicker, `${position} at ${viewport.width}`).toBe(false);
-        // The set controls stay usable in the card.
-        await expect(page.getByRole('button', { name: 'Start set' })).toBeInViewport();
+        // Counting is the coach's assistant: the trainee sees no set controls or count.
+        await expect(page.getByRole('button', { name: 'Start set' })).toBeHidden();
+        await expect(page.getByTestId('cumulative-reps')).toBeHidden();
         await expect(analyzer).toHaveAttribute('data-layout-fixture', fixtureId);
       }
       await expect(feed).toBeVisible();
@@ -316,23 +317,27 @@ test('a trainee can switch between the three coach views without replacing worko
     await expect(size).toHaveValue('small');
     await expect(feed).toBeVisible();
     await expectInsideCamera();
-    const cue = page.locator('.analyzer-cue');
-    const cueText = cue.locator('p');
-    const fullCue = await cueText.textContent();
-    const compactCueBox = await cue.boundingBox();
-    const footerBox = await page.locator('.analyzer-footer').boundingBox();
-    expect(compactCueBox!.height).toBeLessThanOrEqual(40);
-    expect(footerBox!.height).toBeLessThanOrEqual(120);
-    const expandCue = page.getByRole('button', { name: 'Expand coaching cue' });
-    await expect(expandCue).toHaveAttribute('aria-expanded', 'false');
-    await expandCue.click();
-    const collapseCue = page.getByRole('button', { name: 'Collapse coaching cue' });
-    await expect(collapseCue).toHaveAttribute('aria-expanded', 'true');
-    await expect(cueText).toHaveText(fullCue!);
-    expect(await cueText.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
-    await collapseCue.click();
-    await expect(expandCue).toHaveAttribute('aria-expanded', 'false');
-    expect((await cue.boundingBox())!.height).toBeLessThanOrEqual(40);
+    // No tracking cue, count, countdown or set footer for the trainee: a plain video call.
+    for (const selector of [
+      '.analyzer-footer',
+      '.analysis-strip',
+      '.start-countdown',
+      '.camera-bottom',
+    ])
+      await expect(page.locator(selector)).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Workout settings' })).toBeHidden();
+    // The coach's assistant arms the set by itself and counts, with nothing shown to the
+    // trainee: hold the start position, then one squat, without touching any control.
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.locator('.camera-analyzer[data-pose-tracked="true"]')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Pause set', exact: true, includeHidden: true }),
+    ).toBeAttached({ timeout: 15000 });
+    await moveThroughAngles(page, [165, 150, 135, 120, 105, 95]);
+    await page.waitForTimeout(350);
+    await moveThroughAngles(page, [105, 120, 135, 150, 165, 180]);
+    await expect(page.getByTestId('cumulative-reps')).toHaveText('01');
+    await expect(page.getByTestId('cumulative-reps')).toBeHidden();
     await mkdir('docs/screenshots', { recursive: true });
     await page.screenshot({ path: 'docs/screenshots/compact-trainee-mobile.png' });
     await page.screenshot({ path: 'docs/screenshots/floating-coach-mobile.png' });

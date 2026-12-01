@@ -25,10 +25,13 @@ import {
   buildSessionReport,
   buildWeeklyReport,
   type ReportCheckIn,
+  type ReportLogbookSession,
+  type ReportMeal,
   type ReportSet,
   type SessionReport,
   type WeeklyReport,
 } from './session-report';
+import { floorExerciseSchema } from './studio-floor';
 import type { ExerciseDefinition } from './exercise-library';
 
 type Tx = Prisma.TransactionClient;
@@ -235,6 +238,13 @@ export async function loadWeeklyReport(
     take: 30,
   });
   const customExercises = studio ? await studioCustomExercises(tx, studio.id) : [];
+  const { logbook, meals, nutritionTarget } = await weeklyLogbook(tx, {
+    self,
+    userId,
+    studioId: studio?.id ?? null,
+    since: since && since > from ? since : from,
+    now,
+  });
   return {
     report: buildWeeklyReport({
       trainee: { id: trainee.id, name: trainee.name },
@@ -243,9 +253,100 @@ export async function loadWeeklyReport(
       now,
       timeZone: 'Asia/Kolkata',
       customExercises,
+      logbook,
+      meals,
+      nutritionTarget,
     }),
     studioName: studio?.name ?? 'Geez Squad',
     traineeEmail: trainee.email,
     customExercises,
+  };
+}
+
+const studioDayOf = (at: Date) => new Date(at.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+
+/**
+ * Coach logbook sessions and food entries for the weekly report. The trainee sees their own
+ * (every studio); a coach or admin sees this studio's sessions from the assignment date and,
+ * from the food journal, the meals coaches logged plus the trainee's own entries only when
+ * the trainee shares their journal (nutrition stays private by default).
+ */
+async function weeklyLogbook(
+  tx: Tx,
+  {
+    self,
+    userId,
+    studioId,
+    since,
+    now,
+  }: { self: boolean; userId: string; studioId: string | null; since: Date; now: Date },
+): Promise<{
+  logbook: ReportLogbookSession[];
+  meals: ReportMeal[];
+  nutritionTarget: { calories: number | null; protein: number | null } | null;
+}> {
+  const members = await tx.studioMember.findMany({
+    where: { userId, ...(self || !studioId ? {} : { studioId }) },
+    select: { id: true },
+  });
+  const fromDay = studioDayOf(since);
+  const today = studioDayOf(now);
+  const [sessions, profile] = await Promise.all([
+    members.length
+      ? tx.studioSession.findMany({
+          where: { memberId: { in: members.map((m) => m.id) }, date: { gte: fromDay, lte: today } },
+          orderBy: [{ date: 'desc' }, { startedAt: 'desc' }],
+          take: 60,
+          select: {
+            date: true,
+            mode: true,
+            startedAt: true,
+            endedAt: true,
+            bodyweightKg: true,
+            exercises: true,
+          },
+        })
+      : [],
+    tx.nutritionProfile.findUnique({
+      where: { userId },
+      select: { shareWithCoach: true, calories: true, protein: true },
+    }),
+  ]);
+  const readable = self || !!profile?.shareWithCoach;
+  const weekFrom = studioDayOf(new Date(Math.max(since.getTime(), now.getTime() - 7 * 86400000)));
+  const entries = await tx.nutritionEntry.findMany({
+    where: {
+      userId,
+      date: { gte: weekFrom, lte: today },
+      ...(readable ? {} : { loggedById: { not: null } }),
+    },
+    select: { date: true, meal: true, calories: true, protein: true, loggedById: true },
+    take: 700,
+  });
+  return {
+    logbook: sessions.map((row) => ({
+      date: row.date,
+      mode: row.mode,
+      bodyweightKg: row.bodyweightKg,
+      minutes: row.endedAt
+        ? Math.max(0, Math.round((row.endedAt.getTime() - row.startedAt.getTime()) / 60000))
+        : null,
+      exercises: Array.isArray(row.exercises)
+        ? row.exercises.flatMap((item) => {
+            const parsed = floorExerciseSchema.safeParse(item);
+            return parsed.success ? [parsed.data] : [];
+          })
+        : [],
+    })),
+    meals: entries.map((row) => ({
+      date: row.date,
+      meal: row.meal,
+      calories: row.calories,
+      protein: row.protein,
+      byCoach: !!row.loggedById,
+    })),
+    nutritionTarget: readable
+      ? { calories: profile?.calories ?? null, protein: profile?.protein ?? null }
+      : null,
   };
 }

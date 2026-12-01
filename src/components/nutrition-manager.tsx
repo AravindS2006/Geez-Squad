@@ -1,4 +1,6 @@
 'use client';
+import { FoodWriter } from './food-writer';
+import { journalEntries } from './coach-logbook';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { WorkspaceData } from '@/lib/types';
 import { fetchJson } from '@/lib/client';
@@ -322,6 +324,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
             date={date}
             days={days}
             target={data.profile.calories}
+            burned={data.burned?.[date] ?? null}
             own={own}
             canSetTarget
             busy={busy}
@@ -417,7 +420,10 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                         {MEAL_EMOJI[e.meal as Meal] ?? '🍽️'}
                       </span>
                       <div>
-                        <span className="eyebrow">{e.meal}</span>
+                        <span className="eyebrow">
+                          {e.meal}
+                          {e.byCoach ? ' · logged by your coach' : ''}
+                        </span>
                         <strong>{e.description}</strong>
                         <small>
                           {[
@@ -456,6 +462,22 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                 </ul>
               ) : (
                 <p>No entries for this day.</p>
+              )}
+              {own && !editing && (
+                <FoodWriter
+                  busy={busy}
+                  onSave={async (parsed, meal) => {
+                    let saved = true;
+                    for (const entry of journalEntries(parsed, meal))
+                      saved =
+                        saved &&
+                        (await save({
+                          action: 'entry',
+                          entry: { id: crypto.randomUUID(), date, ...entry },
+                        }));
+                    return saved;
+                  }}
+                />
               )}
               {own && !editing && (
                 <div className="nutrition-quick">

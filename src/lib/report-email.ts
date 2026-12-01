@@ -197,7 +197,7 @@ export function sessionReportEmail(
       report.corrective.title,
       `<p style="margin:0 0 12px;font:400 14px/1.55 ${sans};color:${c.text2};">${escapeHtml(report.corrective.summary)}</p>${planTable(report.corrective.blocks, options.custom ?? [])}`,
     ),
-    `<tr><td class="gs-pad" style="padding:18px 44px 0;font:400 12px/1.6 ${sans};color:${c.text3};">Calories are an estimate from active time and ${report.calories.basis === 'check-in' ? 'your latest check-in bodyweight' : 'an average bodyweight'}. Form figures estimate visible movement from your camera and are not a medical assessment.</td></tr>`,
+    `<tr><td class="gs-pad" style="padding:18px 44px 0;font:400 12px/1.6 ${sans};color:${c.text3};">Calories are an estimate from active time and ${report.calories.basis === 'check-in' ? 'your latest check-in bodyweight' : 'an average bodyweight'}. Scores are your coach's estimates, not a medical assessment.</td></tr>`,
   ].join('\n');
   return shell({
     subject: `Your ${options.studioName ?? 'Geez Squad'} session report: ${report.scores.overall}/100`,

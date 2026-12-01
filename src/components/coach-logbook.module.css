@@ -1,0 +1,139 @@
+/* Coach logbook additions on top of the studio floor session styles. */
+.inline {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.inline input {
+  min-height: 44px;
+}
+.notebook {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.notebook > label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.notebook textarea {
+  width: 100%;
+  font-family: inherit;
+}
+.notebookActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.skipped {
+  margin: 0;
+  color: var(--warning);
+  font-size: var(--fs-sm);
+}
+.memory {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.memory b {
+  color: var(--text-1);
+}
+.exerciseFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.check {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.numbers > div {
+  display: grid;
+  gap: 4px;
+}
+.numbers > div > span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.estimate {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.dayTotal {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.preview {
+  display: grid;
+  gap: 6px;
+}
+.preview ul,
+.entries {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  font-size: var(--fs-sm);
+}
+.preview small,
+.entries small {
+  color: var(--text-2);
+}
+.totalLine {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.entries li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}

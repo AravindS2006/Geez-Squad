@@ -123,27 +123,18 @@ test('a trainee on a phone sees their own camera as the main view during a live 
         viewport.height < 600 ? 0.52 : viewport.height < 800 ? 0.7 : 0.75,
       );
       expect(camera.width).toBeGreaterThanOrEqual(viewport.width - 24);
-      // The mode links share the camera's top bar instead of taking a row above it.
-      const links = (await page.locator('.workout-capability').boundingBox())!;
-      expect(links.y).toBeGreaterThanOrEqual(camera.y);
-      expect(links.y + links.height).toBeLessThanOrEqual(camera.y + 64);
+      // Counting is the coach's assistant: no tracking links, count or set footer here.
+      for (const hidden of ['.workout-capability', '.analyzer-hud', '.analyzer-footer'])
+        await expect(page.locator(hidden)).toBeHidden();
       // The coach tile stays inside the camera and clear of the trainee's own readouts.
       const tile = (await page.locator('.coach-stage').boundingBox())!;
       expect(tile.x).toBeGreaterThanOrEqual(camera.x);
       expect(tile.y).toBeGreaterThanOrEqual(camera.y);
       expect(tile.x + tile.width).toBeLessThanOrEqual(camera.x + camera.width);
       expect(tile.y + tile.height).toBeLessThanOrEqual(camera.y + camera.height);
-      // Live rooms hide the pose badge from trainees; the settings button and rep count remain.
-      await expect(page.locator('.tracking-badge')).toBeHidden();
-      for (const readout of ['.analyzer-settings-button', '.analyzer-hud']) {
-        const r = (await page.locator(readout).boundingBox())!;
-        const apart =
-          r.x + r.width <= tile.x ||
-          tile.x + tile.width <= r.x ||
-          r.y + r.height <= tile.y ||
-          tile.y + tile.height <= r.y;
-        expect(apart, `coach tile clear of ${readout}`).toBe(true);
-      }
+      // Live rooms hide every tracking readout from trainees.
+      for (const readout of ['.tracking-badge', '.analyzer-settings-button'])
+        await expect(page.locator(readout)).toBeHidden();
       // The coach cue is a banner over the header instead of a row taken from the camera.
       const cueBox = (await cue.boundingBox())!;
       const header = (await page.locator('.meeting-header').boundingBox())!;

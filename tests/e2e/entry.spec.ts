@@ -218,7 +218,7 @@ test('member stories, celebrity sessions and squad videos open in the story play
   expect(clip.headers()['content-type']).toBe('video/mp4');
 });
 
-test('studio admins see anonymous traffic from the public site', async ({ browser, page }) => {
+test('studio admins see how many people visit the public site', async ({ browser, page }) => {
   const email = `traffic-admin-${randomUUID()}@example.test`;
   const address = testAddress();
   const visitorAddress = testAddress();
@@ -252,50 +252,37 @@ test('studio admins see anonymous traffic from the public site', async ({ browse
       data: { createdAt: new Date('2000-01-01T00:00:00Z') },
     });
 
+    // Two pages on the same day are one visitor. Each page counts once it has loaded.
     const site = await visitor.newPage();
-    await site.goto('/?utm_source=instagram&utm_campaign=e2e-launch');
-    const stories = site.getByRole('list', { name: 'Member stories' });
-    await stories.scrollIntoViewIfNeeded();
-    await stories.getByRole('button').first().click();
-    await expect(site.getByRole('dialog', { name: 'Akshaya' })).toBeVisible();
-    await site.keyboard.press('Escape');
-    await site.getByRole('button', { name: 'Book a free trial' }).first().click();
-    await expect(site.getByRole('dialog', { name: 'Geez Squad assistant' })).toBeVisible();
+    const beacon = () =>
+      site.waitForResponse((response) => response.url().endsWith('/api/site-events'));
+    await Promise.all([beacon(), site.goto('/?utm_source=instagram&utm_campaign=e2e-launch')]);
+    await Promise.all([beacon(), site.goto('/coaches')]);
     await site.close({ runBeforeUnload: true });
 
     await expect
-      .poll(
-        async () =>
-          (
-            await db.siteEvent.groupBy({
-              by: ['kind'],
-              where: { studioId: studio.id },
-            })
-          )
-            .map((row) => row.kind)
-            .sort()
-            .join(','),
-        { timeout: 15000 },
-      )
-      .toMatch(/assistant.*section.*video.*view/);
+      .poll(async () => db.siteEvent.count({ where: { studioId: studio.id, kind: 'view' } }), {
+        timeout: 15000,
+      })
+      .toBe(2);
     const rows = await db.siteEvent.findMany({ where: { studioId: studio.id } });
+    expect(new Set(rows.map((row) => row.visitor)).size).toBe(1);
+    // Only the page, the studio day and the daily key: no address, source or device.
     expect(JSON.stringify(rows)).not.toContain(visitorAddress);
-    expect(rows.find((row) => row.kind === 'view')).toMatchObject({
-      path: '/',
-      source: 'instagram',
-      campaign: 'e2e-launch',
-      device: 'desktop',
-    });
+    expect(
+      rows.map((row) => [row.path, row.source, row.campaign, row.device, row.country]),
+    ).toEqual(
+      expect.arrayContaining([
+        ['/', '', '', '', ''],
+        ['/coaches', '', '', '', ''],
+      ]),
+    );
 
     await page.goto('/app?view=site-traffic');
-    await expect(page.getByRole('heading', { name: 'Site traffic', level: 1 })).toBeVisible();
-    await expect(page.getByText(/(person|people) on the site now/)).toBeVisible();
-    const sources = page.getByRole('table', { name: 'Source' });
-    await expect(sources.getByRole('rowheader', { name: 'Instagram' })).toBeVisible();
-    await expect(page.getByRole('table', { name: 'Campaign' })).toContainText('e2e-launch');
-    await expect(
-      page.getByRole('table', { name: 'Video plays and how much was watched' }),
-    ).toContainText('Akshaya');
+    await expect(page.getByRole('heading', { name: 'Site visitors', level: 1 })).toBeVisible();
+    const visitors = page.getByRole('list', { name: 'Visitors' });
+    for (const label of ['Today', 'Last 7 days', 'Last 30 days'])
+      await expect(visitors.getByRole('listitem', { name: `${label}: 1 visitor` })).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('site-traffic.png'), fullPage: true });
   } finally {
     await visitor.close();

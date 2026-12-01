@@ -25,7 +25,6 @@ import {
   videoSrc,
   type LandingVideo,
 } from '@/lib/landing-videos';
-import { trackSite } from '@/lib/site-track';
 import v from './videos.module.css';
 
 type Controls = { toggle: () => void; restart: () => void };
@@ -259,21 +258,6 @@ function Clip({
   const [ended, setEnded] = useState(false);
   const [waiting, setWaiting] = useState(true);
   const last = index === videos.length - 1;
-  // The furthest point reached, reported once for site traffic (plays and completion).
-  const watchedRef = useRef(0);
-  useEffect(() => {
-    let reported = false;
-    const report = () => {
-      if (reported) return;
-      reported = true;
-      trackSite('video', video.id, Math.round(watchedRef.current * 100));
-    };
-    window.addEventListener('pagehide', report);
-    return () => {
-      window.removeEventListener('pagehide', report);
-      report();
-    };
-  }, [video.id]);
 
   const toggle = useCallback(() => {
     const node = player.current;
@@ -347,10 +331,8 @@ function Clip({
           if (!node.duration) return;
           const at = node.currentTime / node.duration;
           setProgress(at);
-          watchedRef.current = Math.max(watchedRef.current, node.ended ? 1 : at);
         }}
         onEnded={() => {
-          watchedRef.current = 1;
           setProgress(1);
           setEnded(true);
           onEnded();

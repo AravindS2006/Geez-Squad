@@ -857,19 +857,20 @@
 }
 
 /*
- * Live sessions give trainees a plain video-call look (studio request): no skeleton, no
- * pose badges, technique or confidence readouts. The rep count stays. Hidden with CSS so the
- * analyzer DOM, stream and counters are untouched.
+ * Live sessions: counting is the coach's assistant and the trainee sees a plain video call
+ * (studio request, December 2026). No skeleton, rep count, countdown, set controls, tracking
+ * cues or settings; sets arm by themselves and the coach corrects counts. Hidden with CSS so
+ * the analyzer DOM, stream and counters are untouched.
  */
 .analyzer-discreet .tracking-badge,
-.analyzer-discreet .analysis-strip > div:not(:first-child),
-.analyzer-discreet .camera-bottom > span:last-child,
+.analyzer-discreet .analysis-strip,
+.analyzer-discreet .start-countdown,
+.analyzer-discreet .camera-bottom,
+.analyzer-discreet .analyzer-settings-button,
+.analyzer-discreet .analyzer-footer,
 .analyzer-discreet .analyzer-tools,
 .analyzer-discreet .analyzer-live-details,
+.workout-player-discreet:has(> .analyzer-discreet) > .workout-capability,
 .workout-player-discreet .workout-capability > span:first-child {
   display: none !important;
-}
-.analyzer-discreet .analysis-strip {
-  grid-template-columns: auto;
-  width: auto;
 }

@@ -1162,17 +1162,6 @@
   align-items: center;
   gap: clamp(36px, 6vw, 96px);
 }
-.aboutPhoto {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  border-radius: 4px;
-  background: var(--lx-card);
-  overflow: visible;
-}
-.aboutPhoto img {
-  object-fit: cover;
-  border-radius: 4px;
-}
 .yearsBadge {
   position: absolute;
   right: -28px;

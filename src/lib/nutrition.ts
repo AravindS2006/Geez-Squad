@@ -36,7 +36,10 @@ export type NutritionProfile = z.infer<typeof nutritionProfileSchema> & {
 export type NutritionEntry = z.infer<typeof nutritionEntrySchema>;
 export type NutritionData = {
   profile: NutritionProfile;
-  entries: NutritionEntry[];
+  /** `byCoach`: the coach logged it from the coach logbook. */
+  entries: (NutritionEntry & { byCoach?: boolean })[];
+  /** Estimated kcal burned in training per day (logbook sessions and saved sets). */
+  burned?: Record<string, number>;
   canEditJournal: boolean;
 };
 export const emptyNutritionProfile: NutritionProfile = {

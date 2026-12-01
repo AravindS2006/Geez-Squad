@@ -4,20 +4,21 @@ import { clientAddress, clientAddressKey, readBoundedBody } from '@/lib/client-e
 import { landingStudioId } from '@/lib/showcase-server';
 import {
   isBot,
+  isPageView,
   optedOut,
   SITE_EVENT_LIMITS,
   SITE_EVENT_MAX_BYTES,
-  siteBatchSchema,
+  siteBeaconSchema,
   studioClock,
 } from '@/lib/site-analytics';
-import { recordSiteBatch } from '@/lib/site-analytics-server';
+import { recordPageView } from '@/lib/site-analytics-server';
 import { dailyVisitorKey } from '@/lib/site-visitor';
 
 const noContent = () => new Response(null, { status: 204 });
 
-// Anonymous traffic beacons from the public pages. No session and no cookies: the visitor is
-// a daily one-way key made here from the address and browser, which are never stored. Do Not
-// Track, Global Privacy Control, bots and headless browsers are dropped before anything else.
+// Anonymous page-view beacons from the public pages. No session and no cookies: the visitor
+// is a daily one-way key made here from the address and browser, which are never stored. Do
+// Not Track, Global Privacy Control, bots and headless browsers are dropped first.
 async function handlePOST(request: Request) {
   try {
     checkOrigin(request);
@@ -39,7 +40,8 @@ async function handlePOST(request: Request) {
     } catch {
       throw new ApiError(400, 'Invalid JSON.');
     }
-    const batch = siteBatchSchema.parse(parsed);
+    const beacon = siteBeaconSchema.parse(parsed);
+    if (!isPageView(beacon)) return noContent();
     const studioId = await landingStudioId();
     if (!studioId) return noContent();
     const now = new Date();
@@ -50,14 +52,7 @@ async function handlePOST(request: Request) {
       clientAddress(request.headers),
       userAgent,
     );
-    await recordSiteBatch({
-      studioId,
-      visitor,
-      batch,
-      ownHost: request.headers.get('host') || new URL(request.url).host,
-      country: request.headers.get('x-vercel-ip-country') || '',
-      now,
-    });
+    await recordPageView({ studioId, visitor, path: beacon.path, now });
     return noContent();
   } catch (error) {
     return safeError(error);

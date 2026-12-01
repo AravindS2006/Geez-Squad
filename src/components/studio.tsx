@@ -1750,6 +1750,7 @@ export function Studio({
                   item={item}
                   remote={remote}
                   demo={demo}
+                  customExercises={customExercises}
                   focus={focus}
                   onFocus={setFocus}
                   onVisible={onVisibleCameras}

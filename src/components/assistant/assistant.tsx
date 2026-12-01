@@ -500,12 +500,32 @@ export function AssistantProvider({
     setFieldError('');
     setIntro(1);
   }
+  function normalizePhone(dial: string, raw: string): string | null {
+  const digits = raw.replace(/\D/g, '');
+
+  // 1. Length & country-specific rules
+  if (dial === '+91') {
+    // Indian mobile numbers must be 10 digits and start with 6, 7, 8, or 9
+    if (!/^[6-9]\d{9}$/.test(digits)) return null;
+  } else {
+    if (digits.length < 6 || digits.length > 12) return null;
+  }
+
+  // 2. Reject all identical digits (e.g. 9999999999, 0000000000)
+  if (/^(\d)\1+$/.test(digits)) return null;
+
+  // 3. Optional: Reject common sequential dummy numbers
+  const blockedSequences = ['1234567890', '0123456789', '9876543210', '0987654321'];
+  if (blockedSequences.includes(digits)) return null;
+
+  return `${dial}${digits}`;
+}
   function submitPhone() {
     const phone = normalizePhone(dial, draft);
     if (!phone) {
       setFieldError(
         dial === '+91'
-          ? 'Enter a 10-digit mobile number, for example 98765 43210.'
+          ? 'Enter a valid 10-digit mobile number (starting with 6–9).'
           : 'Enter a valid phone number (6–12 digits after the country code).',
       );
       return;
@@ -918,6 +938,7 @@ export function AssistantProvider({
                     aria-describedby={fieldError ? `${titleId}-error` : undefined}
                     placeholder={NAME_STEP.placeholder}
                     onChange={(event) => {
+                      const onlyDigits = event.target.value.replace(/\D/g, '');
                       setDraft(event.target.value);
                       setFieldError('');
                     }}

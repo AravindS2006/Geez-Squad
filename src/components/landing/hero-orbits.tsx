@@ -16,6 +16,9 @@ export function HeroOrbits() {
   const [active, setActive] = useState<OrbitSet>('fuel');
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
+  // Once the visitor uses Pause/Play, that choice wins over the hover/focus hold: otherwise
+  // the pointer resting on (or focus staying in) the button kept it held after Play.
+  const [chosen, setChosen] = useState(false);
   const [reduced, setReduced] = useState(false);
   // Bumped on a manual choice so the next automatic switch waits a full interval.
   const [cycle, setCycle] = useState(0);
@@ -27,7 +30,7 @@ export function HeroOrbits() {
     return () => media?.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    if (held || paused || reduced) return;
+    if (paused || reduced || (held && !chosen)) return;
     const timer = setInterval(() => {
       setActive((current) => {
         const index = ORBIT_SET_ORDER.indexOf(current);
@@ -35,7 +38,7 @@ export function HeroOrbits() {
       });
     }, ROTATE_MS);
     return () => clearInterval(timer);
-  }, [held, paused, reduced, cycle]);
+  }, [held, chosen, paused, reduced, cycle]);
   const set = orbitSets[active];
   return (
     <div className={s.orbitsWrap} data-paused={paused || reduced ? 'true' : undefined}>
@@ -88,7 +91,11 @@ export function HeroOrbits() {
             className={s.orbitPause}
             aria-label={paused ? 'Resume switching' : 'Pause switching'}
             aria-pressed={paused}
-            onClick={() => setPaused((value) => !value)}
+            onClick={() => {
+              setChosen(true);
+              setPaused((value) => !value);
+              setCycle((value) => value + 1);
+            }}
           >
             {paused ? (
               <Play size={14} aria-hidden="true" />

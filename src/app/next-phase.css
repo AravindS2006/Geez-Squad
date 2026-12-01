@@ -479,6 +479,7 @@ body:has([aria-modal='true']) .app-install {
   font-size: 20px;
 }
 .nutrition-quick {
+  container-type: inline-size;
   display: grid;
   gap: 8px;
   margin-bottom: 20px;
@@ -490,34 +491,116 @@ body:has([aria-modal='true']) .app-install {
 .nutrition-quick p {
   margin: 0;
 }
+.nutrition-quick-meals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+.nutrition-quick-meals button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.nutrition-quick-meals button[aria-pressed='true'] {
+  background: var(--text-1);
+  color: var(--surface-1);
+}
+.nutrition-quick-meals button:focus-visible,
+.nutrition-chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* One even grid of cards: each food gets the same width and height, one column on phones. */
 .nutrition-quick-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nutrition-quick-list li {
+  display: flex;
+  min-width: 0;
 }
 .nutrition-chip {
-  display: grid;
-  flex: none;
-  justify-items: start;
-  gap: 2px;
-  min-height: 56px;
-  padding: 8px 12px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 12px;
   border: 1px solid var(--border-2);
   border-radius: var(--radius-md);
   background: var(--surface-1);
   color: var(--text-1);
-  font-size: var(--fs-sm);
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition: border-color var(--dur) var(--ease);
 }
-.nutrition-chip small {
+.nutrition-chip:hover:not(:disabled) {
+  border-color: var(--text-2);
+}
+.nutrition-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.nutrition-chip-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  font-size: 20px;
+}
+.nutrition-chip-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.nutrition-chip-text strong {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.nutrition-chip-text small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 .nutrition-chip[aria-pressed='true'] {
   border-color: var(--text-1);
   background: var(--accent-soft);
+}
+@media (max-width: 760px) {
+  .nutrition-quick-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* Phones: smaller tab labels keep the four meals on one row. A narrow column (short
+   landscape) gets two rows of two. */
+@container (max-width: 340px) {
+  .nutrition-quick-meals button {
+    font-size: var(--fs-xs);
+  }
+}
+@container (max-width: 250px) {
+  .nutrition-quick-meals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .nutrition-streak {
   display: inline-flex;

@@ -9,6 +9,7 @@ import {
 import { measurementSchema } from './measurement-contract';
 import { MAX_CLASS_CLIENTS } from './class-policy';
 import { checkInJournalSchema } from './daily-check-in';
+import { liveTargetSchema } from './live-target';
 /** Fastest plausible cadence: one counted repetition per 350 ms of observed activity. */
 export function maxPlausibleReps(activeMs: number) {
   return Math.max(1, Math.ceil(activeMs / 350));
@@ -106,9 +107,11 @@ export const commandSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('classControl'),
     id: identifier,
-    control: z.enum(['start', 'pause', 'resume', 'end', 'cancel', 'exercise']),
+    control: z.enum(['start', 'pause', 'resume', 'end', 'cancel', 'exercise', 'target']),
     exercise: exerciseSchema.optional(),
     blockId: identifier.optional(),
+    // The coach's live choice for the current movement (src/lib/live-target.ts).
+    ...liveTargetSchema.shape,
   }),
   z.object({ action: z.literal('consent'), id: identifier, consent: z.literal(true) }),
   z.object({

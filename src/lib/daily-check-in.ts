@@ -108,8 +108,9 @@ export function journalSummary(journal: CheckInJournal | null | undefined) {
 
 /**
  * Whether the daily check-in should open by itself: on Home, for a trainee who has not checked
- * in yet this studio day (India time). `skippedDay` is a per-device opt-out the app never
- * writes itself (e2e specs that are not about the check-in seed it).
+ * in yet this studio day (India time). `skippedDay` is the studio day it last opened by itself
+ * on this device: the workspace writes it when the prompt opens, so it shows once a day (e2e
+ * specs that are not about the check-in seed it).
  */
 export function shouldOpenDailyCheckIn({
   userId,
@@ -129,8 +130,5 @@ export function shouldOpenDailyCheckIn({
   );
 }
 
-/**
- * localStorage key for the per-device opt-out above. A new name, so the old "shown today"
- * marker (written whenever the dialog opened) no longer hides it from people who never saved.
- */
+/** localStorage key for the per-device "already shown today" day above. */
 export const dailyCheckInSkipKey = (userId: string) => `geez-squad:daily-check-in-skip:${userId}`;

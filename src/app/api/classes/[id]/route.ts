@@ -7,6 +7,7 @@ import { db } from '@/lib/db';
 import { ApiError, requireSessionUser, safeError } from '@/lib/security';
 import { measurementData } from '@/lib/measurement-contract';
 import { planBlocks } from '@/lib/workout-run';
+import { parseLiveTarget } from '@/lib/live-target';
 import type { Block } from '@/lib/types';
 import { LEGACY_AUTOMATIC_IDS } from '@/lib/exercise-profiles';
 /**
@@ -86,9 +87,10 @@ async function handleGET(_request: Request, context: { params: Promise<{ id: str
       blocks: (item.workoutSnapshot ?? planned?.blocks ?? []) as unknown as Block[],
     });
     const activeBlock = blocks.find((b) => b.id === item.activeBlockId);
+    const liveTarget = parseLiveTarget(item.liveTarget);
     if (
       _request.headers.get('X-Coaching-Client') !== '2' &&
-      (!LEGACY_AUTOMATIC_IDS.includes(item.exercise) || activeBlock?.armMode)
+      (!LEGACY_AUTOMATIC_IDS.includes(item.exercise) || activeBlock?.armMode || liveTarget)
     )
       throw new ApiError(
         409,
@@ -121,6 +123,7 @@ async function handleGET(_request: Request, context: { params: Promise<{ id: str
         planId: item.planId,
         workout: blocks,
         activeBlockId: item.activeBlockId,
+        liveTarget,
         controlSequence: item.controlSequence,
         participantCount: item._count.enrollments,
         status: item.status,

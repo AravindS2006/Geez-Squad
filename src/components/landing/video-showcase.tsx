@@ -19,11 +19,10 @@ import {
   previewsAllowed,
   totalMinutes,
   videosOf,
-  videoSrc,
   type LandingVideo,
   type VideoKind,
 } from '@/lib/landing-videos';
-import { StoryPlayer } from './story-player';
+import { STORY_OPEN, StoryPlayer } from './story-player';
 import s from './landing.module.css';
 import v from './videos.module.css';
 
@@ -57,6 +56,24 @@ function usePreviewsAllowed() {
   return useSyncExternalStore(subscribeMotion, motionSnapshot, () => false);
 }
 
+const HOVER_QUERY = '(hover: hover) and (pointer: fine)';
+function subscribeHover(update: () => void) {
+  const media = window.matchMedia?.(HOVER_QUERY);
+  media?.addEventListener('change', update);
+  return () => media?.removeEventListener('change', update);
+}
+/**
+ * Mouse-driven screens (laptops, desktops). Phones decode only a few videos at once in
+ * hardware, so places that already play a large loop keep their tiles still on touch screens.
+ */
+function useCanHover() {
+  return useSyncExternalStore(
+    subscribeHover,
+    () => !!window.matchMedia?.(HOVER_QUERY).matches,
+    () => false,
+  );
+}
+
 /**
  * Plays a muted loop while enough of it is on screen (`share`, 60% by default; less for a
  * band taller than a phone screen); loads it only within `margin` of the viewport.
@@ -81,7 +98,11 @@ function useInViewLoop<T extends HTMLElement>(enabled: boolean, share = 0.6, mar
       ([entry]) => {
         const media = loopRef.current;
         if (!media) return;
-        if (entry && entry.intersectionRatio >= share) void media.play().catch(() => {});
+        // The story player pauses the page's loops while it is open; layout changes behind it
+        // (the page lock) must not start them again.
+        const playerOpen = document.documentElement.hasAttribute(STORY_OPEN);
+        if (entry && entry.intersectionRatio >= share && !playerOpen)
+          void media.play().catch(() => {});
         else media.pause();
       },
       { threshold: [0, share] },
@@ -101,14 +122,17 @@ function VideoTile({
   onOpen,
   showKind = false,
   sizes,
+  loops = true,
 }: {
   video: LandingVideo;
   onOpen: () => void;
   showKind?: boolean;
   sizes: string;
+  /** False keeps the tile a still poster (with a slow zoom) instead of a silent loop. */
+  loops?: boolean;
 }) {
   const allowed = usePreviewsAllowed();
-  const { boxRef, loopRef, load } = useInViewLoop<HTMLButtonElement>(allowed);
+  const { boxRef, loopRef, load } = useInViewLoop<HTMLButtonElement>(allowed && loops);
   const [live, setLive] = useState(false);
   return (
     <button
@@ -116,6 +140,7 @@ function VideoTile({
       type="button"
       className={v.tile}
       data-kind={video.kind}
+      data-still={(allowed && !loops) || undefined}
       onClick={onOpen}
       aria-label={`Play ${video.title}, ${video.caption}, ${formatDuration(video.seconds)}`}
     >
@@ -223,7 +248,9 @@ export function StarSessions() {
   const cinematic = stars.find((video) => video.landscape) ?? stars[0];
   const reels = stars.filter((video) => video !== cinematic);
   const allowed = usePreviewsAllowed();
-  // The band sits just below the hero: its 1 MB loop loads only once it scrolls into view.
+  const canHover = useCanHover();
+  // The band sits just below the hero: its loop (a light, silent 960 px copy of the clip)
+  // loads only once it scrolls into view.
   const {
     boxRef: bandRef,
     loopRef: bandLoopRef,
@@ -246,7 +273,7 @@ export function StarSessions() {
           <video
             ref={bandLoopRef}
             className={v.starsLoop}
-            src={videoSrc(cinematic)}
+            src={previewSrc(cinematic)}
             muted
             loop
             playsInline
@@ -285,6 +312,7 @@ export function StarSessions() {
                 video={video}
                 onOpen={() => setOpen({ list: stars, index: stars.indexOf(video) })}
                 sizes="(max-width: 760px) 44vw, 240px"
+                loops={canHover}
               />
             </li>
           ))}

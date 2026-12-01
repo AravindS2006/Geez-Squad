@@ -6,7 +6,9 @@
  * Writes three files next to each other in public/videos/:
  *   <slug>.mp4          the full clip, at most 540 px wide (1280 for landscape), H.264 + AAC,
  *                       with the index at the start so playback begins before it downloads
- *   <slug>-preview.mp4  a silent 5-second loop from the poster time, 270 px wide, for tiles
+ *   <slug>-preview.mp4  a silent loop: for a portrait reel, 5 seconds from the poster time,
+ *                       270 px wide, for tiles; for a landscape clip, the whole clip (up to
+ *                       12 s) at 960 px, used as the background of the celebrity band
  *   <slug>.webp         the poster frame at the poster time
  *
  * The slug must be lowercase words joined by hyphens: the public-file policy only allows
@@ -53,7 +55,8 @@ const { width, height } = probe.streams[0];
 const duration = Number(probe.format.duration);
 const landscape = width > height;
 const poster = Math.min(Math.max(Number(posterArg ?? duration * 0.1) || 0, 0), duration - 0.5);
-const previewStart = Math.max(0, Math.min(poster, duration - 5));
+const previewStart = landscape ? 0 : Math.max(0, Math.min(poster, duration - 5));
+const previewLength = landscape ? Math.min(duration, 12) : 5;
 const out = resolve('public/videos');
 mkdirSync(out, { recursive: true });
 
@@ -91,6 +94,8 @@ run('ffmpeg', [
   `${out}/${slug}.mp4`,
 ]);
 // Preview loop: silent, small and short, so a row of tiles can play without hurting data use.
+// A landscape background loop is larger but still light to decode: no sound, 960 px, and a
+// key frame every second so it loops without a stall.
 run('ffmpeg', [
   '-v',
   'error',
@@ -98,18 +103,20 @@ run('ffmpeg', [
   '-ss',
   String(previewStart),
   '-t',
-  '5',
+  String(previewLength),
   '-i',
   source,
   '-vf',
-  `scale=${landscape ? 480 : 270}:-2:flags=lanczos,fps=24`,
+  `scale=${landscape ? 960 : 270}:-2:flags=lanczos,fps=${landscape ? 30 : 24}`,
   '-an',
   '-c:v',
   'libx264',
   '-preset',
   'slow',
+  '-g',
+  landscape ? '30' : '48',
   '-crf',
-  '30',
+  landscape ? '28' : '30',
   '-profile:v',
   'main',
   '-pix_fmt',

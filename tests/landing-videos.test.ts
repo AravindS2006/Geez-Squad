@@ -30,7 +30,10 @@ describe('landing videos', () => {
   it('keeps web-sized files: no raw uploads, light previews and posters', () => {
     for (const video of landingVideos) {
       expect(statSync(onDisk(videoSrc(video))).size, video.id).toBeLessThan(14 * 1024 * 1024);
-      expect(statSync(onDisk(previewSrc(video))).size, video.id).toBeLessThan(400 * 1024);
+      // A landscape clip's preview is the whole silent background loop of the celebrity band.
+      expect(statSync(onDisk(previewSrc(video))).size, video.id).toBeLessThan(
+        (video.landscape ? 800 : 400) * 1024,
+      );
       expect(statSync(onDisk(posterSrc(video))).size, video.id).toBeLessThan(160 * 1024);
     }
   });

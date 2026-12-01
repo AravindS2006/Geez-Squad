@@ -29,6 +29,13 @@ import v from './videos.module.css';
 
 type Controls = { toggle: () => void; restart: () => void };
 
+/**
+ * Set on <html> while the player is open. The page's silent loops stay paused under it, so
+ * the clip being watched is the only video the device decodes (phones have few hardware
+ * decoders, and a busy page made the celebrity clips stutter).
+ */
+export const STORY_OPEN = 'data-story-open';
+
 export function StoryPlayer({
   videos,
   index,
@@ -74,16 +81,23 @@ export function StoryPlayer({
     setSoundBlocked(false);
   }, []);
 
-  // Once per opening: lock the page behind, focus the close button, and on close give focus
-  // back to the tile that opened the player.
+  // Once per opening: lock the page behind, pause its loops, focus the close button, and on
+  // close resume the loops and give focus back to the tile that opened the player.
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const root = document.documentElement;
     const overflow = root.style.overflow;
     root.style.overflow = 'hidden';
+    root.setAttribute(STORY_OPEN, '');
+    const paused = Array.from(document.querySelectorAll('video')).filter(
+      (media) => !layer.current?.contains(media) && !media.paused,
+    );
+    for (const media of paused) media.pause();
     layer.current?.querySelector<HTMLElement>('[data-close]')?.focus();
     return () => {
       root.style.overflow = overflow;
+      root.removeAttribute(STORY_OPEN);
+      for (const media of paused) if (media.isConnected) void media.play().catch(() => {});
       previous?.focus?.({ preventScroll: true });
     };
   }, []);
@@ -192,6 +206,20 @@ export function StoryPlayer({
       >
         <ChevronRight size={26} aria-hidden="true" />
       </button>
+      {/* The next clip's header and first frames load in the background (not the whole
+          file, which would compete with the clip being watched). */}
+      {videos[index + 1] && (
+        <video
+          key={videos[index + 1].id}
+          className={v.playerWarm}
+          src={videoSrc(videos[index + 1])}
+          preload="metadata"
+          muted
+          playsInline
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+      )}
       <p id={`${titleId}-count`} className={v.playerCount}>
         {label} · {index + 1} of {videos.length}
       </p>

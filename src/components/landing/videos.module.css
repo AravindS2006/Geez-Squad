@@ -276,10 +276,10 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
+/* Solid backgrounds over video: a backdrop blur would be recomputed on every video frame. */
 .tileTime {
   right: 12px;
-  background: rgb(0 0 0 / 58%);
-  backdrop-filter: blur(6px);
+  background: rgb(0 0 0 / 66%);
   font-variant-numeric: tabular-nums;
 }
 .tileKind {
@@ -295,6 +295,7 @@
   right: 14px;
   bottom: 16px;
   z-index: 2;
+  isolation: isolate;
   display: grid;
   place-items: center;
   width: 44px;
@@ -302,20 +303,36 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--gz-ink);
-  box-shadow: 0 0 0 0 rgb(190 242 100 / 55%);
   transition: transform 0.3s var(--ease);
+}
+/* The pulse ring moves with transform and opacity only, so it never repaints the video. */
+.tilePlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.5;
   animation: playPulse 2.6s ease-out infinite;
 }
 .tile:hover .tilePlay {
   transform: scale(1.12);
 }
 @keyframes playPulse {
-  0% {
-    box-shadow: 0 0 0 0 rgb(190 242 100 / 55%);
-  }
   70%,
   100% {
-    box-shadow: 0 0 0 14px rgb(190 242 100 / 0%);
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+/* A still tile (touch screens in the celebrity band): a slow zoom instead of a loop. */
+.tile[data-still] .tilePoster {
+  animation: stillZoom 9s ease-in-out infinite alternate;
+}
+@keyframes stillZoom {
+  to {
+    transform: scale(1.08) translateY(-2%);
   }
 }
 .tileText {
@@ -365,6 +382,11 @@
 }
 
 /* ---------- Story player ---------- */
+/* While the player is open the page behind it is fully covered: hide it, so its animations
+   (hero halos, marquee, the wordmark sheen) are not painted under the clip every frame. */
+:global(html[data-story-open]) :global(body) > :not(.player) {
+  visibility: hidden;
+}
 .player {
   position: fixed;
   inset: 0;
@@ -417,6 +439,13 @@
   from {
     transform: translateY(24px) scale(0.97);
   }
+}
+.playerWarm {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 .playerVideo {
   display: block;
@@ -504,8 +533,7 @@
   width: 52px;
   height: 52px;
   border: 1px solid rgb(255 255 255 / 18%);
-  background: rgb(255 255 255 / 10%);
-  backdrop-filter: blur(8px);
+  background: rgb(20 20 20 / 55%);
   transition: background var(--dur-fast) var(--ease);
 }
 .playerNav:hover:not(:disabled) {
@@ -663,7 +691,8 @@
   .starsLoop,
   .starsReels li,
   .rail li,
-  .tilePlay,
+  .tilePlay::before,
+  .tile[data-still] .tilePoster,
   .player,
   .playerBackdrop,
   .playerFrame,

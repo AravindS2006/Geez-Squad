@@ -179,7 +179,22 @@ test('member stories, celebrity sessions and squad videos open in the story play
   await tile.click();
   const player = page.getByRole('dialog', { name: 'Akshaya' });
   await expect(player).toBeVisible();
-  await expect(player.locator('video')).toHaveAttribute('src', '/videos/story-akshaya.mp4');
+  await expect(player.locator('video:not([aria-hidden])')).toHaveAttribute(
+    'src',
+    '/videos/story-akshaya.mp4',
+  );
+  // The next clip warms up in the background, and the page's own loops are paused.
+  await expect(player.locator('video[aria-hidden="true"]')).toHaveAttribute(
+    'src',
+    '/videos/story-five-years.mp4',
+  );
+  expect(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('main video')].every(
+        (video) => (video as HTMLVideoElement).paused,
+      ),
+    ),
+  ).toBe(true);
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('dialog', { name: 'Online member' })).toBeVisible();
   await page.keyboard.press('Escape');

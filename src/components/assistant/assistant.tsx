@@ -910,8 +910,10 @@ export function AssistantProvider({
                     id={`${titleId}-name`}
                     data-autofocus
                     value={draft}
-                    maxLength={40}
+                    minLength={2}
+                    maxLength={50}
                     required
+                    pattern="[\p{L}\p{M} .'-]+"
                     autoComplete="name"
                     enterKeyHint="next"
                     aria-invalid={fieldError ? true : undefined}

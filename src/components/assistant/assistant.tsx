@@ -490,16 +490,10 @@ export function AssistantProvider({
   }
   function submitName() {
     const given = cleanName(draft);
-
-  if (!given || given.length < 2) {
-    setFieldError('Please tell us your name so the coach knows who to reply to.');
-    return;
-  }
-
-  if (/\d/.test(given)) {
-    setFieldError('Please enter a valid name without numbers.');
-    return;
-  }
+    if (!given || given.length < 2) {
+      setFieldError('Please tell us your name so the coach knows who to reply to.');
+      return;
+    }
     known.current.name = given;
     setAnswers((current) => ({ ...current, name: given }));
     setDraft(known.current.phone ?? '');
@@ -925,7 +919,8 @@ export function AssistantProvider({
                     aria-describedby={fieldError ? `${titleId}-error` : undefined}
                     placeholder={NAME_STEP.placeholder}
                     onChange={(event) => {
-                      setDraft(event.target.value);
+                      const cleanedValue = event.target.value.replace(/\p{N}/gu, '');
+                      setDraft(cleanedValue);
                       setFieldError('');
                     }}
                   />

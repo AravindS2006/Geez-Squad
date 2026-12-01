@@ -3,13 +3,13 @@ import { useEffect, useId, useRef } from 'react';
 import { X, ArrowUpRight, Dumbbell } from 'lucide-react';
 import { GeezLogo } from './geez-logo';
 /**
- * The app's brand: the animated five-circle logo (equipment → food → mood glyphs) beside the
- * wordmark, in the graphite tone for the light workspace.
+ * The app's brand: the animated five-emoji logo above the stencil wordmark, in the ink tone for
+ * the light workspace.
  */
 export function Brand() {
   return (
     <span className="brand">
-      <GeezLogo tone="ink" size="nav" layout="inline" label="Geez Squad" />
+      <GeezLogo tone="ink" size="nav" animated label="Geez Squad" />
     </span>
   );
 }

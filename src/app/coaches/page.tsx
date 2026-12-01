@@ -35,7 +35,7 @@ export default async function CoachesPage() {
         </a>
         <header className={s.header}>
           <Link href="/" className={s.brand} aria-label="Geez Squad home">
-            <GeezLogo tone="light" size="md" label="" />
+            <GeezLogo tone="light" size="md" animated label="" />
           </Link>
           <div className={s.headerActions}>
             <ThemeToggle />

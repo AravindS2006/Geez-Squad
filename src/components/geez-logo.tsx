@@ -1,159 +1,157 @@
 /**
- * The Geez Squad logo: five glossy circles above the GEEZ SQUAD wordmark, drawn in CSS and
- * inline SVG so it stays sharp at any size. Each circle cycles through what the studio is
- * about: workout equipment, then food, then how training makes you feel, flipping from one to
- * the next in a staggered wave. `tone="light"` is white circles for dark backgrounds (the
- * brand's own artwork); `tone="ink"` is graphite circles for light surfaces. `animated` adds a
- * bob and glow. Reduced motion shows the equipment glyphs, still.
+ * The Geez Squad logo: five glossy emoji faces above the GEEZ SQUAD stencil wordmark, all in
+ * CSS and inline SVG so it stays sharp at any size. The faces run the "geez" range of moods:
+ * side-eye with a raised palm, angry, pleading, sad with a tear, and a smug thumbs-up. Each one
+ * acts out its mood on a loop (darting eyes, a wave, a scowl, glistening eyes, a falling tear,
+ * a thumb pump) and blinks. `animated` adds a bobbing wave, a pop that runs along the row and a
+ * hop on hover. `tone` only sets the wordmark colour: `light` for dark backgrounds, `ink` for
+ * light surfaces. Reduced motion shows the faces still.
  */
 import s from './geez-logo.module.css';
+import { WORDMARK_PATH, WORDMARK_VIEWBOX } from './geez-wordmark-path';
 
-type Glyph = { label: string; art: React.JSX.Element };
-
-const line = {
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2.2,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-};
-
-/** Per circle: [equipment, food, mood]. 24×24 artwork in currentColor. */
-const GLYPHS: [Glyph, Glyph, Glyph][] = [
-  [
-    {
-      label: 'dumbbell',
-      art: <path d="M3 9h2v6H3zM5.5 7.5h2.5v9H5.5zM16 7.5h2.5v9H16zM19 9h2v6h-2zM8 11h8v2H8z" />,
-    },
-    {
-      label: 'apple',
-      art: (
-        <>
-          <path d="M12 7.5c-2-1.5-7-1.6-7 4.2 0 4.5 3 8.8 5 8.8 1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-4.3 5-8.8 0-5.8-5-5.7-7-4.2z" />
-          <path d="M12.6 6.4c.2-2.2 1.8-3.6 3.8-3.5-.2 2-1.7 3.4-3.8 3.5z" />
-        </>
-      ),
-    },
-    {
-      label: 'smile',
-      art: (
-        <>
-          <circle cx="12" cy="12" r="8.5" {...line} />
-          <circle cx="9" cy="10" r="1.4" />
-          <circle cx="15" cy="10" r="1.4" />
-          <path d="M8.2 14c2 2.6 5.6 2.6 7.6 0" {...line} />
-        </>
-      ),
-    },
-  ],
-  [
-    {
-      label: 'kettlebell',
-      art: (
-        <>
-          <path d="M8.3 9.2a3.7 3.7 0 0 1 7.4 0" {...line} strokeWidth={2.4} />
-          <path d="M12 8.6c3.9 0 6.5 2.7 6.5 6.4 0 2.2-.9 3.9-2.2 5.1H7.7c-1.3-1.2-2.2-2.9-2.2-5.1 0-3.7 2.6-6.4 6.5-6.4z" />
-        </>
-      ),
-    },
-    {
-      label: 'water',
-      art: (
-        <path d="M12 2.8c3.6 4.6 6.2 7.9 6.2 11.2a6.2 6.2 0 0 1-12.4 0c0-3.3 2.6-6.6 6.2-11.2z" />
-      ),
-    },
-    {
-      label: 'fired up',
-      art: (
-        <path d="M12 2c1 4 6.2 6 6.2 11.6a6.2 6.2 0 0 1-12.4 0c0-3.1 2-5.1 3-7.1 0 2.5 1.2 3.6 2.3 3.6C10.6 7.2 11.3 4.6 12 2z" />
-      ),
-    },
-  ],
-  [
-    {
-      label: 'weight plate',
-      art: (
-        <path
-          fillRule="evenodd"
-          d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6.4a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2z"
+function Eye({
+  x,
+  y,
+  rx = 6.6,
+  ry = 7.6,
+  iris = 4.4,
+  look = [0, 0],
+  className = '',
+}: {
+  x: number;
+  y: number;
+  rx?: number;
+  ry?: number;
+  iris?: number;
+  look?: [number, number];
+  className?: string;
+}) {
+  const ix = x + look[0];
+  const iy = y + look[1];
+  return (
+    <g className={`${s.eye} ${className}`}>
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} className={s.white} />
+      <g className={s.look}>
+        <circle cx={ix} cy={iy} r={iris} className={s.iris} />
+        <circle cx={ix} cy={iy} r={iris * 0.5} className={s.pupil} />
+        <circle
+          cx={ix - iris * 0.38}
+          cy={iy - iris * 0.42}
+          r={iris * 0.3}
+          className={`${s.glint} ${s.shine}`}
         />
-      ),
-    },
-    {
-      label: 'bowl',
-      art: (
-        <>
-          <path d="M3 11.5h18c0 4.8-4 8.5-9 8.5s-9-3.7-9-8.5z" />
-          <path d="M9 3.5c-1 1.5 1 2 0 3.6M15 3.5c-1 1.5 1 2 0 3.6" {...line} strokeWidth={1.8} />
-        </>
-      ),
-    },
-    {
-      label: 'heart',
-      art: (
-        <path d="M12 20.5s-7.8-4.7-7.8-10.3A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.8 2.6c0 5.6-7.8 10.3-7.8 10.3z" />
-      ),
-    },
-  ],
-  [
-    {
-      label: 'skipping rope',
-      art: (
-        <>
-          <path d="M6.5 3.5v6M17.5 3.5v6" {...line} strokeWidth={3.4} />
-          <path d="M6.5 10c0 10.5 11 10.5 11 0" {...line} />
-        </>
-      ),
-    },
-    {
-      label: 'protein shake',
-      art: (
-        <>
-          <path d="M8 2.8h8v3.2H8z" />
-          <path d="M7.4 7.2h9.2l-1.1 13.5H8.5z" />
-        </>
-      ),
-    },
-    {
-      label: 'energy',
-      art: <path d="M13.4 2 5 13.6h6.1L10.4 22l8.4-11.6h-6.1z" />,
-    },
-  ],
-  [
-    {
-      label: 'stopwatch',
-      art: (
-        <>
-          <path d="M9.5 2h5" {...line} />
-          <circle cx="12" cy="13.5" r="7.5" {...line} />
-          <path d="M12 13.5V9.5M18 6.5l1.4-1.4" {...line} />
-        </>
-      ),
-    },
-    {
-      label: 'coconut',
-      art: (
-        <>
-          <path d="M14.8 2.5 12.6 10" {...line} />
-          <circle cx="12" cy="14.5" r="7" />
-        </>
-      ),
-    },
-    {
-      label: 'champion',
-      art: (
-        <>
-          <path d="M7 3h10v5a5 5 0 0 1-10 0z" />
-          <path d="M11 13h2v4h-2zM8 18h8v3H8z" />
-          <path
-            d="M7 5H4.2c0 3 1.5 4.6 3.4 4.6M17 5h2.8c0 3-1.5 4.6-3.4 4.6"
-            {...line}
-            strokeWidth={1.8}
-          />
-        </>
-      ),
-    },
-  ],
+        <circle cx={ix + iris * 0.42} cy={iy + iris * 0.38} r={iris * 0.14} className={s.glint} />
+      </g>
+    </g>
+  );
+}
+
+/** Side-eye with a "hold on" palm. */
+const Hmm = () => (
+  <>
+    <path d="M13 18.5Q20 13.2 27.5 16.5M36.5 19.2Q43 17 50.5 19.6" className={s.brow} />
+    <Eye x={21} y={28} look={[2.2, 0.4]} />
+    <Eye x={43} y={28} look={[2.2, 0.4]} />
+    <path d="M25 45.6 39.5 44.4" className={s.mouth} />
+    <g transform="translate(55.5 66.5) rotate(-8) scale(0.8)">
+      <g className={s.wave}>
+        <rect
+          x={-12.4}
+          y={-14.5}
+          width={3.8}
+          height={9.5}
+          rx={1.9}
+          className={s.skin}
+          transform="rotate(-32 -10.5 -6)"
+        />
+        <rect x={-6.4} y={-21} width={3.6} height={12} rx={1.8} className={s.skin} />
+        <rect x={-2.6} y={-23.6} width={3.6} height={14} rx={1.8} className={s.skin} />
+        <rect x={1.2} y={-22.6} width={3.6} height={13} rx={1.8} className={s.skin} />
+        <rect x={4.8} y={-19.2} width={3.4} height={10} rx={1.7} className={s.skin} />
+        <rect x={-7.2} y={-12.4} width={15.4} height={13.4} rx={5} className={s.skin} />
+      </g>
+    </g>
+  </>
+);
+
+/** Scowling, with a hot flush (the flush is the face's ::before). */
+const Angry = () => (
+  <>
+    <Eye x={21} y={31.5} ry={6.2} iris={4.1} look={[0.8, 0.6]} />
+    <Eye x={43} y={31.5} ry={6.2} iris={4.1} look={[-0.8, 0.6]} />
+    <g className={s.scowl}>
+      <path d="M11.5 19.5 28 26.2M52.5 19.5 36 26.2" className={`${s.brow} ${s.thick}`} />
+    </g>
+    <path d="M23 48.5Q32 40.5 41 48.5" className={s.mouth} />
+  </>
+);
+
+/** Big glistening eyes and clasped hands. */
+const Pleading = () => (
+  <>
+    <path d="M13.5 18.5Q19 12.8 27 12.6M50.5 18.5Q45 12.8 37 12.6" className={s.brow} />
+    <Eye x={21} y={29.5} rx={8} ry={9} iris={6.3} look={[0, 1]} className={s.teary} />
+    <Eye x={43} y={29.5} rx={8} ry={9} iris={6.3} look={[0, 1]} className={s.teary} />
+    <path d="M28 45.4Q32 42.6 36 45.4" className={s.mouth} />
+    <g transform="translate(32 67.5) scale(0.78)">
+      <g className={s.rub}>
+        <rect x={-10.5} y={-15} width={21} height={15.5} rx={6.5} className={s.skin} />
+        <path d="M-6 -13.6V-4M-2 -14.6V-4M2 -14.6V-4M6 -13.6V-4" className={s.crease} />
+        <rect x={-3.8} y={-20} width={3.6} height={8.5} rx={1.8} className={s.skin} />
+        <rect x={0.2} y={-20} width={3.6} height={8.5} rx={1.8} className={s.skin} />
+      </g>
+    </g>
+  </>
+);
+
+/** Downcast eyes and a tear that keeps falling. */
+const Sad = () => (
+  <>
+    <path d="M13.5 20Q20 15.6 27 16.4M50.5 20Q44 15.6 37 16.4" className={s.brow} />
+    <Eye x={21} y={30.5} ry={7} look={[0, 2.2]} className={s.slow} />
+    <Eye x={43} y={30.5} ry={7} look={[0, 2.2]} className={s.slow} />
+    <path d="M24 49Q32 42.4 40 49" className={s.mouth} />
+    <g transform="translate(45.5 36)">
+      <g className={s.tear}>
+        <path d="M0 0C-2.6 3.8-3.7 5.8-3.7 7.6a3.7 3.7 0 0 0 7.4 0C3.7 5.8 2.6 3.8 0 0Z" />
+        <ellipse cx={-1.3} cy={7} rx={0.9} ry={1.5} className={s.glint} />
+      </g>
+    </g>
+  </>
+);
+
+/** Raised brows, a smirk, a wink and a thumbs-up. */
+const ThumbsUp = () => (
+  <>
+    <path d="M14 18Q20.5 12.6 27.5 16M36.5 16Q43.5 12.6 50 18" className={s.brow} />
+    <Eye x={21} y={28} look={[0.6, 0.4]} />
+    <Eye x={43} y={28} look={[0.6, 0.4]} className={s.wink} />
+    <path d="M22 41.5Q31 50.5 42.5 40" className={s.mouth} />
+    <g transform="translate(54.5 65.5) scale(0.86)">
+      <g className={s.thumb}>
+        <rect
+          x={-4.6}
+          y={-25}
+          width={5.2}
+          height={13.5}
+          rx={2.6}
+          className={s.skin}
+          transform="rotate(-8 -2 -12)"
+        />
+        <rect x={-8.4} y={-14.5} width={14.4} height={14.6} rx={4.6} className={s.skin} />
+        <path d="M-8 -10.2H-1.5M-8 -6.2H-1.5M-8 -2.4H-1.5" className={s.crease} />
+      </g>
+    </g>
+  </>
+);
+
+const FACES = [
+  { label: 'side-eye', mood: s.hmm, Art: Hmm },
+  { label: 'angry', mood: s.angry, Art: Angry },
+  { label: 'pleading', mood: s.pleading, Art: Pleading },
+  { label: 'sad', mood: s.sad, Art: Sad },
+  { label: 'thumbs up', mood: s.thumbsUp, Art: ThumbsUp },
 ];
 
 export function GeezLogo({
@@ -180,28 +178,26 @@ export function GeezLogo({
       aria-hidden={label ? undefined : true}
     >
       <span className={s.circles} aria-hidden="true">
-        {GLYPHS.map((set, circle) => (
-          <i key={circle} style={{ '--c': circle } as React.CSSProperties}>
-            {size !== 'xs' &&
-              set.map((glyph, index) => (
-                <svg
-                  key={glyph.label}
-                  viewBox="0 0 24 24"
-                  className={s.glyph}
-                  style={{ '--g': index } as React.CSSProperties}
-                  fill="currentColor"
-                  focusable="false"
-                >
-                  {glyph.art}
-                </svg>
-              ))}
+        {FACES.map(({ label: mood, mood: moodClass, Art }, circle) => (
+          <i key={mood} className={s.slot} style={{ '--c': circle } as React.CSSProperties}>
+            <span className={`${s.face} ${moodClass}`}>
+              <svg viewBox="0 0 64 64" className={s.art} focusable="false">
+                <Art />
+              </svg>
+            </span>
           </i>
         ))}
       </span>
       {wordmark && (
-        <span className={s.word} aria-hidden="true">
-          GEEZ SQUAD
-        </span>
+        <svg
+          viewBox={WORDMARK_VIEWBOX}
+          className={s.word}
+          fill="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d={WORDMARK_PATH} />
+        </svg>
       )}
     </span>
   );

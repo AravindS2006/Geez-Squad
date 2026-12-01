@@ -1,11 +1,12 @@
 'use client';
 /**
  * "Get the app" card. The full card sits on the login page; the compact one floats inside the
- * signed-in app. One tap installs where the browser supports it (Chrome, Edge, Samsung
- * Internet on Android and desktop); an app's built-in browser on Android (WhatsApp, Instagram),
- * which cannot install at all, gets one tap to reopen the page in Chrome, where Install works;
- * iPhone Safari and other browsers get the two steps to add it to the home screen. Hidden once
- * the app runs installed.
+ * signed-in app. One tap installs where the browser makes a real app (Chrome and Samsung
+ * Internet on Android, Chromium browsers on desktop). On Android, an app's built-in browser
+ * (WhatsApp, Instagram), which cannot install at all, and browsers that only add a shortcut
+ * with their own badge (Brave, Edge, Firefox, Opera, phone makers' browsers) get one tap to
+ * reopen the page in Chrome, where Install makes a real app. iPhone Safari gets the two steps
+ * to add it to the home screen. Hidden once the app runs installed.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -18,7 +19,7 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
-import { chromeIntentUrl, installSteps } from '@/lib/install-platform';
+import { chromeIntentUrl, installInChrome, installSteps } from '@/lib/install-platform';
 import { GeezMark } from './geez-mark';
 import { promptInstall, useInstallState } from './pwa-install-store';
 import s from './install-app-card.module.css';
@@ -33,11 +34,12 @@ export function InstallAppCard({
   const { prompt, installed, installedElsewhere, platform, browser } = useInstallState();
   const [accepted, setAccepted] = useState(false);
   const [steps, setSteps] = useState(false);
-  // Chromium browsers (Chrome, Brave, Edge, Samsung Internet) announce that the app can be
-  // installed only after the visitor has used the page for a moment. A tap before that waits
-  // for the announcement and then opens the install popup, instead of showing menu steps.
+  // Chrome and Samsung Internet announce that the app can be installed only after the
+  // visitor has used the page for a moment. A tap before that waits for the announcement and
+  // then opens the install popup, instead of showing menu steps.
   const [waiting, setWaiting] = useState(false);
-  const usesPrompt = platform === 'android' || platform === 'desktop';
+  const toChrome = installInChrome(platform, browser);
+  const usesPrompt = (platform === 'android' && !toChrome) || platform === 'desktop';
   useEffect(() => {
     if (!waiting) return;
     if (prompt) {
@@ -47,8 +49,8 @@ export function InstallAppCard({
       });
       return;
     }
-    // Browsers that never announce it (Firefox, Samsung Internet 27+, some Brave builds, or
-    // any browser right after the popup was dismissed) get their own menu steps.
+    // Browsers that never announce it (Samsung Internet 27+, or any browser right after the
+    // popup was dismissed) get their own menu steps.
     const timer = window.setTimeout(() => {
       setWaiting(false);
       setSteps(true);
@@ -89,7 +91,7 @@ export function InstallAppCard({
           <Check size={16} aria-hidden="true" /> Geez Squad is already on this phone. Open it from
           your home screen.
         </p>
-      ) : prompt ? (
+      ) : prompt && !toChrome ? (
         <button
           type="button"
           className={s.install}
@@ -105,13 +107,15 @@ export function InstallAppCard({
         <button type="button" className={s.install} onClick={() => setWaiting(true)}>
           <Download size={18} aria-hidden="true" /> Install app
         </button>
-      ) : platform === 'android-inapp' ? (
+      ) : toChrome ? (
         <>
           <a className={s.install} href={chromeIntentUrl(window.location.href)}>
             <ExternalLink size={18} aria-hidden="true" /> Open in Chrome to install
           </a>
           <p className={s.note}>
-            This app’s browser can’t install apps. Chrome installs in one tap.
+            {platform === 'android-inapp'
+              ? 'This app’s browser can’t install apps. Chrome installs in one tap.'
+              : 'This browser only adds a shortcut with its own badge. Chrome installs Geez Squad as a real app.'}
           </p>
         </>
       ) : (
@@ -125,7 +129,7 @@ export function InstallAppCard({
           <Smartphone size={18} aria-hidden="true" /> {steps ? 'Hide steps' : 'Add to home screen'}
         </button>
       )}
-      {!prompt && steps && (
+      {!prompt && !toChrome && steps && (
         <ol id="install-steps" className={s.steps}>
           {platform === 'ios-safari' ? (
             <>

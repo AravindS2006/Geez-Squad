@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   androidBrowser,
   chromeIntentUrl,
+  installInChrome,
   installPlatform,
+  installsRealApp,
   installSteps,
 } from '@/lib/install-platform';
 
@@ -53,9 +55,38 @@ describe('androidBrowser and installSteps', () => {
     expect(androidBrowser(samsung)).toBe('samsung');
     expect(androidBrowser(firefox)).toBe('firefox');
   });
-  it("names each browser's own menu item", () => {
-    expect(installSteps('brave').item).toMatch(/Add to Home screen/);
+  it("names each browser's own menu item, steering Chrome away from Create shortcut", () => {
     expect(installSteps('samsung').item).toMatch(/Add page to/);
     expect(installSteps('chrome').item).toMatch(/Install app/);
+    expect(installSteps('chrome').item).toMatch(/not Create shortcut/);
+  });
+  it("does not mistake phone makers' Chromium browsers for Chrome", () => {
+    const mi = `${chrome} XiaoMi/MiuiBrowser/14.10.0-gn`;
+    const vivo = `${chrome} VivoBrowser/14.4.0.0`;
+    const oppo = `${chrome} HeyTapBrowser/45.11.4.1`;
+    const uc = `${chrome} UCBrowser/13.4.0.1306`;
+    for (const agent of [mi, vivo, oppo, uc]) expect(androidBrowser(agent), agent).toBe('other');
+  });
+});
+
+describe('installsRealApp and installInChrome', () => {
+  it('installs here only where the browser makes an app without a badge', () => {
+    expect(installsRealApp('chrome')).toBe(true);
+    expect(installsRealApp('samsung')).toBe(true);
+    for (const browser of ['brave', 'edge', 'firefox', 'opera', 'other'] as const)
+      expect(installsRealApp(browser), browser).toBe(false);
+  });
+  it('sends in-app and shortcut-only Android browsers to Chrome, nobody else', () => {
+    expect(installInChrome('android', 'chrome')).toBe(false);
+    expect(installInChrome('android', 'samsung')).toBe(false);
+    expect(installInChrome('android', 'brave')).toBe(true);
+    expect(installInChrome('android', 'edge')).toBe(true);
+    expect(installInChrome('android', 'firefox')).toBe(true);
+    expect(installInChrome('android', 'other')).toBe(true);
+    expect(installInChrome('android-inapp', 'chrome')).toBe(true);
+    // Desktop browsers and iPhones install without a badge, so they stay where they are.
+    expect(installInChrome('desktop', 'edge')).toBe(false);
+    expect(installInChrome('desktop', 'other')).toBe(false);
+    expect(installInChrome('ios-safari', 'other')).toBe(false);
   });
 });

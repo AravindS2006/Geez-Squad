@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { RefreshCw } from 'lucide-react';
+import { installInChrome } from '@/lib/install-platform';
 import { InstallAppCard } from './install-app-card';
 import { useInstallState } from './pwa-install-store';
 import s from './install-app-card.module.css';
@@ -13,7 +14,7 @@ import s from './install-app-card.module.css';
  * the login page has the full card.
  */
 export function AppInstall() {
-  const { prompt, installed, installedElsewhere, platform } = useInstallState();
+  const { prompt, installed, installedElsewhere, platform, browser } = useInstallState();
   const pathname = usePathname();
   const [offline, setOffline] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -71,7 +72,7 @@ export function AppInstall() {
     !installed &&
     !installedElsewhere &&
     !dismissed &&
-    (!!prompt || platform === 'ios-safari' || platform === 'android-inapp');
+    (!!prompt || platform === 'ios-safari' || installInChrome(platform, browser));
   return (
     <>
       {offline && (

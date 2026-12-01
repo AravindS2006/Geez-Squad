@@ -488,22 +488,12 @@ export function AssistantProvider({
     }));
     advance();
   }
-const NAME_REGEX = /^[\p{L}\p{M} .'’-]+$/u;
-
-function submitName() {
-  const given = cleanName(draft);
-
-  if (!given || given.length < 2) {
-    setFieldError('Please tell us your name so the coach knows who to reply to.');
-    return;
-  }
-
-  if (!NAME_REGEX.test(given)) {
-    setFieldError('Please enter a valid name without numbers.');
-    return;
-  }
-
-}
+  function submitName() {
+    const given = cleanName(draft);
+    if (!given || given.length < 2) {
+      setFieldError('Please tell us your name so the coach knows who to reply to.');
+      return;
+    }
     known.current.name = given;
     setAnswers((current) => ({ ...current, name: given }));
     setDraft(known.current.phone ?? '');
@@ -930,6 +920,7 @@ function submitName() {
                     aria-describedby={fieldError ? `${titleId}-error` : undefined}
                     placeholder={NAME_STEP.placeholder}
                     onChange={(event) => {
+                      const cleanedValue = event.target.value.replace(/\p{N}/gu, '');
                       setDraft(event.target.value);
                       setFieldError('');
                     }}

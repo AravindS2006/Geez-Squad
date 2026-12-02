@@ -21,6 +21,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/mail', () => ({ sendMail: fx.sendMail }));
 vi.mock('@/lib/member-access', () => ({ participation: fx.participation }));
 import { GET } from '../src/app/api/session-reminders/cron/route';
+import { sendDueSessionReminders } from '../src/lib/session-reminder-sender';
 
 const secret = 'local-cron-test-value-0123456789';
 const call = (auth = `Bearer ${secret}`) =>
@@ -139,5 +140,28 @@ describe('session reminder sender', () => {
     expect(await response.json()).toEqual({ ok: true, sent: 0 });
     expect(fx.sendMail).toHaveBeenCalledTimes(1);
     expect(fx.release).toHaveBeenCalledWith({ where: { id: 'claim-e2' } });
+  });
+
+  it('sends a newly scheduled session its booked email at once, scoped to that session', async () => {
+    const start = inHours(72);
+    fx.enrollments.mockResolvedValue([enrollment('e1', 'member', start)]);
+    expect(await sendDueSessionReminders({ classId: 'class-1' })).toEqual({ sent: 1 });
+    expect(fx.enrollments.mock.calls[0][0].where).toMatchObject({
+      classId: 'class-1',
+      user: { emailVerified: true },
+      class: { status: 'scheduled', studio: { status: 'active' } },
+    });
+    expect(fx.claim.mock.calls[0][0].data).toEqual({
+      enrollmentId: 'e1',
+      kind: 'booked',
+      startsAt: start,
+    });
+    expect(fx.sendMail.mock.calls[0][1].subject).toMatch(/^Booked: Mobility flow/);
+  });
+
+  it('does nothing at scheduling time while reminders are switched off', async () => {
+    vi.stubEnv('SESSION_REMINDER_EMAILS', '');
+    expect(await sendDueSessionReminders({ classId: 'class-1' })).toMatchObject({ sent: 0 });
+    expect(fx.enrollments).not.toHaveBeenCalled();
   });
 });

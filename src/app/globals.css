@@ -1854,6 +1854,29 @@ small {
 .toast.error {
   background: #9c5045;
 }
+/* With left: 50% and no right edge, a fixed toast may only use the right half of the screen,
+   so on phones it shrank to about half the width and wrapped off-centre. Pin both edges. */
+@media (max-width: 760px) {
+  .toast {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    max-width: none;
+    padding: 6px 6px 6px 14px;
+    line-height: 1.4;
+  }
+  .toast > svg {
+    flex: none;
+  }
+  .toast button {
+    flex: none;
+    margin-left: auto;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+}
 .modal {
   border: 0;
   background: transparent;

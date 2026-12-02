@@ -5,6 +5,7 @@
   "regions": ["sin1"],
   "crons": [
     { "path": "/api/retention", "schedule": "0 3 * * *" },
-    { "path": "/api/weekly-report/cron", "schedule": "17 2 * * 1" }
+    { "path": "/api/weekly-report/cron", "schedule": "17 2 * * 1" },
+    { "path": "/api/session-reminders/cron", "schedule": "30 2 * * *" }
   ]
 }

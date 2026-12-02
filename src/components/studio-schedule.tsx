@@ -36,6 +36,15 @@ export function StudioSchedule({
   const [filter, setFilter] = useState('upcoming');
   const item = data.studioClasses.find((s) => s.id === editing);
   const rosterClass = data.studioClasses.find((s) => s.id === roster);
+  // The host is the account whose calendar the class blocks (live sessions included); a new
+  // class or one saved without a host starts on the coach named as its trainer, if any.
+  const defaultHost =
+    item?.hostId ??
+    data.coaches?.find(
+      (c) => item && c.name.trim().toLowerCase() === item.trainer.trim().toLowerCase(),
+    )?.id ??
+    data.coaches?.[0]?.id ??
+    '';
   const dateTime = (date: string) =>
     new Date(date).toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
@@ -180,7 +189,22 @@ export function StudioSchedule({
             </label>
             <label>
               Class host
-              <select name="hostId" defaultValue={item?.hostId ?? data.coaches?.[0]?.id ?? ''}>
+              <select
+                name="hostId"
+                defaultValue={defaultHost}
+                onChange={(e) => {
+                  // Keep the trainer name in step with the host unless it was typed by hand
+                  // for someone without an account, so the host is never set by accident.
+                  const trainer = e.currentTarget.form?.elements.namedItem('trainer');
+                  const host = data.coaches?.find((c) => c.id === e.currentTarget.value);
+                  if (
+                    trainer instanceof HTMLInputElement &&
+                    host &&
+                    (!trainer.value.trim() || data.coaches?.some((c) => c.name === trainer.value))
+                  )
+                    trainer.value = host.name;
+                }}
+              >
                 {data.coaches?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -196,7 +220,9 @@ export function StudioSchedule({
                 list="studio-trainers"
                 minLength={2}
                 maxLength={160}
-                defaultValue={item?.trainer}
+                defaultValue={
+                  item?.trainer ?? data.coaches?.find((c) => c.id === defaultHost)?.name ?? ''
+                }
               />
               <datalist id="studio-trainers">
                 {data.staff
@@ -275,8 +301,9 @@ export function StudioSchedule({
               </>
             )}
             <p className="ops-context-note">
-              In-studio classes have their own roster. Use Live sessions for video coaching. Members
-              need a valid membership on the class date to book.
+              In-studio classes have their own roster. Use Live sessions for video coaching. The
+              class host cannot host a live session at the same time. Members need a valid
+              membership on the class date to book.
               {!item &&
                 ' A weekly series is saved only if every date is free for this host and room; each date can then be edited or cancelled on its own.'}
             </p>

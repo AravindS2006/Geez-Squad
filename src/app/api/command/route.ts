@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { loggedRoute } from '@/lib/request-log';
 import { requirePhysicalClassAvailability } from '@/lib/teaching-availability';
+import { sendDueSessionReminders } from '@/lib/session-reminder-sender';
 import {
   linkAcceptedMember,
   requireParticipation,
@@ -447,6 +448,8 @@ async function handlePOST(request: Request) {
           isSqliteDatabase(),
         );
         result.id = item.id;
+        // Booked trainees get their email now instead of waiting for the next cron run.
+        after(() => remindSession(item.id));
         break;
       }
       case 'updateClass': {
@@ -565,6 +568,8 @@ async function handlePOST(request: Request) {
           isSqliteDatabase(),
         );
         result.id = data.id;
+        // Newly added trainees, and everyone after a reschedule, get their email now.
+        after(() => remindSession(data.id));
         break;
       }
       case 'clientProfile': {
@@ -879,6 +884,17 @@ async function handlePOST(request: Request) {
     return NextResponse.json(result);
   } catch (error) {
     return safeError(error);
+  }
+}
+/** Best effort after the response: a failure here is retried by the next cron run. */
+async function remindSession(classId: string) {
+  try {
+    await sendDueSessionReminders({ classId });
+  } catch (error) {
+    logEvent('warn', 'session_reminder_after_schedule_failed', {
+      targetId: classId,
+      ...errorContext(error),
+    });
   }
 }
 async function createRoom(id: string, maxParticipants: number) {

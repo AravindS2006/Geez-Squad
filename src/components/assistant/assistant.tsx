@@ -252,6 +252,22 @@ export function AssistantProvider({
       sessionStorage.setItem(NUDGE_KEY, 'yes');
     } catch {}
   }, []);
+  // Publishes the corner stack's height (the launcher, plus the greeting while it shows) as
+  // --assistant-dock-height on <html>, so the back-to-top button stacks above whatever is there
+  // (scroll-to-top.module.css).
+  const dockRef = useCallback((dock: HTMLDivElement | null) => {
+    if (!dock) return;
+    const root = document.documentElement;
+    const publish = () =>
+      root.style.setProperty('--assistant-dock-height', `${dock.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(dock);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--assistant-dock-height');
+    };
+  }, []);
 
   const open = useCallback(
     (next?: AssistantPreset, returnTo?: HTMLElement) => {
@@ -630,7 +646,7 @@ export function AssistantProvider({
         {children}
       </div>
       {launcher && !isOpen && (
-        <div className={s.launchWrap}>
+        <div className={s.launchWrap} ref={dockRef}>
           {nudge && (
             <div className={s.nudge} role="status">
               <button type="button" className={s.nudgeText} onClick={() => open()}>

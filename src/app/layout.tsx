@@ -11,6 +11,7 @@ import { TimeProvider } from '@/components/time-provider';
 import { AppInstall } from '@/components/app-install';
 import { ClientErrorReporter } from '@/components/client-error-reporter';
 import { ToastProvider } from '@/components/primitives/toast';
+import { ScrollToTop } from '@/components/scroll-to-top';
 import { siteOrigin } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -78,6 +79,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <TimeProvider>{children}</TimeProvider>
         </ToastProvider>
         <AppInstall />
+        <ScrollToTop />
         <ClientErrorReporter />
       </body>
     </html>

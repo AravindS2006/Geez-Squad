@@ -2,14 +2,15 @@ import { test, expect, type Page } from '@playwright/test';
 
 const backToTop = (page: Page) => page.getByRole('button', { name: 'Back to top' });
 
-test.beforeEach(async ({ page }) => {
-  // The assistant's once-per-session greeting would make the button step aside mid-test.
-  await page.addInitScript(() => sessionStorage.setItem('geez-assistant-nudge:v1', 'yes'));
-});
+// The assistant's once-per-session greeting moves the button up mid-test; only the greeting
+// test below keeps it.
+const skipGreeting = (page: Page) =>
+  page.addInitScript(() => sessionStorage.setItem('geez-assistant-nudge:v1', 'yes'));
 
 test('back to top appears after the first screen and returns keyboard users to the start', async ({
   page,
 }) => {
+  await skipGreeting(page);
   await page.goto('/');
   const button = backToTop(page);
   await expect(button).toBeHidden();
@@ -35,6 +36,41 @@ test('back to top appears after the first screen and returns keyboard users to t
   await page.locator('[data-assistant-launcher]').click();
   await expect(page.getByRole('dialog', { name: 'Geez Squad assistant' })).toBeVisible();
   await expect(button).toBeHidden();
+});
+
+test('back to top stays visible above the assistant greeting and settles back after it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight * 3));
+  const button = backToTop(page);
+  const launcher = page.locator('[data-assistant-launcher]');
+  await expect(button).toBeVisible();
+
+  // The greeting appears 6s after load and stacks above the launcher.
+  const greeting = page.getByRole('status').filter({ hasText: 'Free trial this week?' });
+  await expect(greeting).toBeVisible({ timeout: 12_000 });
+  await expect(button).toBeVisible();
+  await expect
+    .poll(async () => {
+      const own = await button.boundingBox();
+      const bubble = await greeting.boundingBox();
+      return Math.round(bubble!.y - (own!.y + own!.height));
+    })
+    .toBe(12);
+
+  await page.getByRole('button', { name: 'Hide the assistant greeting' }).click();
+  // The button glides down under the pointer; move it off so the hover lift doesn't count.
+  await page.mouse.move(0, 0);
+  await expect(greeting).toBeHidden();
+  await expect(button).toBeVisible();
+  await expect
+    .poll(async () => {
+      const own = await button.boundingBox();
+      const pill = await launcher.boundingBox();
+      return Math.round(pill!.y - (own!.y + own!.height));
+    })
+    .toBe(12);
 });
 
 test('on phones back to top clears the workspace quick-access bar', async ({ page }) => {

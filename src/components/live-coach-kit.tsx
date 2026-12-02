@@ -319,6 +319,7 @@ export function LiveTargetControls({
   customExercises,
   block,
   chosenMode,
+  audience,
   disabled,
   onChange,
 }: {
@@ -326,6 +327,8 @@ export function LiveTargetControls({
   customExercises: ExerciseDefinition[];
   block: Block | undefined;
   chosenMode: ArmMode | null;
+  /** Enrolled trainees' names: the target is one session-wide setting for all of them. */
+  audience: string[];
   disabled: boolean;
   onChange: (target: LiveTarget) => void;
 }) {
@@ -346,6 +349,13 @@ export function LiveTargetControls({
   const groupId = useId();
   return (
     <section className={s.target} aria-label="Assistant target">
+      <p className={s.hint}>
+        {audience.length > 1
+          ? `Applies to all ${audience.length} trainees in this session. For one trainee, send a personal cue from Coach tools.`
+          : audience.length === 1
+            ? `Applies to ${audience[0]}.`
+            : 'Applies to everyone who joins this session.'}
+      </p>
       {modes.length > 0 && (
         <div className={s.modes} role="group" aria-labelledby={`${groupId}-mode`}>
           <span id={`${groupId}-mode`} className={s.title}>

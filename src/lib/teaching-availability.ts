@@ -20,9 +20,22 @@ export async function requirePhysicalClassAvailability(
       },
     },
   });
-  if (candidates.some((item) => classOverlap({ startsAt, duration }, item)))
+  const clash = candidates.find((item) => classOverlap({ startsAt, duration }, item));
+  // Name the studio class, so the coach can see why: its host (not the free-text trainer
+  // name) is the person whose calendar it blocks.
+  if (clash)
     throw new ApiError(
       409,
-      'This trainer already has an overlapping studio class. Choose another time or trainer.',
+      `This host is already hosting the studio class "${clash.title}" at ${studioTimeLabel(clash.startsAt)} (${clash.duration} min). Choose another time or host, or change that class's host in Studio schedule.`,
     );
+}
+
+function studioTimeLabel(value: Date) {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(value);
 }

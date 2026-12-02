@@ -1119,9 +1119,6 @@ export function Studio({
     </>
   );
   const hasWorkoutPanel = (roomFeatures.meeting && coach) || !!item.workout?.length;
-  const closeIfOverlay = () => {
-    if (panel.presentation === 'sheet' || panel.presentation === 'side-sheet') panel.close();
-  };
   const workoutContent = (
     <nav className="room-workout-list" aria-label="Session workout sequence">
       {roomFeatures.meeting && coach && (
@@ -1131,10 +1128,8 @@ export function Studio({
             aria-label="Workout exercise"
             value={item.exercise}
             disabled={busy || item.status !== 'live'}
-            onChange={(e) => {
-              void control('exercise', e.target.value);
-              closeIfOverlay();
-            }}
+            // The sheet stays open: side, sets and reps for this movement are set just below.
+            onChange={(e) => void control('exercise', e.target.value)}
           >
             {[...exercises, ...customExercises]
               .filter((e) => roomFeatures.library || e.profileId)
@@ -1157,6 +1152,7 @@ export function Studio({
             item.liveTarget,
           )}
           chosenMode={item.liveTarget?.armMode ?? null}
+          audience={item.participants.map((p) => p.name)}
           disabled={busy || item.status !== 'live'}
           onChange={(target) => void control('target', undefined, undefined, target)}
         />
@@ -1170,10 +1166,7 @@ export function Studio({
           key={block.id ?? index}
           aria-current={item.activeBlockId === block.id ? 'step' : undefined}
           disabled={!coach || busy || item.status !== 'live'}
-          onClick={() => {
-            void control('exercise', block.exercise, block.id);
-            closeIfOverlay();
-          }}
+          onClick={() => void control('exercise', block.exercise, block.id)}
         >
           <small>{String(index + 1).padStart(2, '0')}</small>
           <span>

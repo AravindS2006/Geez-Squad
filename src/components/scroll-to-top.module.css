@@ -1,0 +1,149 @@
+/*
+ * Back-to-top button: an ink disc in the bottom-right corner whose volt ring fills as the page
+ * scrolls. It springs in after the first screen (src/lib/scroll-top.ts), and on hover the arrow
+ * launches up and a fresh one slides in behind it.
+ */
+.button {
+  --edge: max(16px, env(safe-area-inset-right));
+  --base: max(16px, env(safe-area-inset-bottom));
+  --hidden-shift: translateY(16px) scale(0.6);
+  position: fixed;
+  z-index: 55;
+  right: var(--edge);
+  bottom: var(--base);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: var(--hidden-shift);
+  transition:
+    opacity var(--dur) var(--ease),
+    transform calc(var(--dur) * 1.8) cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow var(--dur) var(--ease),
+    visibility 0s linear var(--dur);
+}
+.shown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Start the ring at twelve o'clock. */
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.track,
+.progress {
+  fill: none;
+  stroke-width: 2.5;
+}
+.track {
+  stroke: color-mix(in srgb, var(--text-inverse) 16%, transparent);
+}
+.progress {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc((1 - var(--scroll-progress, 0)) * 100);
+  transition: stroke-dashoffset var(--dur-fast) linear;
+}
+
+/* Two arrows in a window: the first launches out of the top, the second rises into place. */
+.arrows {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  transition: color var(--dur) var(--ease);
+}
+.arrows svg {
+  grid-area: 1 / 1;
+  transition: transform calc(var(--dur) * 1.5) var(--ease);
+}
+.arrows svg:last-child {
+  transform: translateY(140%);
+}
+@media (hover: hover) {
+  .shown:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      var(--shadow-3),
+      0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .shown:hover .arrows {
+    color: var(--accent);
+  }
+  .shown:hover .arrows svg:first-child {
+    transform: translateY(-140%);
+  }
+  .shown:hover .arrows svg:last-child {
+    transform: none;
+  }
+}
+.shown:active {
+  transform: scale(0.94);
+}
+/* Two-tone ring: the white gap shows on the dark landing, the ink outline on light pages. */
+.button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 3px var(--surface-1);
+}
+
+/* Public pages: stack above the "Ask Geez" launcher (56px pill, 60px disc on phones). */
+:global(body:has([data-assistant-launcher])) .button {
+  bottom: calc(var(--base) + 72px);
+}
+@media (max-width: 760px) {
+  /* Centre over the 60px launcher disc. */
+  :global(body:has([data-assistant-launcher])) .button {
+    right: calc(var(--edge) + 4px);
+  }
+  /* Workspace: clear the fixed quick-access bar, as the toasts do. */
+  :global(body:has(.main-shell.has-quick-access)) .button {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Step aside for live rooms and practice, any open dialog, and the assistant's greeting bubble.
+   :is() keeps the rest working if a browser cannot parse one of the selectors. */
+:global(
+    body:is(
+      :has(:is(.meeting-room, .meeting-practice)),
+      :has([aria-modal='true']),
+      :has(dialog:modal),
+      :has([role='status'] + [data-assistant-launcher])
+    )
+  )
+  .button {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: var(--hidden-shift);
+}
+
+@media print {
+  .button {
+    display: none;
+  }
+}

@@ -323,6 +323,10 @@
 .tile:hover .tilePlay {
   transform: scale(1.12);
 }
+/* Lite motion (slower devices): play buttons stand still. */
+:global([data-motion='lite']) .tilePlay::before {
+  animation: none;
+}
 @keyframes playPulse {
   70%,
   100% {

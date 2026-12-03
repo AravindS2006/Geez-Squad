@@ -22,7 +22,9 @@
 .animated .dot {
   animation:
     pop 0.5s 0.9s var(--ease) both,
-    pulse 2.4s 1.6s ease-in-out infinite;
+    /* Three beats, then rest: an endless SVG-child animation keeps the main thread busy
+       every frame (browsers cannot composite transforms inside an SVG). */
+    pulse 2.4s 1.6s ease-in-out 3;
 }
 @keyframes draw {
   from {

@@ -215,15 +215,30 @@
   z-index: 2;
   background: linear-gradient(
     100deg,
-    transparent 20%,
-    rgb(255 255 255 / 45%) 38%,
-    transparent 48%,
-    rgb(0 0 0 / 18%) 62%,
-    transparent 78%
+    transparent 40%,
+    rgb(255 255 255 / 40%) 47%,
+    transparent 52%,
+    rgb(0 0 0 / 16%) 56%,
+    transparent 62%
   );
-  background-size: 260% 100%;
-  mix-blend-mode: overlay;
-  animation: sweep 4.2s calc(var(--c) * 0.35s) ease-in-out infinite;
+  /* A strip three circles wide slides across (transform only: no repaint per frame). */
+  inset: 0 auto 0 -100%;
+  width: 300%;
+  border-radius: 0;
+  background-size: 100% 100%;
+  mix-blend-mode: normal;
+  opacity: 0.6;
+  animation: sweepMove 4.2s calc(var(--c) * 0.35s) ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes sweepMove {
+  0%,
+  70% {
+    transform: translate3d(-37%, 0, 0);
+  }
+  100% {
+    transform: translate3d(37%, 0, 0);
+  }
 }
 .flags.animated .circles i {
   animation: bob 2.6s calc(var(--c) * 0.14s) ease-in-out infinite;
@@ -253,4 +268,9 @@
   .flags .circles i::after {
     animation: none;
   }
+}
+/* Lite motion on the landing page (slower devices): the flag circles stand still. */
+:global([data-motion='lite']) .flags .circles i,
+:global([data-motion='lite']) .flags .circles i::after {
+  animation: none;
 }

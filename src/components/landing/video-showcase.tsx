@@ -488,7 +488,9 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
           const clip = entry.target as HTMLVideoElement;
           // Any open story player keeps the page's loops paused (tiles keep drifting into view).
           const playerOpen = document.documentElement.hasAttribute(STORY_OPEN);
-          if (entry.isIntersecting && !playerOpen) {
+          // Lite motion (a slower device) keeps the reels as stills.
+          const lite = !!clip.closest('[data-motion="lite"]');
+          if (entry.isIntersecting && !playerOpen && !lite) {
             // Files load only once a reel first comes into view.
             if (!clip.getAttribute('src')) clip.src = clip.dataset.src ?? '';
             void clip.play().catch(() => undefined);
@@ -543,6 +545,7 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
                               playsInline
                               preload="none"
                               aria-hidden="true"
+                              data-decor=""
                             />
                           )}
                           <span className={s.reelMeta} aria-hidden="true">

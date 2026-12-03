@@ -28,13 +28,18 @@ export function ScrollToTop() {
 
   useEffect(() => {
     let frame = 0;
+    // Where the browser drives the ring from a scroll timeline (the stylesheet), scrolling
+    // runs no per-frame script for it; the listener only decides whether the button shows.
+    const timelineRing = !!window.CSS?.supports?.('animation-timeline: scroll()');
     const update = () => {
       frame = 0;
       const y = window.scrollY;
       const viewport = window.innerHeight;
-      const progress = scrollProgress(y, document.documentElement.scrollHeight, viewport);
-      // Written straight to the element so scrolling never re-renders React.
-      button.current?.style.setProperty('--scroll-progress', progress.toFixed(4));
+      if (!timelineRing) {
+        const progress = scrollProgress(y, document.documentElement.scrollHeight, viewport);
+        // Written straight to the element so scrolling never re-renders React.
+        button.current?.style.setProperty('--scroll-progress', progress.toFixed(4));
+      }
       setShown(showScrollTop(y, viewport));
     };
     const schedule = () => {

@@ -430,7 +430,7 @@
   background-clip: text;
   animation:
     letterIn 0.9s var(--ease) both,
-    sheen 7s 1.6s ease-in-out infinite;
+    sheen 7s 1.6s ease-in-out 1;
   animation-delay: calc(0.2s + var(--i) * 55ms), calc(1.6s + var(--i) * 80ms);
 }
 .wordGap {
@@ -1726,8 +1726,17 @@
   height: 10px;
   border-radius: 50%;
   background: var(--lx-lime);
+  position: relative;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--lx-lime) 20%, transparent);
-  animation: livePulse 1.8s ease-in-out infinite;
+}
+/* The pulse is a ring that scales and fades (compositor only). */
+.liveDot::after {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lx-lime) 35%, transparent);
+  content: '';
+  animation: livePulse 1.8s ease-out infinite;
 }
 .offDot {
   background: #f59e0b;
@@ -1735,8 +1744,13 @@
   animation: none;
 }
 @keyframes livePulse {
-  50% {
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--lx-lime) 0%, transparent);
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
   }
 }
 .clockGrid {
@@ -2663,7 +2677,8 @@
   background-size:
     100% 100%,
     300% 300%;
-  animation: instaBorder 8s ease-in-out infinite;
+  /* A few passes, then rest: background-position repaints every frame while it runs. */
+  animation: instaBorder 8s ease-in-out 3;
 }
 @keyframes instaBorder {
   50% {
@@ -2898,7 +2913,6 @@
 }
 @keyframes ping {
   to {
-    box-shadow: 0 0 0 12px rgb(26 115 232 / 0%);
     opacity: 0;
     transform: scale(2.4);
   }
@@ -3242,17 +3256,16 @@
 @supports (animation-timeline: view()) {
   .section :is(.sectionHead, .sectionHeadRow, .playCard, .methodSteps, .gallery, .aboutCopy),
   .sectionLight :is(.studioGrid, .visitGrid),
-  .flagBand :is(.flagBandTitle, .countries),
   .labSection .lab {
     animation: reveal linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 40%;
+    animation-range: entry 0% entry 30%;
   }
 }
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(40px) scale(0.98);
+    transform: translate3d(0, 28px, 0);
   }
 }
 
@@ -4095,4 +4108,30 @@
   .heroCine .reelWall::after {
     background: linear-gradient(90deg, #060608 0%, rgb(6 6 8 / 88%) 50%, rgb(6 6 8 / 25%) 100%);
   }
+}
+
+/* ── Motion governor (motion-governor.tsx) ──
+   Zones far from the viewport sleep: every loop inside them pauses until they come near. */
+.landing [data-asleep],
+.landing [data-asleep] *,
+.landing [data-asleep] *::before,
+.landing [data-asleep] *::after {
+  animation-play-state: paused !important;
+}
+/* Lite motion, chosen when the device cannot hold a smooth frame rate: no live blur, no
+   decorative loops, reels as stills. Content, reveals and interactions stay the same. */
+.landing[data-motion='lite'] *,
+.landing[data-motion='lite'] *::before,
+.landing[data-motion='lite'] *::after {
+  backdrop-filter: none !important;
+}
+.landing[data-motion='lite'] .header {
+  background: color-mix(in srgb, var(--lx-bg) 96%, transparent);
+}
+.landing[data-motion='lite'] :is(.reelTile video, .heroSpotlight) {
+  display: none;
+}
+.landing[data-motion='lite'] :is(.mapPulse, .storyRing, .instaCard),
+.landing[data-motion='lite'] .liveDot::after {
+  animation: none;
 }

@@ -48,6 +48,7 @@ import {
 } from '@/components/landing/video-showcase';
 import { interleaveReels } from '@/lib/landing-videos';
 import { SiteTracker } from '@/components/site-tracker';
+import { MotionGovernor } from '@/components/landing/motion-governor';
 import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
 
@@ -720,6 +721,7 @@ export default async function Home({
           <small>© {now.getFullYear()} Geez Squad</small>
         </footer>
         <SiteTracker path="/" />
+        <MotionGovernor />
       </AssistantProvider>
     </MomentProvider>
   );

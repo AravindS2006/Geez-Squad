@@ -136,7 +136,7 @@ export default async function Home({
         </a>
         <header className={s.header}>
           <Link href="/" className={s.brand} aria-label="Geez Squad home">
-            <GeezLogo tone="light" size="md" label="" />
+            <GeezLogo tone="light" size="md" animated label="" />
           </Link>
           <nav aria-label="Main navigation" className={s.nav}>
             <a href="#method">Method</a>

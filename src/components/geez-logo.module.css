@@ -1,11 +1,24 @@
-/* The five-circle Geez Squad logo. Sizes scale from one custom property. Each circle flips
-   through equipment → food → mood glyphs (9 s cycle, staggered per circle). */
+/* The Geez Squad logo: five emoji faces above the stencil wordmark. Sizes scale from --dot
+   (one face's diameter). The emoji palette is the brand artwork's own, kept local here. */
 .logo {
   --dot: 14px;
+  --face-hi: #fff4b8;
+  --face-1: #ffd84a;
+  --face-2: #ffb51f;
+  --face-3: #ee8a10;
+  --face-edge: rgb(150 72 0 / 38%);
+  --skin: #ffcc33;
+  --skin-edge: #c9820e;
+  --feature: #5c3305;
+  --iris: #2c86dc;
+  --iris-edge: #164f8e;
+  --pupil: #0d1218;
+  --tear: #7fd0ff;
+  --flush: rgb(255 54 32 / 72%);
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(var(--dot) * 0.32);
+  gap: calc(var(--dot) * 0.34);
   line-height: 1;
   vertical-align: middle;
 }
@@ -21,7 +34,7 @@
   --dot: 10px;
 }
 .nav {
-  --dot: 13px;
+  --dot: 20px;
 }
 .md {
   --dot: 14px;
@@ -33,152 +46,401 @@
   display: inline-flex;
   gap: calc(var(--dot) * 0.18);
 }
-.circles i {
+
+/* ---- One face: slot (bob) > face (pop, hop) > art (per-mood motion) ---- */
+.slot {
   position: relative;
   display: block;
   width: var(--dot);
   height: var(--dot);
-  border-radius: 50%;
-  perspective: calc(var(--dot) * 4);
 }
-.glyph {
-  position: absolute;
-  inset: 19%;
-  width: 62%;
-  height: 62%;
-  opacity: 0;
-  backface-visibility: hidden;
-  animation: glyphCycle 9s calc(var(--g) * 3s + var(--c) * 0.18s) var(--ease) infinite both;
-}
-.light .glyph {
-  color: #111;
-}
-.ink .glyph {
-  color: #f5f5f4;
-}
-/* Each glyph owns a third of the cycle: flip in, hold, flip out. */
-@keyframes glyphCycle {
-  0% {
-    opacity: 0;
-    transform: rotateY(90deg) scale(0.5);
-  }
-  4%,
-  29% {
-    opacity: 1;
-    transform: rotateY(0) scale(1);
-  }
-  31% {
-    opacity: 1;
-    transform: rotateY(0) scale(1.12);
-  }
-  34%,
-  100% {
-    opacity: 0;
-    transform: rotateY(-90deg) scale(0.5);
-  }
-}
-/* A light sweep across each circle as its glyph changes. */
-.circles i::after {
+.face {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 70%) 48%, transparent 64%);
+  background: radial-gradient(
+    circle at 34% 26%,
+    var(--face-hi) 0 7%,
+    var(--face-1) 30%,
+    var(--face-2) 64%,
+    var(--face-3) 100%
+  );
+  box-shadow:
+    inset calc(var(--dot) * -0.06) calc(var(--dot) * -0.09) calc(var(--dot) * 0.16) var(--face-edge),
+    0 calc(var(--dot) * 0.06) calc(var(--dot) * 0.14) rgb(0 0 0 / 28%);
+}
+/* A light sweep across the face every few seconds. */
+.face::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 75%) 48%, transparent 62%);
   background-size: 260% 100%;
+  background-position: 130% 0;
   content: '';
   mix-blend-mode: soft-light;
-  animation: sweep 3s calc(var(--c) * 0.18s) ease-in-out infinite;
+  animation: sweep 4.2s calc(var(--c) * 0.22s) ease-in-out infinite;
   pointer-events: none;
 }
 @keyframes sweep {
   0%,
-  70% {
+  72% {
     background-position: 130% 0;
   }
   100% {
     background-position: -40% 0;
   }
 }
-.light .circles i {
-  background: radial-gradient(circle at 34% 30%, #fff 0 18%, #e7e7e4 48%, #a9a9a4 100%);
-  box-shadow:
-    inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18) rgb(0 0 0 / 22%),
-    0 0 calc(var(--dot) * 0.5) rgb(255 255 255 / 12%);
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.ink .circles i {
-  background: radial-gradient(circle at 34% 30%, #6b6b66 0 14%, #2a2a28 52%, #0b0b0b 100%);
-  box-shadow: inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18)
-    rgb(0 0 0 / 35%);
+.art * {
+  transform-box: fill-box;
 }
+
+/* ---- Shared features ---- */
+.white {
+  fill: #fff;
+  stroke: var(--face-edge);
+  stroke-width: 0.9;
+}
+.iris {
+  fill: var(--iris);
+  stroke: var(--iris-edge);
+  stroke-width: 0.8;
+}
+.pupil {
+  fill: var(--pupil);
+}
+.glint {
+  fill: #fff;
+  stroke: none;
+}
+.brow,
+.mouth,
+.crease {
+  fill: none;
+  stroke: var(--feature);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.brow {
+  stroke-width: 2.8;
+}
+.thick {
+  stroke-width: 3.8;
+}
+.mouth {
+  stroke-width: 2.6;
+}
+.crease {
+  stroke: var(--skin-edge);
+  stroke-width: 0.9;
+}
+.skin {
+  fill: var(--skin);
+  stroke: var(--skin-edge);
+  stroke-width: 1.1;
+}
+.tear {
+  fill: var(--tear);
+  stroke: rgb(30 110 180 / 45%);
+  stroke-width: 0.6;
+}
+
+/* Everyone blinks, out of step with each other. */
+.eye {
+  transform-origin: center;
+  animation: blink 5.2s calc(var(--c) * 0.9s + 1s) infinite;
+}
+@keyframes blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  95.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* ---- Side-eye: eyes slide over, then back; the palm waves "hold on". ---- */
+.hmm .look {
+  animation: sideEye 5s ease-in-out infinite;
+}
+@keyframes sideEye {
+  0%,
+  34%,
+  82%,
+  100% {
+    transform: translateX(0);
+  }
+  42%,
+  74% {
+    transform: translateX(-4.2px);
+  }
+}
+.wave {
+  transform-origin: 50% 100%;
+  animation: wave 1.5s ease-in-out infinite alternate;
+}
+@keyframes wave {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+/* ---- Angry: the face flushes, brows clamp down, the head shakes. ---- */
+.angry::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 8%, var(--flush), transparent 68%);
+  content: '';
+  opacity: 0;
+  animation: flush 3s ease-in-out infinite;
+}
+.angry .art {
+  z-index: 1;
+  animation: fume 3s ease-in-out infinite;
+}
+.scowl {
+  animation: scowl 3s ease-in-out infinite;
+}
+@keyframes flush {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  45%,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes scowl {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  70% {
+    transform: translateY(1.8px);
+  }
+}
+@keyframes fume {
+  0%,
+  44%,
+  72%,
+  100% {
+    transform: translateX(0);
+  }
+  48%,
+  56%,
+  64% {
+    transform: translateX(-1.6px);
+  }
+  52%,
+  60%,
+  68% {
+    transform: translateX(1.6px);
+  }
+}
+
+/* ---- Pleading: eyes glisten, head tilts, hands rub together. ---- */
+.pleading .art {
+  transform-origin: 50% 60%;
+  animation: tilt 3.6s ease-in-out infinite;
+}
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+.teary .shine {
+  transform-origin: center;
+  animation: glisten 1.3s ease-in-out infinite;
+}
+@keyframes glisten {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.85;
+  }
+}
+.rub {
+  animation: rub 0.45s ease-in-out infinite alternate;
+}
+@keyframes rub {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+
+/* ---- Sad: the head droops and a tear rolls down, again and again. ---- */
+.sad .art {
+  animation: droop 3.4s ease-in-out infinite;
+}
+@keyframes droop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1.6px);
+  }
+}
+.tear {
+  transform-origin: 50% 0;
+  animation: tear 2.6s ease-in infinite;
+}
+@keyframes tear {
+  0% {
+    transform: translateY(-2px) scale(0.3);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  45% {
+    transform: translateY(1px) scale(1.05);
+    opacity: 1;
+  }
+  90% {
+    transform: translateY(15px) scale(0.9);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(15px) scale(0.9);
+    opacity: 0;
+  }
+}
+.slow {
+  animation-duration: 7s;
+}
+
+/* ---- Thumbs up: the thumb pumps, one eye winks. ---- */
+.thumb {
+  transform-origin: 30% 100%;
+  animation: pump 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+@keyframes pump {
+  0%,
+  45%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  20% {
+    transform: translateY(-3.5px) rotate(-12deg);
+  }
+}
+.wink {
+  animation: wink 4.4s 0.6s infinite;
+}
+@keyframes wink {
+  0%,
+  60%,
+  76%,
+  100% {
+    transform: scaleY(1);
+  }
+  64%,
+  72% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* ---- Wordmark: the traced stencil artwork ---- */
 .word {
-  padding-left: calc(var(--dot) * 0.9);
-  font-family: var(--font-athletic);
-  font-size: calc(var(--dot) * 1.02);
-  letter-spacing: 0.22em;
-  white-space: nowrap;
+  display: block;
+  width: calc(var(--dot) * 5.72);
+  height: auto;
+  aspect-ratio: 1375 / 179;
+  flex-shrink: 0;
 }
 .inline .word {
-  padding-left: 0;
-  font-size: calc(var(--dot) * 1.5);
-  letter-spacing: 0.12em;
-  /* Bebas caps sit high in their line box; this centres them on the circles. */
-  line-height: 0.82;
-  padding-top: 0.1em;
+  width: auto;
+  height: calc(var(--dot) * 0.82);
 }
 .light .word {
-  color: #d9d9d6;
+  color: #ececea;
 }
 .ink .word {
   color: var(--text-1);
 }
-.animated .circles i {
-  animation: bob 2.4s calc(var(--c) * 0.12s) ease-in-out infinite;
-}
-.animated.light .circles i {
-  animation:
-    bob 2.4s calc(var(--c) * 0.12s) ease-in-out infinite,
-    glow 3s calc(var(--c) * 0.18s) ease-in-out infinite;
+
+/* ---- `animated`: a bobbing wave, a pop that runs along the row, a hop on hover ---- */
+.animated .slot {
+  animation: bob 2.4s calc(var(--c) * 0.14s) ease-in-out infinite;
 }
 @keyframes bob {
-  50% {
-    transform: translateY(calc(var(--dot) * -0.18));
-  }
-}
-@keyframes glow {
   0%,
   100% {
-    box-shadow:
-      inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18)
-        rgb(0 0 0 / 22%),
-      0 0 calc(var(--dot) * 0.5) rgb(255 255 255 / 12%);
+    translate: 0 0;
   }
-  33% {
-    box-shadow:
-      inset calc(var(--dot) * -0.08) calc(var(--dot) * -0.1) calc(var(--dot) * 0.18)
-        rgb(0 0 0 / 22%),
-      0 0 calc(var(--dot) * 0.9) rgb(190 242 100 / 45%);
+  50% {
+    translate: 0 calc(var(--dot) * -0.16);
+  }
+}
+.animated .face {
+  animation: pop 6s calc(var(--c) * 0.16s + 1.2s) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+@keyframes pop {
+  0%,
+  9%,
+  100% {
+    scale: 1;
+  }
+  4% {
+    scale: 1.24;
+  }
+}
+:is(a, button):hover > .animated .face,
+.animated:hover .face {
+  animation: hop 0.55s calc(var(--c) * 0.06s) cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  45% {
+    transform: translateY(calc(var(--dot) * -0.38)) rotate(-10deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animated .circles i,
-  .animated.light .circles i,
-  .circles i::after {
-    animation: none;
-  }
-  .glyph {
-    animation: none;
-  }
-  .glyph:first-child {
-    opacity: 1;
+  .logo *,
+  .logo *::before,
+  .logo *::after {
+    animation: none !important;
   }
 }
 
-/* The landing page's white theme turns the white-circle logo into the graphite one. */
-:global([data-landing-theme='light']) .light .circles i {
-  background: radial-gradient(circle at 34% 30%, #6b6b66 0 14%, #2a2a28 52%, #0b0b0b 100%);
-}
-:global([data-landing-theme='light']) .light .glyph {
-  color: #f5f5f4;
-}
+/* The landing page's white theme: dark wordmark, softer face shadow. */
 :global([data-landing-theme='light']) .light .word {
   color: var(--text-1);
+}
+:global([data-landing-theme='light']) .face {
+  box-shadow:
+    inset calc(var(--dot) * -0.06) calc(var(--dot) * -0.09) calc(var(--dot) * 0.16) var(--face-edge),
+    0 calc(var(--dot) * 0.05) calc(var(--dot) * 0.12) rgb(0 0 0 / 18%);
 }

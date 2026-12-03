@@ -1,37 +1,23 @@
 'use client';
 /**
- * Coach view of a live session: the sets the counting assistant saved for one trainee, and a
- * stepper to fix any miscount. A fix is an append-only correction (the assistant's original
- * count, the coach and the reason stay on record); reports and history use the fixed number.
- * The trainee never sees the assistant; they see the corrected totals in their report.
+ * Coach view of a live session: the trainee's session totals, then each set the counting
+ * assistant saved with a number the coach can type or step to fix a miscount. A fix is an
+ * append-only correction (the assistant's original count, the coach and the reason stay on
+ * record); reports and history use the fixed number. The trainee never sees the assistant;
+ * they see the corrected totals in their report.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { fetchJson } from '@/lib/client';
 import { exerciseDefinition, type ExerciseDefinition } from '@/lib/exercise-library';
+import {
+  clampCount,
+  countLimit,
+  countTotals,
+  effectiveCount,
+  type CountedSet,
+} from '@/lib/count-totals';
 import s from './count-corrections.module.css';
-
-export type CountedSet = {
-  id: string;
-  exercise: string;
-  setNumber: number;
-  target: number;
-  reps: number;
-  holdMs: number;
-  activeMs: number;
-  seconds: boolean;
-  source: 'automatic' | 'manual' | 'timer';
-  correction: { reps: number; holdMs: number } | null;
-};
-
-/** The count a set stands at now: the latest correction, else what was measured. */
-export const effectiveCount = (set: CountedSet) =>
-  set.seconds
-    ? Math.round((set.correction?.holdMs ?? set.holdMs) / 1000)
-    : (set.correction?.reps ?? set.reps);
-/** The largest count the server accepts for the set's observed time (see maxPlausibleReps). */
-export const countLimit = (set: CountedSet) =>
-  set.seconds ? Math.floor(set.activeMs / 1000) : Math.max(1, Math.ceil(set.activeMs / 350));
 
 const POLL_MS = 8000;
 
@@ -47,7 +33,8 @@ export function CountCorrections({
   customExercises?: ExerciseDefinition[];
 }) {
   const [sets, setSets] = useState<CountedSet[] | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, number>>({});
+  // What the coach has typed per set, kept as text so the field can be cleared while typing.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState('');
   const [message, setMessage] = useState('');
   const load = useCallback(async () => {
@@ -72,9 +59,10 @@ export function CountCorrections({
     };
   }, [load]);
 
-  async function save(set: CountedSet) {
-    const value = drafts[set.id];
-    if (value === undefined) return;
+  const discard = (id: string) => setDrafts(({ [id]: _dropped, ...rest }) => rest);
+
+  async function save(set: CountedSet, value: number) {
+    if (saving) return;
     setSaving(set.id);
     setMessage('');
     try {
@@ -89,8 +77,8 @@ export function CountCorrections({
           reason: 'Coach recount during the live session',
         }),
       });
-      setDrafts(({ [set.id]: _saved, ...rest }) => rest);
-      setMessage(`Set ${set.setNumber} now counts ${value}${set.seconds ? ' s' : ''}.`);
+      discard(set.id);
+      setMessage(`Set ${set.setNumber} now counts ${value}${set.seconds ? ' s' : ' reps'}.`);
       await load();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'The count could not be saved.');
@@ -99,72 +87,145 @@ export function CountCorrections({
     }
   }
 
+  const totals = sets ? countTotals(sets) : null;
   return (
     <section className={s.counts} aria-label={`Counts for ${name}`}>
       <div className={s.head}>
-        <strong>Counts</strong>
-        <span>Assistant counts {name}’s sets. Fix any that are wrong.</span>
+        <strong>Session totals</strong>
+        {totals && totals.corrected > 0 && (
+          <span>
+            {totals.corrected} {totals.corrected === 1 ? 'set' : 'sets'} fixed by you
+          </span>
+        )}
       </div>
+      <dl className={s.totals}>
+        <div>
+          <dt>Sets</dt>
+          <dd>{totals ? totals.sets : '—'}</dd>
+        </div>
+        <div>
+          <dt>Reps</dt>
+          <dd>{totals ? totals.reps : '—'}</dd>
+        </div>
+        {totals && totals.holdSets > 0 && (
+          <div>
+            <dt>Hold</dt>
+            <dd>{totals.holdSeconds} s</dd>
+          </div>
+        )}
+      </dl>
       {sets === null ? (
         <p className={s.empty}>Loading sets…</p>
       ) : sets.length === 0 ? (
-        <p className={s.empty}>No finished sets yet. Each set appears here when it ends.</p>
+        <p className={s.empty}>
+          No finished sets yet. Each set appears here when it ends, ready to fix.
+        </p>
       ) : (
-        <ol className={s.list}>
-          {sets.map((set) => {
-            const current = effectiveCount(set);
-            const value = drafts[set.id] ?? current;
-            const limit = countLimit(set);
-            const unit = set.seconds ? 's' : 'reps';
-            const label = `${exerciseDefinition(set.exercise, customExercises).name} set ${set.setNumber}`;
-            const change = (next: number) =>
-              setDrafts((all) => ({ ...all, [set.id]: Math.max(0, Math.min(limit, next)) }));
-            return (
-              <li key={set.id} className={s.row}>
-                <span className={s.what}>
-                  <b>{label}</b>
-                  <small>
-                    {set.source === 'automatic' ? 'Assistant' : 'Logged'}{' '}
-                    {set.seconds ? `${Math.round(set.holdMs / 1000)} s` : `${set.reps} reps`}
-                    {set.correction ? ` · fixed to ${current} ${unit}` : ''}
-                  </small>
-                </span>
-                <span className={s.stepper}>
-                  <button
-                    type="button"
-                    aria-label={`One less for ${label}`}
-                    disabled={value <= 0 || saving === set.id}
-                    onClick={() => change(value - 1)}
+        <>
+          <p className={s.hint}>Wrong count? Type the right number, then press Save.</p>
+          <ol className={s.list}>
+            {sets.map((set) => {
+              const current = effectiveCount(set);
+              const limit = countLimit(set);
+              const draft = drafts[set.id];
+              const value = draft === undefined || draft === '' ? current : Number(draft);
+              const dirty = draft !== undefined && draft !== '' && value !== current;
+              const busy = saving === set.id;
+              const unit = set.seconds ? 's' : 'reps';
+              const label = `${exerciseDefinition(set.exercise, customExercises).name} set ${set.setNumber}`;
+              const change = (next: number) =>
+                setDrafts((all) => ({ ...all, [set.id]: String(clampCount(set, next)) }));
+              const original = set.seconds ? Math.round(set.holdMs / 1000) : set.reps;
+              return (
+                <li key={set.id} className={s.row} data-dirty={dirty || undefined}>
+                  <form
+                    className={s.rowForm}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (dirty) void save(set, value);
+                    }}
                   >
-                    <Minus size={16} aria-hidden="true" />
-                  </button>
-                  <output aria-live="polite" aria-label={`${label} count`}>
-                    {value}
-                  </output>
-                  <button
-                    type="button"
-                    aria-label={`One more for ${label}`}
-                    disabled={value >= limit || saving === set.id}
-                    onClick={() => change(value + 1)}
-                  >
-                    <Plus size={16} aria-hidden="true" />
-                  </button>
-                </span>
-                {value !== current && (
-                  <button
-                    type="button"
-                    className={s.save}
-                    disabled={saving === set.id}
-                    onClick={() => void save(set)}
-                  >
-                    <Check size={15} aria-hidden="true" />
-                    {saving === set.id ? 'Saving…' : 'Save'}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                    <span className={s.what}>
+                      <b>{label}</b>
+                      <small>
+                        {set.correction
+                          ? `${set.source === 'automatic' ? 'Assistant' : 'Logged'} ${original} → fixed`
+                          : set.source === 'automatic'
+                            ? 'Assistant count'
+                            : 'Logged count'}
+                        {set.target > 0 ? ` · target ${set.target}${set.seconds ? ' s' : ''}` : ''}
+                      </small>
+                    </span>
+                    <span className={s.stepper}>
+                      <button
+                        type="button"
+                        aria-label={`One less for ${label}`}
+                        disabled={value <= 0 || busy}
+                        onClick={() => change(value - 1)}
+                      >
+                        <Minus size={16} aria-hidden="true" />
+                      </button>
+                      <label className={s.field}>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={limit}
+                          step={1}
+                          aria-label={`${label} count in ${unit}`}
+                          value={draft ?? String(current)}
+                          disabled={busy}
+                          onFocus={(event) => event.currentTarget.select()}
+                          onChange={(event) =>
+                            event.target.value === ''
+                              ? setDrafts((all) => ({ ...all, [set.id]: '' }))
+                              : change(Number(event.target.value))
+                          }
+                          onBlur={() => {
+                            if (draft === '' || (draft !== undefined && !dirty)) discard(set.id);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') discard(set.id);
+                          }}
+                        />
+                        <span aria-hidden="true">{unit}</span>
+                      </label>
+                      <button
+                        type="button"
+                        aria-label={`One more for ${label}`}
+                        disabled={value >= limit || busy}
+                        onClick={() => change(value + 1)}
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                      </button>
+                    </span>
+                    {dirty && (
+                      <span className={s.actions}>
+                        <button
+                          type="button"
+                          className={s.cancel}
+                          disabled={busy}
+                          onClick={() => discard(set.id)}
+                        >
+                          Cancel
+                        </button>
+                        <button type="submit" className={s.save} disabled={busy}>
+                          <Check size={15} aria-hidden="true" />
+                          {busy ? 'Saving…' : `Save ${value} ${unit}`}
+                        </button>
+                      </span>
+                    )}
+                    {dirty && value === limit && (
+                      <small className={s.limit}>
+                        {limit} {unit} is the most this set’s time allows.
+                      </small>
+                    )}
+                  </form>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
       <p className={s.status} role="status">
         {message}

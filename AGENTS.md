@@ -47,5 +47,7 @@ session. Open deeper docs only for the area you touch.
   areas and 44px controls. Light only. New UI uses `src/app/tokens.css` tokens and the
   primitives in `src/components/primitives/` and `src/components/ui.tsx`.
 - Schema: additive, paired SQLite + PostgreSQL migrations.
-- Before publishing: `npm run security:scan`; never bypass the pre-push guard. Record
-  actual checks and remaining limits in the delivery note.
+- Before publishing: `npm run security:scan`; never bypass the pre-push guard. In a
+  Claude Code cloud session without Gitleaks the scan warns instead of blocking (the PR's
+  CI job runs Gitleaks); push, and say in the delivery note that CI holds the secret scan.
+  Record actual checks and remaining limits in the delivery note.

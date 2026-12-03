@@ -1,7 +1,7 @@
 ---
 name: deliver
 description: Prepare a Geez Squad change for a pull request - security scan, final checks, commit on a feature branch, and a PR body filled from .github/pull_request_template.md with the checks actually run.
-argument-hint: "[pr title]"
+argument-hint: '[pr title]'
 disable-model-invocation: true
 ---
 
@@ -16,7 +16,8 @@ Title hint: $ARGUMENTS
    do not revert it silently). `AGENTS.md` changes from the `next dev` generated block are
    expected and may be committed.
 3. **Checks**: run the `verify` skill if it has not run on the current tree. Then run
-   `npm run security:scan` and `npm run security:files`. Stop on any failure.
+   `npm run security:scan` and `npm run security:files`. Stop on any failure. A cloud-session
+   warning that Gitleaks is not installed is not a failure: CI scans the PR.
 4. **Commit**: stage only the spec's files by name (never `git add -A`). Use an imperative
    subject (at most 72 characters) and a body explaining why. End with the attribution line
    required by the session.

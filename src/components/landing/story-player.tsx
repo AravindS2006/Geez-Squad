@@ -143,7 +143,7 @@ export function StoryPlayer({
     >
       {/* The poster, blurred, fills the screen behind the clip. */}
       <div
-        key={video.id}
+        key={video.key ?? video.id}
         className={v.playerBackdrop}
         style={{ backgroundImage: `url(${posterSrc(video)})` }}
         aria-hidden="true"
@@ -174,7 +174,7 @@ export function StoryPlayer({
         }}
       >
         <Clip
-          key={video.id}
+          key={video.key ?? video.id}
           video={video}
           videos={videos}
           index={index}
@@ -210,7 +210,7 @@ export function StoryPlayer({
           file, which would compete with the clip being watched). */}
       {videos[index + 1] && (
         <video
-          key={videos[index + 1].id}
+          key={videos[index + 1].key ?? videos[index + 1].id}
           className={v.playerWarm}
           src={videoSrc(videos[index + 1])}
           preload="metadata"

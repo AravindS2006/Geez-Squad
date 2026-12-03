@@ -1,39 +1,49 @@
 /*
- * Public landing page. A dark, athletic look in the studio's own colours: black, the white
- * glossy logo circles, condensed display caps (Bebas Neue) over Barlow, and volt lime for
- * actions. The "moment" colours (--m1..--m3) follow the visitor's time of day and the
- * festival calendar (data-daypart / data-event on .landing, set by moment.tsx) and tint the
- * hero glow and the circles' halos.
+ * Public landing page. A premium, editorial look: obsidian black, champagne gold for actions
+ * and highlights, Anton condensed caps for headlines with Instrument Serif italics for accent
+ * words, and Manrope for copy. The "moment" colours (--m1..--m3) follow the visitor's time of
+ * day and the festival calendar (data-daypart / data-event on .landing, set by moment.tsx)
+ * and tint the hero glow and the circles' halos.
  */
 .landing {
-  --lx-bg: #050505;
-  --lx-bg-2: #0c0c0c;
-  --lx-card: #111111;
-  --lx-card-2: #171717;
-  --lx-line: rgb(255 255 255 / 10%);
-  --lx-line-2: rgb(255 255 255 / 18%);
-  --lx-text: #f5f5f4;
-  --lx-muted: #a8a8a2;
-  --lx-dim: #8f8f8a;
+  --lx-bg: #060608;
+  --lx-bg-2: #0b0b0f;
+  --lx-card: #111116;
+  --lx-card-2: #17171d;
+  --lx-line: rgb(255 244 222 / 10%);
+  --lx-line-2: rgb(255 244 222 / 18%);
+  --lx-text: #f8f4ec;
+  --lx-muted: #bcb6a9;
+  --lx-dim: #9a9488;
   /* Large decorative numerals: the dimmest colour that still meets 3:1 on black. */
-  --lx-faint: #6b6b66;
-  --lx-lime: var(--accent);
-  /* Lime used as text or icon colour (darkened in the light theme for contrast). */
+  --lx-faint: #716c62;
+  /* The action colour: champagne gold (named lime for history; every action uses it). */
+  --lx-lime: #e4be72;
+  /* Gold used as text or icon colour (darkened in the light theme for contrast). */
   --lx-lime-ink: var(--lx-lime);
+  --lx-gold-1: #f8e3ae;
+  --lx-gold-2: #e4be72;
+  --lx-gold-3: #b98a35;
+  --lx-gold: linear-gradient(
+    135deg,
+    var(--lx-gold-1) 0%,
+    var(--lx-gold-2) 45%,
+    var(--lx-gold-3) 100%
+  );
   /* Sky used as text colour (darkened in the light theme for contrast). */
   --lx-sky-ink: var(--gz-sky);
-  --lx-header: rgb(5 5 5 / 72%);
-  --lx-glass: rgb(255 255 255 / 4%);
-  --lx-glass-2: rgb(255 255 255 / 8%);
-  --lx-word: #fff;
-  --lx-paper: #f4f4f1;
-  --lx-ink: #0b0b0b;
-  --lx-ink-muted: #4f4f4a;
+  --lx-header: rgb(6 6 8 / 70%);
+  --lx-glass: rgb(255 244 222 / 4%);
+  --lx-glass-2: rgb(255 244 222 / 8%);
+  --lx-word: #fffaf0;
+  --lx-paper: #f6f1e7;
+  --lx-ink: #0a0a0c;
+  --lx-ink-muted: #4f4a40;
   /* WhatsApp green darkened so white button text meets 4.5:1. */
   --lx-whatsapp: #0f7a3d;
-  --gz-paper: #f4f4f1;
-  --gz-ink: #0b0b0b;
-  --gz-lime: var(--accent);
+  --gz-paper: #f6f1e7;
+  --gz-ink: #0a0a0c;
+  --gz-lime: var(--lx-lime);
   --gz-sky: #9ccfff;
   --gz-peach: #ffb38a;
   --gz-violet: #b7a6ff;
@@ -46,6 +56,11 @@
   --m2: var(--gz-sky);
   --m3: var(--gz-peach);
   --pad: clamp(16px, 5vw, 72px);
+  /* Shared components inside the page (assistant, chips) pick up the gold accent. */
+  --accent: var(--lx-lime);
+  --font-athletic: var(--font-anton), 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --font-brand: var(--font-manrope), var(--font-sans);
+  --font-accent: var(--font-serif), Georgia, serif;
   color: var(--lx-text);
   background: var(--lx-bg);
   font-family: var(--font-brand);
@@ -245,7 +260,7 @@
 .ctaLimeLarge {
   background: var(--lx-lime);
   color: var(--lx-ink);
-  box-shadow: 0 10px 30px -10px rgb(190 242 100 / 55%);
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--lx-lime) 55%, transparent);
 }
 .ctaPrimary {
   background: var(--lx-text);
@@ -1307,7 +1322,7 @@
 .explorerKind {
   padding: 3px 8px;
   border-radius: var(--radius-full);
-  background: rgb(190 242 100 / 16%);
+  background: color-mix(in srgb, var(--lx-lime) 16%, transparent);
   color: var(--lx-lime-ink);
   font-size: 10px;
   font-weight: 800;
@@ -2078,7 +2093,7 @@
 }
 .dayChip[aria-pressed='true'] {
   border-color: var(--lx-lime);
-  background: rgb(190 242 100 / 14%);
+  background: color-mix(in srgb, var(--lx-lime) 14%, transparent);
 }
 .joinForm {
   display: grid;
@@ -2104,7 +2119,11 @@
   padding: 22px;
   border-radius: 20px;
   background:
-    radial-gradient(90% 120% at 100% 0%, rgb(190 242 100 / 30%), transparent 60%),
+    radial-gradient(
+      90% 120% at 100% 0%,
+      color-mix(in srgb, var(--lx-lime) 30%, transparent),
+      transparent 60%
+    ),
     linear-gradient(135deg, #1b1b1b, #0b0b0b);
   border: 1px solid var(--lx-line-2);
   overflow: hidden;
@@ -2260,7 +2279,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--lx-lime);
-  box-shadow: 0 0 0 4px rgb(190 242 100 / 20%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lx-lime) 20%, transparent);
   animation: livePulse 1.8s ease-in-out infinite;
 }
 .offDot {
@@ -2270,7 +2289,7 @@
 }
 @keyframes livePulse {
   50% {
-    box-shadow: 0 0 0 8px rgb(190 242 100 / 0%);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--lx-lime) 0%, transparent);
   }
 }
 .clockGrid {
@@ -2294,7 +2313,11 @@
 }
 .clockCard[data-mine] {
   border-color: var(--lx-lime);
-  background: linear-gradient(135deg, rgb(190 242 100 / 12%), var(--lx-card) 60%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--lx-lime) 12%, transparent),
+    var(--lx-card) 60%
+  );
 }
 .clockFlag {
   font-size: 26px;
@@ -2425,7 +2448,11 @@
   border: 1px solid var(--lx-line);
   border-radius: 28px;
   background:
-    radial-gradient(70% 90% at 100% 0%, rgb(190 242 100 / 18%), transparent 60%),
+    radial-gradient(
+      70% 90% at 100% 0%,
+      color-mix(in srgb, var(--lx-lime) 18%, transparent),
+      transparent 60%
+    ),
     linear-gradient(160deg, #161616, #070707);
   overflow: hidden;
   isolation: isolate;
@@ -2593,8 +2620,12 @@
   animation-delay: calc(var(--i) * 90ms);
 }
 .fameCard:first-child {
-  border-color: rgb(190 242 100 / 50%);
-  background: linear-gradient(120deg, rgb(190 242 100 / 12%), var(--lx-bg-2) 60%);
+  border-color: color-mix(in srgb, var(--lx-lime) 50%, transparent);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--lx-lime) 12%, transparent),
+    var(--lx-bg-2) 60%
+  );
 }
 .famePhoto {
   position: relative;
@@ -2709,7 +2740,7 @@
 .feedKind {
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: rgb(190 242 100 / 16%);
+  background: color-mix(in srgb, var(--lx-lime) 16%, transparent);
   color: var(--lx-lime-ink);
   font-size: 11px;
   font-weight: 700;
@@ -2777,7 +2808,11 @@
   gap: 20px;
   padding: clamp(72px, 10vw, 140px) var(--pad);
   text-align: center;
-  background: radial-gradient(60% 80% at 50% 100%, rgb(190 242 100 / 14%), transparent 70%);
+  background: radial-gradient(
+    60% 80% at 50% 100%,
+    color-mix(in srgb, var(--lx-lime) 14%, transparent),
+    transparent 70%
+  );
 }
 .finalCta p {
   color: var(--lx-muted);
@@ -3813,23 +3848,26 @@
 
 /* ---------- White theme (the visitor's choice, kept in a cookie) ---------- */
 .landing[data-theme='light'] {
-  --lx-bg: #f7f7f4;
-  --lx-bg-2: #efefeb;
+  --lx-bg: #faf7f0;
+  --lx-bg-2: #f2ede2;
   --lx-card: #ffffff;
-  --lx-card-2: #f3f3ef;
+  --lx-card-2: #f6f1e7;
   --lx-line: rgb(0 0 0 / 9%);
   --lx-line-2: rgb(0 0 0 / 16%);
   --lx-text: #0b0b0b;
   --lx-muted: #4f4f4a;
   --lx-dim: #5c5c57;
   --lx-faint: #7d7d77;
-  --lx-lime-ink: #3f6212;
+  --lx-lime-ink: #7a5514;
   --lx-sky-ink: #1d4f91;
-  --lx-header: rgb(247 247 244 / 82%);
+  --lx-header: rgb(250 247 240 / 84%);
   --lx-glass: rgb(0 0 0 / 4%);
   --lx-glass-2: rgb(0 0 0 / 6%);
   --lx-word: #0b0b0b;
-  --lx-paper: #eef4e1;
+  --lx-paper: #efe6d3;
+  --lx-gold-1: #c99a45;
+  --lx-gold-2: #a87a2a;
+  --lx-gold-3: #7a5514;
 }
 .landing[data-theme='light'] .heroBackdrop span {
   opacity: 0.32;
@@ -3938,5 +3976,271 @@
   }
   .letter {
     color: var(--lx-word);
+  }
+}
+
+/* ======================================================================
+   Premium layer: champagne-gold actions, serif-italic accents, glass cards
+   and the countries strip. Loaded last in this file so it refines the
+   rules above without touching their layout.
+   ====================================================================== */
+.display em,
+.displayDark em,
+.heroLead em {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.display em,
+.displayDark em {
+  /* Instrument Serif runs smaller than Anton caps at the same size. */
+  font-size: 1.08em;
+  background: var(--lx-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+.displayDark em {
+  background: linear-gradient(135deg, #a87a2a, #7a5514);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.heroLead em {
+  color: var(--lx-lime-ink);
+  font-size: 1.12em;
+}
+.display,
+.displayDark {
+  line-height: 0.92;
+}
+.kicker {
+  color: var(--lx-lime-ink);
+}
+.kicker::before {
+  background: var(--lx-gold);
+}
+
+/* Actions: a gold gradient with a soft inner highlight. */
+.ctaSmall,
+.ctaLime,
+.ctaLimeLarge {
+  background: var(--lx-gold);
+  color: var(--lx-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 14px 34px -14px color-mix(in srgb, var(--lx-lime) 75%, transparent);
+}
+.ctaSmall:hover,
+.ctaLime:hover,
+.ctaLimeLarge:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 55%),
+    0 20px 44px -14px color-mix(in srgb, var(--lx-lime) 90%, transparent);
+}
+.ctaGhost:hover,
+.ctaGhostLarge:hover {
+  border-color: var(--lx-lime);
+  color: var(--lx-text);
+}
+
+/* Header: deeper glass, gold underline on hover. */
+.header {
+  border-bottom-color: color-mix(in srgb, var(--lx-lime) 16%, transparent);
+}
+.nav a {
+  position: relative;
+}
+.nav a::after {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  height: 1px;
+  background: var(--lx-gold);
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur) var(--ease);
+}
+.nav a:hover::after,
+.nav a:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Hero wordmark: warm ivory with a gold sheen. */
+.letter {
+  background: linear-gradient(
+      100deg,
+      var(--lx-word) 35%,
+      var(--lx-gold-1) 44%,
+      var(--lx-gold-2) 50%,
+      var(--lx-word) 60%
+    )
+    0 0 / 320% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.wordmark {
+  font-size: clamp(56px, 12.8vw, 210px);
+  letter-spacing: 0.04em !important;
+  filter: drop-shadow(0 18px 40px rgb(0 0 0 / 55%));
+}
+.tagline {
+  color: var(--lx-lime-ink);
+}
+.proof b {
+  background: var(--lx-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The five countries, under the hero lead. */
+.countries {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.countries li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-full);
+  background: rgb(6 6 8 / 45%);
+  backdrop-filter: blur(12px);
+  text-align: left;
+  animation: rise 0.7s calc(0.9s + var(--n, 0) * 80ms) var(--ease) both;
+}
+.countries li > span:last-child {
+  display: grid;
+  line-height: 1.15;
+}
+.countries b {
+  font-size: 13px;
+  font-weight: 800;
+}
+.countries small {
+  color: var(--lx-dim);
+  font-size: 11px;
+}
+.countryFlag {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 80%),
+    0 4px 10px rgb(0 0 0 / 40%);
+}
+.countryFlag svg {
+  width: 100%;
+  height: 100%;
+}
+.countries li:first-child {
+  border-color: color-mix(in srgb, var(--lx-lime) 60%, transparent);
+}
+.landing[data-theme='light'] .countries li {
+  background: rgb(255 255 255 / 70%);
+}
+
+/* Marquee: gold dots between the words. */
+.marqueeTrack i {
+  background: var(--lx-gold);
+}
+
+/* Cards: a thin gold hairline on hover across programs, plans and features. */
+:is(.program, .plan, .studioFeatures li, .methodSteps li) {
+  transition:
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+:is(.program, .plan, .methodSteps li):hover {
+  border-color: color-mix(in srgb, var(--lx-lime) 55%, transparent);
+  box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--lx-lime) 60%, transparent);
+}
+
+/* Section rhythm: a soft gold glow behind alternate dark sections. */
+.section:nth-of-type(even) {
+  background:
+    radial-gradient(
+      50% 40% at 0% 0%,
+      color-mix(in srgb, var(--lx-lime) 6%, transparent),
+      transparent 70%
+    ),
+    transparent;
+}
+.labSection {
+  background:
+    radial-gradient(
+      60% 50% at 50% 0%,
+      color-mix(in srgb, var(--lx-lime) 10%, transparent),
+      transparent 70%
+    ),
+    var(--lx-bg-2);
+  border-block: 1px solid var(--lx-line);
+}
+
+/* Final call to action: gold halo. */
+.finalCta {
+  background:
+    radial-gradient(
+      60% 80% at 50% 100%,
+      color-mix(in srgb, var(--lx-lime) 18%, transparent),
+      transparent 70%
+    ),
+    var(--lx-bg);
+}
+
+@media (max-width: 760px) {
+  .countries {
+    gap: 8px;
+  }
+  .countries li {
+    padding-right: 10px;
+  }
+  .countries small {
+    display: none;
+  }
+}
+/* The wordmark sits on the flag row; the row never reaches the copy below. */
+.wordmarkStage {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  width: 100%;
+  margin-top: clamp(20px, 3.4vw, 40px);
+}
+.wordmarkStage .wordmark {
+  margin-top: 0 !important;
+  padding-block: clamp(16px, 2.4vw, 36px);
+}
+/* The orbit switch stays above the flag row's top edge. */
+.orbitsWrap {
+  position: relative;
+  z-index: 2;
+}
+/* Anton is wider than the earlier condensed face: keep gallery captions clear of the badge. */
+.galleryCaption {
+  right: 200px;
+}
+.galleryCaption strong {
+  font-size: clamp(20px, 1.9vw, 26px);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .galleryCaption {
+    right: 104px;
   }
 }

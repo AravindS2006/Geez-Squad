@@ -4,7 +4,13 @@ import { loggedRoute } from '@/lib/request-log';
 import { ApiError, rateLimit, readJson, requireUser, safeError } from '@/lib/security';
 import { requireStudio } from '@/lib/studio-access';
 import { loadShowcaseEntries } from '@/lib/showcase-server';
-import { joinTags, SHOWCASE_MAX_ENTRIES, showcaseCommandSchema } from '@/lib/showcase';
+import {
+  builtInGalleryEntries,
+  builtInVideoEntries,
+  joinTags,
+  SHOWCASE_MAX_ENTRIES,
+  showcaseCommandSchema,
+} from '@/lib/showcase';
 
 /** Every showcase entry of the admin's studio, drafts included, for the Showcase screen. */
 async function get() {
@@ -77,6 +83,32 @@ async function post(request: Request) {
             data: { actorId: actor.id, targetId: created.id, action: 'showcase.create' },
           });
           return { id: created.id };
+        }
+        if (command.action === 'import') {
+          // Only into an empty section, so a repeated click (or a retry) never duplicates.
+          const existing = await tx.showcaseEntry.count({
+            where: { studioId: studio.id, kind: command.kind },
+          });
+          if (existing) throw new ApiError(409, 'This section already has entries.');
+          const rows = command.kind === 'video' ? builtInVideoEntries() : builtInGalleryEntries();
+          for (const [position, entry] of rows.slice(0, SHOWCASE_MAX_ENTRIES).entries())
+            await tx.showcaseEntry.create({
+              data: {
+                ...entry,
+                tags: joinTags(entry.tags),
+                studioId: studio.id,
+                createdById: actor.id,
+                position,
+              },
+            });
+          await tx.auditEvent.create({
+            data: {
+              actorId: actor.id,
+              targetId: studio.id,
+              action: `showcase.import.${command.kind}`,
+            },
+          });
+          return { id: studio.id };
         }
         const row = await owned(command.id);
         if (command.action === 'remove') {

@@ -46,7 +46,9 @@ export function buildContentSecurityPolicy({ nonce, livekitUrl, isDev }: CspOpti
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src 'self' ${liveKitSources(livekitUrl)}`,
-    "media-src 'self' blob:",
+    // https: lets admins link landing videos hosted elsewhere (Showcase → Videos). Media
+    // cannot run script, so this widens playback sources only.
+    "media-src 'self' blob: https:",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "frame-ancestors 'none'",

@@ -174,6 +174,53 @@ try {
   assert.equal(await db.showcaseImage.count({ where: { id: image.id } }), 0);
   checks++;
 
+  // Videos and "Who we are" photos: import the built-ins once, then manage them.
+  await post(coach, '/api/showcase', { action: 'import', kind: 'video' }, 403);
+  await post(admin, '/api/showcase', { action: 'import', kind: 'video' });
+  await post(admin, '/api/showcase', { action: 'import', kind: 'video' }, 409);
+  await post(admin, '/api/showcase', { action: 'import', kind: 'gallery' });
+  const imported = await json(admin, '/api/showcase');
+  assert.ok(imported.entries.filter((row) => row.kind === 'video').length >= 20);
+  assert.ok(imported.entries.some((row) => row.kind === 'gallery'));
+  assert.equal((await json(rival, '/api/showcase')).entries.length, 0);
+  checks += 3;
+  const video = {
+    kind: 'video',
+    name: 'Linked story',
+    role: 'story',
+    body: 'Online from Dubai',
+    metric: '1:05',
+    extra: 'https://cdn.example.test/story.mp4',
+    tags: [],
+    instagram: '',
+    month: '',
+    imageId: null,
+    published: true,
+  };
+  // A linked file needs a cover photo and an https link; a script link never saves.
+  await post(admin, '/api/showcase', { action: 'save', entry: video }, 400);
+  const cover = await json(admin, '/api/showcase/images', { raw: webp, type: 'image/webp' });
+  await post(
+    admin,
+    '/api/showcase',
+    { action: 'save', entry: { ...video, imageId: cover.id, extra: 'javascript:alert(1)' } },
+    400,
+  );
+  const linked = await post(admin, '/api/showcase', {
+    action: 'save',
+    entry: { ...video, imageId: cover.id },
+  });
+  await send(anonymous, cover.url, {}, 200);
+  await post(
+    admin,
+    '/api/showcase',
+    { action: 'save', entry: { kind: 'testimonial', name: 'Asha', body: '', tags: [] } },
+    400,
+  );
+  checks += 4;
+  await post(admin, '/api/showcase', { action: 'remove', id: linked.id });
+  await db.showcaseEntry.deleteMany({ where: { studioId: studio.id } });
+
   // ---------- Studio floor ----------
   const roster = await json(coach, '/api/studio-floor');
   assert.match(roster.checkInCode, /^\d{4}$/);

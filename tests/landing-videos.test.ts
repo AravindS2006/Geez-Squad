@@ -21,7 +21,9 @@ describe('landing videos', () => {
     const ids = landingVideos.map((video) => video.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const video of landingVideos) {
-      for (const url of [videoSrc(video), previewSrc(video), posterSrc(video)]) {
+      // Built-in clips always have a silent loop (only admin-linked files have none).
+      expect(previewSrc(video), video.id).not.toBeNull();
+      for (const url of [videoSrc(video), previewSrc(video)!, posterSrc(video)]) {
         expect(existsSync(onDisk(url)), url).toBe(true);
         expect(privatePathReason(onDisk(url)), url).toBeNull();
       }
@@ -31,7 +33,7 @@ describe('landing videos', () => {
     for (const video of landingVideos) {
       expect(statSync(onDisk(videoSrc(video))).size, video.id).toBeLessThan(14 * 1024 * 1024);
       // A landscape clip's preview is the whole silent background loop of the celebrity band.
-      expect(statSync(onDisk(previewSrc(video))).size, video.id).toBeLessThan(
+      expect(statSync(onDisk(previewSrc(video)!)).size, video.id).toBeLessThan(
         (video.landscape ? 800 : 400) * 1024,
       );
       expect(statSync(onDisk(posterSrc(video))).size, video.id).toBeLessThan(160 * 1024);
@@ -40,7 +42,7 @@ describe('landing videos', () => {
   it('has no stray files in public/videos', () => {
     const expected = new Set(
       landingVideos.flatMap((video) =>
-        [videoSrc(video), previewSrc(video), posterSrc(video)].map((url) => url.split('/').pop()),
+        [videoSrc(video), previewSrc(video)!, posterSrc(video)].map((url) => url.split('/').pop()),
       ),
     );
     const stray = readdirSync(join('public', 'videos')).filter((file) => !expected.has(file));

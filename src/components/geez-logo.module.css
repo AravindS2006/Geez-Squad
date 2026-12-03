@@ -182,3 +182,75 @@
 :global([data-landing-theme='light']) .light .word {
   color: var(--text-1);
 }
+
+/* ---------- Flags variant: the five countries the studio coaches in ---------- */
+.flags .circles i {
+  overflow: hidden;
+  isolation: isolate;
+  background: #0b0b0b;
+  box-shadow:
+    0 0 0 calc(var(--dot) * 0.07) rgb(255 255 255 / 85%),
+    0 calc(var(--dot) * 0.12) calc(var(--dot) * 0.4) rgb(0 0 0 / 45%);
+}
+.flag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Glass dome: a highlight top left and a shade bottom right, like the glossy brand circles. */
+.flags .circles i::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 55%) 0 12%, transparent 42%),
+    radial-gradient(circle at 70% 78%, rgb(0 0 0 / 38%), transparent 62%);
+  content: '';
+  pointer-events: none;
+}
+/* A slow ripple of light across the cloth. */
+.flags .circles i::after {
+  z-index: 2;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(255 255 255 / 45%) 38%,
+    transparent 48%,
+    rgb(0 0 0 / 18%) 62%,
+    transparent 78%
+  );
+  background-size: 260% 100%;
+  mix-blend-mode: overlay;
+  animation: sweep 4.2s calc(var(--c) * 0.35s) ease-in-out infinite;
+}
+.flags.animated .circles i {
+  animation: bob 2.6s calc(var(--c) * 0.14s) ease-in-out infinite;
+}
+.flags .word {
+  background: linear-gradient(100deg, #f8e3ae, #e4be72 45%, #fff8e6 60%, #b98a35);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:global([data-landing-theme='light']) .flags .circles i {
+  background: #0b0b0b;
+}
+:global([data-landing-theme='light']) .flags .word {
+  background: linear-gradient(100deg, #7a5514, #a87a2a 50%, #3a2a0c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:global([data-landing-theme='light']) .flags .circles i {
+  box-shadow:
+    0 0 0 calc(var(--dot) * 0.07) rgb(0 0 0 / 14%),
+    0 calc(var(--dot) * 0.12) calc(var(--dot) * 0.4) rgb(0 0 0 / 22%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flags.animated .circles i,
+  .flags .circles i::after {
+    animation: none;
+  }
+}

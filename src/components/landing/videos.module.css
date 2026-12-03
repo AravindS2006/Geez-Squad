@@ -48,7 +48,11 @@
   background:
     linear-gradient(90deg, rgb(0 0 0 / 90%) 0%, rgb(0 0 0 / 66%) 42%, rgb(0 0 0 / 30%) 100%),
     linear-gradient(0deg, rgb(0 0 0 / 80%) 0%, transparent 45%),
-    radial-gradient(60% 80% at 85% 20%, rgb(190 242 100 / 16%), transparent 70%);
+    radial-gradient(
+      60% 80% at 85% 20%,
+      color-mix(in srgb, var(--lx-lime) 16%, transparent),
+      transparent 70%
+    );
 }
 .starsInner {
   display: grid;
@@ -610,7 +614,11 @@
   .starsBackdrop::after {
     background:
       linear-gradient(0deg, rgb(0 0 0 / 92%) 0%, rgb(0 0 0 / 70%) 55%, rgb(0 0 0 / 40%) 100%),
-      radial-gradient(80% 50% at 80% 10%, rgb(190 242 100 / 14%), transparent 70%);
+      radial-gradient(
+        80% 50% at 80% 10%,
+        color-mix(in srgb, var(--lx-lime) 14%, transparent),
+        transparent 70%
+      );
   }
   .starsInner {
     grid-template-columns: 1fr;
@@ -704,5 +712,138 @@
   .tileLoop,
   .playerBars i {
     transition: none;
+  }
+}
+
+/* ---------- Celebrity portraits (Showcase → Celebrities) ---------- */
+.celebs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.celebs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-full);
+  background: rgb(6 6 8 / 55%);
+  backdrop-filter: blur(10px);
+  animation: celebIn 0.6s calc(var(--i) * 80ms) var(--ease) both;
+}
+.celebPhoto {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--lx-lime);
+}
+.celebPhoto img {
+  object-fit: cover;
+}
+.celebText {
+  display: grid;
+  line-height: 1.2;
+}
+.celebText strong {
+  color: #fff;
+  font-size: 14px;
+}
+.celebText small {
+  color: rgb(255 244 222 / 70%);
+  font-size: 12px;
+}
+@keyframes celebIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- Written testimonials (Showcase → Testimonials) ---------- */
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  margin: clamp(28px, 4vw, 44px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.quote {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid var(--lx-line);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      90% 60% at 0% 0%,
+      color-mix(in srgb, var(--lx-lime) 10%, transparent),
+      transparent 60%
+    ),
+    var(--lx-card);
+}
+.quote blockquote {
+  margin: 0;
+}
+.quote p {
+  color: var(--lx-text);
+  font-family: var(--font-accent);
+  font-size: 21px;
+  font-style: italic;
+  line-height: 1.4;
+}
+.quoteMark {
+  color: var(--lx-lime-ink);
+}
+.quoteResult {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--lx-gold);
+  color: var(--lx-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+.quoteWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quoteWho > span:last-child {
+  display: grid;
+}
+.quoteWho small {
+  color: var(--lx-dim);
+  font-size: 12px;
+}
+.quotePhoto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--lx-glass-2);
+  color: var(--lx-lime-ink);
+  font-weight: 800;
+}
+.quotePhoto img {
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  .celebs li {
+    animation: none;
   }
 }

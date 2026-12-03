@@ -1,7 +1,9 @@
 'use client';
 /**
  * Administration → Showcase. Studio admins manage what the public home page shows: the
- * coach roster, the monthly achievers and the monthly challenges, each with a photo. Photos
+ * coach roster, monthly achievers, monthly challenges, every landing video (celebrity
+ * sessions, member stories, squad life), the "Who we are" photos, written testimonials and
+ * celebrity portraits. Photos
  * are resized in the browser before upload. Sections without entries fall back to the
  * built-in content, so the page is never empty.
  */
@@ -19,7 +21,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { fetchJson } from '@/lib/client';
+import { landingVideos, KIND_LABEL } from '@/lib/landing-videos';
+import { studioGallery } from '@/lib/landing-content';
 import {
+  LIBRARY_VIDEO_IDS,
   missingBuiltInCoaches,
   showcaseImageUrl,
   SHOWCASE_IMAGE_MAX_BYTES,
@@ -49,7 +54,56 @@ const SECTIONS: { kind: ShowcaseKind; label: string; single: string; text: strin
     single: 'challenge',
     text: 'Schedule a challenge for a month. One without a month runs whenever none is scheduled.',
   },
+  {
+    kind: 'video',
+    label: 'Videos',
+    single: 'video',
+    text: 'Celebrity sessions, member stories and squad life. Once a rail has a video here, it replaces the built-in clips for that rail.',
+  },
+  {
+    kind: 'gallery',
+    label: 'Who we are photos',
+    single: 'photo',
+    text: 'The rotating photos beside “Who we are”. Once you add one, they replace the built-in photos.',
+  },
+  {
+    kind: 'testimonial',
+    label: 'Testimonials',
+    single: 'testimonial',
+    text: 'Written reviews from members, shown beside the member story videos. Add only real words, with the member’s permission.',
+  },
+  {
+    kind: 'celebrity',
+    label: 'Celebrities',
+    single: 'celebrity',
+    text: 'Portraits shown in the celebrity sessions band, with permission from each person.',
+  },
 ];
+
+const VIDEO_SECTION_LABEL: Record<string, string> = {
+  star: 'Celebrity sessions',
+  story: 'Member stories',
+  challenge: 'Squad life · Challenge',
+  award: 'Squad life · Award',
+  squad: 'Squad life · Studio floor',
+};
+const GALLERY_SOURCE_LABEL: Record<string, string> = {
+  studio: 'At the studio',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  google: 'Google',
+  maps: 'Google Maps',
+};
+
+/** The picture a list row shows: an upload, or the built-in clip's poster or photo. */
+function thumbFor(entry: Pick<ShowcaseEntry, 'kind' | 'imageId' | 'extra'>) {
+  if (entry.imageId) return showcaseImageUrl(entry.imageId);
+  if (entry.kind === 'video' && LIBRARY_VIDEO_IDS.has(entry.extra))
+    return `/videos/${entry.extra}.webp`;
+  if (entry.kind === 'gallery' && studioGallery.some((shot) => shot.src === entry.extra))
+    return entry.extra;
+  return null;
+}
 
 type Draft = {
   id?: string;
@@ -92,6 +146,9 @@ const FIELDS: Record<
     instagram?: boolean;
     month?: string;
     photo: string;
+    /** A fixed list for the role field instead of free text. */
+    roleOptions?: Record<string, string>;
+    bodyRows?: number;
   }
 > = {
   coach: {
@@ -121,6 +178,41 @@ const FIELDS: Record<
     tags: 'Drills, separated by commas',
     month: 'Month (leave empty to run any month)',
     photo: 'Poster photo',
+  },
+  video: {
+    name: 'Title (for example Deepa Balu)',
+    role: 'Shows in',
+    roleOptions: VIDEO_SECTION_LABEL,
+    body: 'Caption (for example Her transformation story)',
+    metric: 'Length (for example 1:26)',
+    photo: 'Cover photo (optional for studio clips)',
+    bodyRows: 2,
+  },
+  gallery: {
+    name: 'Caption (for example After the session)',
+    role: 'Where it came from',
+    roleOptions: GALLERY_SOURCE_LABEL,
+    body: 'Describe the photo for screen readers',
+    metric: 'Focus point, optional (for example 50% 30% keeps faces in frame)',
+    photo: 'Photo',
+    bodyRows: 2,
+  },
+  testimonial: {
+    name: 'Member’s name',
+    role: 'Where they train (for example Online · London)',
+    body: 'What they said, in their words',
+    metric: 'Headline result (for example −12 kg in 16 weeks)',
+    extra: 'Program (for example Transformation)',
+    instagram: true,
+    photo: 'Photo (optional)',
+  },
+  celebrity: {
+    name: 'Name',
+    role: 'Known for (for example Actor)',
+    body: 'Short note (optional)',
+    instagram: true,
+    photo: 'Portrait photo',
+    bodyRows: 2,
   },
 };
 
@@ -174,6 +266,8 @@ function Editor({
   const [preview, setPreview] = useState<string | null>(
     initial.imageId ? showcaseImageUrl(initial.imageId) : null,
   );
+  const fallbackThumb = thumbFor({ ...draft, imageId: null });
+  const linked = draft.kind === 'video' && !LIBRARY_VIDEO_IDS.has(draft.extra);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const id = useId();
@@ -244,9 +338,9 @@ function Editor({
       <form className={s.editor} onSubmit={save}>
         <div className={s.photoField}>
           <span className={s.photoPreview} data-kind={draft.kind}>
-            {preview ? (
+            {preview || fallbackThumb ? (
               // eslint-disable-next-line @next/next/no-img-element -- local preview or API photo
-              <img src={preview} alt="" />
+              <img src={preview ?? fallbackThumb ?? ''} alt="" />
             ) : (
               <ImagePlus size={28} aria-hidden="true" />
             )}
@@ -286,10 +380,95 @@ function Editor({
             {fields.name}
             <input required maxLength={80} value={draft.name} onChange={set('name')} />
           </label>
-          <label>
-            {fields.role}
-            <input maxLength={80} value={draft.role} onChange={set('role')} />
-          </label>
+          {fields.roleOptions ? (
+            <label>
+              {fields.role}
+              <select
+                required={draft.kind === 'video'}
+                value={draft.role}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, role: event.target.value }))
+                }
+              >
+                {draft.kind === 'video' && !draft.role && <option value="">Choose…</option>}
+                {Object.entries(fields.roleOptions).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              {fields.role}
+              <input maxLength={80} value={draft.role} onChange={set('role')} />
+            </label>
+          )}
+          {draft.kind === 'video' && (
+            <>
+              <label>
+                Video
+                <select
+                  value={linked ? '' : draft.extra}
+                  onChange={(event) => {
+                    const clip = landingVideos.find((video) => video.id === event.target.value);
+                    setDraft((current) => ({
+                      ...current,
+                      extra: event.target.value,
+                      ...(clip
+                        ? {
+                            name: current.name || clip.title,
+                            body: current.body || clip.caption,
+                            role: current.role || clip.kind,
+                            metric:
+                              current.metric ||
+                              `${Math.floor(clip.seconds / 60)}:${String(clip.seconds % 60).padStart(2, '0')}`,
+                            tags: clip.landscape ? 'landscape' : '',
+                          }
+                        : {}),
+                    }));
+                  }}
+                >
+                  <option value="">Link to a video file (paste below)</option>
+                  {landingVideos.map((video) => (
+                    <option key={video.id} value={video.id}>
+                      Studio clip · {KIND_LABEL[video.kind]} · {video.title} ({video.caption})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {linked && (
+                <label>
+                  Video link (https, MP4 or WebM)
+                  <input
+                    type="url"
+                    required
+                    maxLength={400}
+                    inputMode="url"
+                    placeholder="https://cdn.example.com/session.mp4"
+                    value={draft.extra}
+                    onChange={set('extra')}
+                  />
+                </label>
+              )}
+              <label className={`${s.publish} ${s.full}`}>
+                <input
+                  type="checkbox"
+                  checked={draft.tags.includes('landscape')}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      tags: event.target.checked ? 'landscape' : '',
+                    }))
+                  }
+                />
+                <span>
+                  <strong>Landscape video (16:9)</strong>
+                  <small>Leave unticked for phone reels (9:16).</small>
+                </span>
+              </label>
+            </>
+          )}
           {fields.metric && (
             <label>
               {fields.metric}
@@ -327,7 +506,13 @@ function Editor({
           )}
           <label className={s.full}>
             {fields.body}
-            <textarea rows={4} maxLength={600} value={draft.body} onChange={set('body')} />
+            <textarea
+              rows={fields.bodyRows ?? 4}
+              maxLength={600}
+              required={draft.kind === 'testimonial'}
+              value={draft.body}
+              onChange={set('body')}
+            />
           </label>
         </div>
         <label className={s.publish} htmlFor={`${id}-published`}>
@@ -387,6 +572,8 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
   const list = (entries ?? []).filter((entry) => entry.kind === kind);
   // Real built-in coaches with no Showcase entry yet (published or not).
   const missing = entries ? missingBuiltInCoaches(entries) : [];
+
+  const canImport = (kind === 'video' || kind === 'gallery') && !demo && entries !== null;
 
   async function run(body: unknown, message: string) {
     setBusy(true);
@@ -463,7 +650,7 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
       <PageHeading
         eyebrow="ADMINISTRATION"
         title="Showcase"
-        text="What visitors see on the public home page: coaches, monthly achievers and challenges."
+        text="What visitors see on the public home page: videos, photos, testimonials, celebrities, coaches, achievers and challenges."
         action={
           <a className="button outline" href="/?preview=1" target="_blank" rel="noopener">
             <Eye size={16} aria-hidden="true" /> View home page
@@ -511,11 +698,34 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
                   : 'Start from current coaches'}
               </button>
             )}
+            {canImport && list.length === 0 && (
+              <button
+                type="button"
+                className="button outline"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    { action: 'import', kind },
+                    kind === 'video'
+                      ? 'The current videos are now yours to edit, reorder or hide.'
+                      : 'The current photos are now yours to edit, reorder or hide.',
+                  )
+                }
+              >
+                <Sparkles size={16} aria-hidden="true" /> Start from current{' '}
+                {kind === 'video' ? 'videos' : 'photos'}
+              </button>
+            )}
             <button
               type="button"
               className="button dark"
               disabled={demo || entries === null}
-              onClick={() => setEditing(emptyDraft(kind))}
+              onClick={() =>
+                setEditing({
+                  ...emptyDraft(kind),
+                  ...(kind === 'gallery' ? { role: 'studio' } : {}),
+                })
+              }
             >
               <Plus size={16} aria-hidden="true" /> Add {section.single}
             </button>
@@ -538,9 +748,9 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
             {list.map((entry, index) => (
               <li key={entry.id} className={s.item} data-draft={!entry.published || undefined}>
                 <span className={s.thumb} data-kind={entry.kind}>
-                  {entry.imageId ? (
+                  {thumbFor(entry) ? (
                     // eslint-disable-next-line @next/next/no-img-element -- showcase API photo
-                    <img src={showcaseImageUrl(entry.imageId)} alt="" loading="lazy" />
+                    <img src={thumbFor(entry) ?? ''} alt="" loading="lazy" />
                   ) : (
                     <span aria-hidden="true">{entry.name.slice(0, 1).toUpperCase()}</span>
                   )}
@@ -548,8 +758,20 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
                 <div className={s.itemText}>
                   <strong>{entry.name}</strong>
                   <small>
-                    {[entry.role, entry.month, entry.metric].filter(Boolean).join(' · ') ||
-                      'No details yet'}
+                    {[
+                      entry.kind === 'video'
+                        ? VIDEO_SECTION_LABEL[entry.role]
+                        : entry.kind === 'gallery'
+                          ? GALLERY_SOURCE_LABEL[entry.role]
+                          : entry.role,
+                      entry.month,
+                      entry.kind === 'gallery' ? '' : entry.metric,
+                      entry.kind === 'video' && !LIBRARY_VIDEO_IDS.has(entry.extra)
+                        ? 'Linked file'
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'No details yet'}
                   </small>
                   <span className={entry.published ? s.live : s.draft}>
                     {entry.published

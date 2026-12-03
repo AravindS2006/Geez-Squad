@@ -5,7 +5,12 @@
  * the next in a staggered wave. `tone="light"` is white circles for dark backgrounds (the
  * brand's own artwork); `tone="ink"` is graphite circles for light surfaces. `animated` adds a
  * bob and glow. Reduced motion shows the equipment glyphs, still.
+ *
+ * `variant="flags"` fills the five circles with the flags of the countries the studio coaches
+ * in (India, the US, the UK, the UAE and Australia), each with a glossy sheen and a slow
+ * ripple, for the public landing page.
  */
+import { COUNTRIES } from './country-flags';
 import s from './geez-logo.module.css';
 
 type Glyph = { label: string; art: React.JSX.Element };
@@ -163,6 +168,7 @@ export function GeezLogo({
   layout = 'stacked',
   animated = false,
   label = 'Geez Squad',
+  variant = 'glyphs',
 }: {
   tone?: 'light' | 'ink';
   size?: 'xs' | 'sm' | 'nav' | 'md' | 'lg';
@@ -171,32 +177,41 @@ export function GeezLogo({
   animated?: boolean;
   /** Accessible name; pass an empty string when visible text nearby already names it. */
   label?: string;
+  /** What fills the circles: training glyphs, or the five country flags. */
+  variant?: 'glyphs' | 'flags';
 }) {
   return (
     <span
-      className={`${s.logo} ${s[tone]} ${s[size]} ${s[layout]} ${animated ? s.animated : ''}`}
+      className={`${s.logo} ${s[tone]} ${s[size]} ${s[layout]} ${animated ? s.animated : ''} ${variant === 'flags' ? s.flags : ''}`}
       role={label ? 'img' : undefined}
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
     >
       <span className={s.circles} aria-hidden="true">
-        {GLYPHS.map((set, circle) => (
-          <i key={circle} style={{ '--c': circle } as React.CSSProperties}>
-            {size !== 'xs' &&
-              set.map((glyph, index) => (
-                <svg
-                  key={glyph.label}
-                  viewBox="0 0 24 24"
-                  className={s.glyph}
-                  style={{ '--g': index } as React.CSSProperties}
-                  fill="currentColor"
-                  focusable="false"
-                >
-                  {glyph.art}
-                </svg>
-              ))}
-          </i>
-        ))}
+        {variant === 'flags' &&
+          COUNTRIES.map(({ id, Flag }, circle) => (
+            <i key={id} style={{ '--c': circle } as React.CSSProperties} data-country={id}>
+              <Flag className={s.flag} />
+            </i>
+          ))}
+        {variant === 'glyphs' &&
+          GLYPHS.map((set, circle) => (
+            <i key={circle} style={{ '--c': circle } as React.CSSProperties}>
+              {size !== 'xs' &&
+                set.map((glyph, index) => (
+                  <svg
+                    key={glyph.label}
+                    viewBox="0 0 24 24"
+                    className={s.glyph}
+                    style={{ '--g': index } as React.CSSProperties}
+                    fill="currentColor"
+                    focusable="false"
+                  >
+                    {glyph.art}
+                  </svg>
+                ))}
+            </i>
+          ))}
       </span>
       {wordmark && (
         <span className={s.word} aria-hidden="true">

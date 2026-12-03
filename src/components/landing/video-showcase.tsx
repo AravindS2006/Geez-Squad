@@ -8,7 +8,7 @@
  * the visitor asks for reduced motion or data saving, and their files load only near the
  * viewport, so the page stays light.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import {
@@ -18,10 +18,10 @@ import {
   previewSrc,
   previewsAllowed,
   totalMinutes,
-  videosOf,
   type LandingVideo,
   type VideoKind,
 } from '@/lib/landing-videos';
+import type { Celebrity } from '@/lib/showcase';
 import { STORY_OPEN, StoryPlayer } from './story-player';
 import s from './landing.module.css';
 import v from './videos.module.css';
@@ -55,6 +55,9 @@ function motionSnapshot() {
 function usePreviewsAllowed() {
   return useSyncExternalStore(subscribeMotion, motionSnapshot, () => false);
 }
+
+/** Admin uploads are already resized and served by the showcase API. */
+const isUploaded = (src: string) => src.startsWith('/api/');
 
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)';
 function subscribeHover(update: () => void) {
@@ -132,7 +135,8 @@ function VideoTile({
   loops?: boolean;
 }) {
   const allowed = usePreviewsAllowed();
-  const { boxRef, loopRef, load } = useInViewLoop<HTMLButtonElement>(allowed && loops);
+  const preview = previewSrc(video);
+  const { boxRef, loopRef, load } = useInViewLoop<HTMLButtonElement>(allowed && loops && !!preview);
   const [live, setLive] = useState(false);
   return (
     <button
@@ -142,15 +146,28 @@ function VideoTile({
       data-kind={video.kind}
       data-still={(allowed && !loops) || undefined}
       onClick={onOpen}
-      aria-label={`Play ${video.title}, ${video.caption}, ${formatDuration(video.seconds)}`}
+      aria-label={[
+        `Play ${video.title}`,
+        video.caption,
+        video.seconds > 0 && formatDuration(video.seconds),
+      ]
+        .filter(Boolean)
+        .join(', ')}
     >
-      <Image src={posterSrc(video)} alt="" fill sizes={sizes} className={v.tilePoster} />
-      {load && (
+      <Image
+        src={posterSrc(video)}
+        alt=""
+        fill
+        sizes={sizes}
+        className={v.tilePoster}
+        unoptimized={isUploaded(posterSrc(video))}
+      />
+      {load && preview && (
         <video
           ref={loopRef}
           className={v.tileLoop}
           data-live={live || undefined}
-          src={previewSrc(video)}
+          src={preview}
           muted
           loop
           playsInline
@@ -163,7 +180,7 @@ function VideoTile({
       )}
       <span className={v.tileShade} aria-hidden="true" />
       {showKind && <span className={v.tileKind}>{KIND_LABEL[video.kind]}</span>}
-      <span className={v.tileTime}>{formatDuration(video.seconds)}</span>
+      {video.seconds > 0 && <span className={v.tileTime}>{formatDuration(video.seconds)}</span>}
       <span className={v.tilePlay} aria-hidden="true">
         <Play size={20} fill="currentColor" />
       </span>
@@ -228,7 +245,7 @@ function Rail({
       </div>
       <ul key={listKey} className={v.rail} ref={track} aria-label={label}>
         {videos.map((video, index) => (
-          <li key={video.id} style={{ '--i': index } as React.CSSProperties}>
+          <li key={video.key ?? video.id} style={{ '--i': index } as React.CSSProperties}>
             <VideoTile
               video={video}
               showKind={showKind}
@@ -243,10 +260,16 @@ function Rail({
 }
 
 /** Celebrity sessions: a cinematic loop behind the heading, with the celebrity reels. */
-export function StarSessions() {
-  const stars = useMemo(() => videosOf('star'), []);
+export function StarSessions({
+  videos: stars,
+  celebrities = [],
+}: {
+  videos: LandingVideo[];
+  celebrities?: Celebrity[];
+}) {
   const cinematic = stars.find((video) => video.landscape) ?? stars[0];
   const reels = stars.filter((video) => video !== cinematic);
+  const cinematicPreview = cinematic ? previewSrc(cinematic) : null;
   const allowed = usePreviewsAllowed();
   const canHover = useCanHover();
   // The band sits just below the hero: its loop (a light, silent 960 px copy of the clip)
@@ -255,25 +278,28 @@ export function StarSessions() {
     boxRef: bandRef,
     loopRef: bandLoopRef,
     load: bandLoad,
-  } = useInViewLoop<HTMLDivElement>(allowed, 0.25, '0px');
+  } = useInViewLoop<HTMLDivElement>(allowed && !!cinematicPreview, 0.25, '0px');
   const { open, setOpen, close, setIndex } = usePlayer();
   return (
     <div className={v.stars} ref={bandRef}>
       <div className={v.starsBackdrop} aria-hidden="true">
         {/* The poster shows until the loop runs (and instead of it for reduced motion). */}
-        <Image
-          src={posterSrc(cinematic)}
-          alt=""
-          fill
-          sizes="100vw"
-          className={v.starsPoster}
-          priority={false}
-        />
-        {bandLoad && (
+        {cinematic && (
+          <Image
+            src={posterSrc(cinematic)}
+            alt=""
+            fill
+            sizes="100vw"
+            className={v.starsPoster}
+            priority={false}
+            unoptimized={isUploaded(posterSrc(cinematic))}
+          />
+        )}
+        {bandLoad && cinematicPreview && (
           <video
             ref={bandLoopRef}
             className={v.starsLoop}
-            src={previewSrc(cinematic)}
+            src={cinematicPreview}
             muted
             loop
             playsInline
@@ -304,10 +330,25 @@ export function StarSessions() {
               {stars.length} sessions · {totalMinutes(stars)} min
             </span>
           </div>
+          {celebrities.length > 0 && (
+            <ul className={v.celebs} aria-label="Celebrities who train with us">
+              {celebrities.map((celebrity, index) => (
+                <li key={celebrity.id} style={{ '--i': index } as React.CSSProperties}>
+                  <span className={v.celebPhoto}>
+                    <Image src={celebrity.photo} alt="" fill sizes="72px" unoptimized />
+                  </span>
+                  <span className={v.celebText}>
+                    <strong>{celebrity.name}</strong>
+                    {celebrity.role && <small>{celebrity.role}</small>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <ul className={v.starsReels} aria-label="Celebrity sessions">
           {reels.map((video, index) => (
-            <li key={video.id} style={{ '--i': index } as React.CSSProperties}>
+            <li key={video.key ?? video.id} style={{ '--i': index } as React.CSSProperties}>
               <VideoTile
                 video={video}
                 onOpen={() => setOpen({ list: stars, index: stars.indexOf(video) })}
@@ -332,8 +373,7 @@ export function StarSessions() {
 }
 
 /** Member testimonials in a snap rail. */
-export function MemberStories() {
-  const stories = useMemo(() => videosOf('story'), []);
+export function MemberStories({ videos: stories }: { videos: LandingVideo[] }) {
   const { open, setOpen, close, setIndex } = usePlayer();
   return (
     <>
@@ -368,8 +408,7 @@ const SQUAD_FILTERS: { id: 'all' | VideoKind; label: string }[] = [
 ];
 
 /** Challenges, coach awards and the studio floor. */
-export function SquadLife() {
-  const all = useMemo(() => videosOf('squad', 'challenge', 'award'), []);
+export function SquadLife({ videos: all }: { videos: LandingVideo[] }) {
   const [filter, setFilter] = useState<'all' | VideoKind>('all');
   const shown = filter === 'all' ? all : all.filter((video) => video.kind === filter);
   const { open, setOpen, close, setIndex } = usePlayer();

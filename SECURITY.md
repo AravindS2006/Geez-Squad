@@ -19,7 +19,9 @@ Install [Gitleaks](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) fr
 the official release and verify its checksum. Place the executable on `PATH`, set
 `GITLEAKS_BIN`, or put it in the ignored `.vercel/security-tools/` directory. Run
 `npm run security:install-hooks` once per checkout to enable the local pre-push
-guard. It fails closed when the scanner is unavailable. Hooks are local settings;
+guard. It fails closed when the scanner is unavailable, except in Claude Code cloud
+sessions (`CLAUDE_CODE_REMOTE` set), where it warns and relies on the pull request's CI
+Gitleaks job. Hooks are local settings;
 cloning the repository does not enable them automatically.
 
 GitHub secret scanning and push protection are enabled for this public repository.

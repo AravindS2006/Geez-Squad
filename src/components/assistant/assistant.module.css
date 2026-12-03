@@ -48,12 +48,22 @@
   letter-spacing: 0.02em;
   box-shadow:
     0 10px 30px rgb(0 0 0 / 35%),
-    0 0 0 0 rgb(190 242 100 / 45%);
+    0 0 0 0 color-mix(in srgb, var(--as-accent) 45%, transparent);
   cursor: pointer;
+  position: relative;
   transition: transform var(--dur-fast) var(--ease);
-  animation:
-    launcherIn 0.6s 1.2s var(--ease) both,
-    beacon 3.2s 2s ease-out infinite;
+  animation: launcherIn 0.6s 1.2s var(--ease) both;
+}
+/* The beacon is a ring that grows and fades (compositor only, no repaint per frame). */
+.launcher::after {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid color-mix(in srgb, var(--as-accent) 55%, transparent);
+  border-radius: inherit;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: beacon 3.2s 2s ease-out infinite;
 }
 .launcher:hover {
   transform: translateY(-2px) scale(1.03);
@@ -88,17 +98,21 @@
     transform: translateY(80px);
   }
 }
+/* Lite motion (touch screens, slow devices; set on <html> by the landing's motion governor):
+   the launcher stays, without the endless beacon. */
+:global([data-motion='lite']) .launcher::after {
+  animation: none;
+  opacity: 0;
+}
 @keyframes beacon {
   0% {
-    box-shadow:
-      0 10px 30px rgb(0 0 0 / 35%),
-      0 0 0 0 rgb(190 242 100 / 45%);
+    opacity: 0.9;
+    transform: scale(1);
   }
   70%,
   100% {
-    box-shadow:
-      0 10px 30px rgb(0 0 0 / 35%),
-      0 0 0 16px rgb(190 242 100 / 0%);
+    opacity: 0;
+    transform: scale(1.12, 1.5);
   }
 }
 .nudge {
@@ -177,7 +191,12 @@
   border: 1px solid var(--as-line);
   border-radius: 24px;
   background:
-    radial-gradient(120% 60% at 100% 0%, rgb(190 242 100 / 9%), transparent 60%), var(--as-ink);
+    radial-gradient(
+      120% 60% at 100% 0%,
+      color-mix(in srgb, var(--as-accent) 9%, transparent),
+      transparent 60%
+    ),
+    var(--as-ink);
   color: var(--as-text);
   box-shadow: 0 30px 80px rgb(0 0 0 / 50%);
   overflow: hidden;
@@ -229,7 +248,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--as-accent);
-  box-shadow: 0 0 0 3px rgb(190 242 100 / 20%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--as-accent) 20%, transparent);
 }
 .closed {
   background: #f59e0b;
@@ -329,9 +348,9 @@
   gap: 4px;
   max-width: 92%;
   padding: 12px 14px;
-  border: 1px solid rgb(190 242 100 / 35%);
+  border: 1px solid color-mix(in srgb, var(--as-accent) 35%, transparent);
   border-radius: 16px;
-  background: rgb(190 242 100 / 8%);
+  background: color-mix(in srgb, var(--as-accent) 8%, transparent);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -577,7 +596,7 @@
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: var(--radius-full);
-  background: rgb(190 242 100 / 18%);
+  background: color-mix(in srgb, var(--as-accent) 18%, transparent);
   color: var(--as-accent-ink, var(--as-accent));
   font-size: 10px;
   font-weight: 800;
@@ -933,6 +952,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .launcher,
+  .launcher::after,
   .panel,
   .backdrop,
   .bot,
@@ -960,7 +980,12 @@
 }
 :global([data-landing-theme='light']) .panel {
   background:
-    radial-gradient(120% 60% at 100% 0%, rgb(190 242 100 / 22%), transparent 60%), var(--as-ink);
+    radial-gradient(
+      120% 60% at 100% 0%,
+      color-mix(in srgb, var(--as-accent) 22%, transparent),
+      transparent 60%
+    ),
+    var(--as-ink);
   box-shadow: 0 30px 80px rgb(0 0 0 / 22%);
 }
 :global([data-landing-theme='light']) .you {

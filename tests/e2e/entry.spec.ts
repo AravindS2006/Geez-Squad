@@ -19,19 +19,12 @@ test('the public home introduces the studio and keeps the workspace protected', 
   expect(new URL(app.headers().location, app.url()).pathname).toBe('/login');
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Geez Squad' })).toBeVisible();
-  // The five logo circles lead with Fuel and cycle through Fuel, Gear (equipment) and Mood.
-  const sets = page.getByRole('group', { name: 'Choose what the circles show' });
-  await expect(sets.getByRole('button', { name: 'Fuel', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await sets.getByRole('button', { name: 'Gear', exact: true }).click();
-  await expect(page.getByRole('list', { name: /^Gear:/ }).getByRole('listitem')).toHaveCount(5);
-  await sets.getByRole('button', { name: 'Mood', exact: true }).click();
-  await expect(page.getByRole('list', { name: /^Mood:/ }).getByRole('listitem')).toHaveCount(5);
-  await sets.getByRole('button', { name: 'Fuel', exact: true }).click();
-  await expect(page.getByRole('list', { name: /^Fuel:/ }).getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByRole('heading', { level: 1, name: /^Geez Squad/ })).toBeVisible();
+  // The hero's reel wall: the studio's own clips, paused on request, open in the story player.
+  await page.getByRole('button', { name: 'Pause the reels' }).click();
+  const reels = page.getByRole('list', { name: 'Studio reels' });
+  await expect(reels.getByRole('button').first()).toHaveAccessibleName(/^Watch /);
+  await expect(page.getByRole('heading', { name: /One squad\. Five countries\./ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Explore the app', exact: true })).toHaveAttribute(
     'href',
     '/demo',

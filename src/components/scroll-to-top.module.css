@@ -66,6 +66,23 @@
   stroke-dashoffset: calc((1 - var(--scroll-progress, 0)) * 100);
   transition: stroke-dashoffset var(--dur-fast) linear;
 }
+/* The page's own scroll timeline fills the ring: same 0–1 progress as scrollProgress(), with
+   no script running per scroll frame. */
+@supports (animation-timeline: scroll()) {
+  .progress {
+    transition: none;
+    animation: ringFill linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes ringFill {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 
 /* Two arrows in a window: the first launches out of the top, the second rises into place. */
 .arrows {
@@ -113,7 +130,8 @@
 
 /* Public pages: sit 12px above whatever the assistant shows in the corner, and glide with it as
    the greeting comes and goes. The assistant publishes that stack's height as
-   --assistant-dock-height; 60px (the launcher disc) covers the frames before it does. */
+   --assistant-dock-height on this button; 60px (the launcher disc) covers the frames before
+   it does. */
 :global(body:has([data-assistant-launcher])) .button {
   bottom: calc(var(--base) + var(--assistant-dock-height, 60px) + 12px);
 }

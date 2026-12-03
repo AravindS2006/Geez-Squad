@@ -85,7 +85,7 @@ export function StudioGallery({
       <figure className={s.galleryStage}>
         {shots.map((shot, i) => (
           <span
-            key={shot.src}
+            key={`${shot.src}-${i}`}
             className={s.galleryFrame}
             data-active={i === index || undefined}
             aria-hidden={i !== index}
@@ -96,7 +96,7 @@ export function StudioGallery({
               fill
               sizes="(max-width: 760px) 92vw, 40vw"
               priority={i === 0}
-              unoptimized={shot.src.endsWith('.svg')}
+              unoptimized={shot.src.endsWith('.svg') || shot.src.startsWith('/api/')}
               style={focusStyle(shot)}
             />
           </span>
@@ -141,7 +141,7 @@ export function StudioGallery({
         <div className={s.galleryThumbs} role="group" aria-label="Studio photos">
           {shots.map((shot, i) => (
             <button
-              key={shot.src}
+              key={`${shot.src}-${i}`}
               type="button"
               className={s.galleryThumb}
               aria-pressed={i === index}
@@ -153,7 +153,7 @@ export function StudioGallery({
                 alt=""
                 fill
                 sizes="72px"
-                unoptimized={shot.src.endsWith('.svg')}
+                unoptimized={shot.src.endsWith('.svg') || shot.src.startsWith('/api/')}
                 style={focusStyle(shot)}
               />
             </button>
@@ -180,14 +180,14 @@ export function StudioGallery({
             <span className={s.followPill}>Follow</span>
           </span>
           <span className={s.instaGrid} aria-hidden="true">
-            {shots.slice(0, 3).map((shot) => (
-              <span key={shot.src} className={s.instaCell}>
+            {shots.slice(0, 3).map((shot, i) => (
+              <span key={`${shot.src}-${i}`} className={s.instaCell}>
                 <Image
                   src={shot.src}
                   alt=""
                   fill
                   sizes="120px"
-                  unoptimized={shot.src.endsWith('.svg')}
+                  unoptimized={shot.src.endsWith('.svg') || shot.src.startsWith('/api/')}
                 />
                 <Heart className={s.instaHeart} size={22} fill="currentColor" />
               </span>

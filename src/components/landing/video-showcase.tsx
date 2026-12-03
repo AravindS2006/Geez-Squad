@@ -1,6 +1,7 @@
 'use client';
 /**
  * The landing page's video sections, all opening the same story player:
+ * - HeroReelWall: three columns of the studio's own reels drifting past in the hero.
  * - StarSessions: a cinematic band (a muted loop behind the heading) with the celebrity reels.
  * - MemberStories: a snap rail of member testimonials.
  * - SquadLife: challenges, coach awards and the studio floor, with filter chips.
@@ -10,7 +11,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import {
   formatDuration,
   KIND_LABEL,
@@ -446,6 +447,143 @@ export function SquadLife({ videos: all }: { videos: LandingVideo[] }) {
           onIndex={setIndex}
           onClose={close}
           label="Inside the squad"
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The hero's reel wall: three columns of the studio's own 9:16 clips drifting in opposite
+ * directions (CSS transforms only, so it stays smooth). On mouse-driven screens the reels in
+ * view play their silent loop (touch screens drift on posters); hovering, focusing or the Pause button stops the drift, and reduced motion or
+ * data saving keeps every tile still on its poster. Tap a reel to watch it with sound.
+ */
+export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
+  const allowed = usePreviewsAllowed();
+  // Touch screens decode only a few videos at once, so there the wall drifts on posters.
+  const canHover = useCanHover();
+  const loops = allowed && canHover;
+  const [paused, setPaused] = useState(false);
+  const { open, setOpen, close, setIndex } = usePlayer();
+  const wall = useRef<HTMLDivElement>(null);
+  // The wall rests while its player is open, so only one video decodes with sound.
+  const live = allowed && !paused && !open;
+  const per = Math.max(1, Math.ceil(videos.length / 3));
+  const columns = [0, 1, 2]
+    .map((column) => videos.slice(column * per, column * per + per))
+    .filter((column) => column.length > 0);
+
+  useEffect(() => {
+    const root = wall.current;
+    if (!root) return;
+    const clips = [...root.querySelectorAll<HTMLVideoElement>('video[data-src]')];
+    if (!live) {
+      clips.forEach((clip) => clip.pause());
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const clip = entry.target as HTMLVideoElement;
+          // Any open story player keeps the page's loops paused (tiles keep drifting into view).
+          const playerOpen = document.documentElement.hasAttribute(STORY_OPEN);
+          if (entry.isIntersecting && !playerOpen) {
+            // Files load only once a reel first comes into view.
+            if (!clip.getAttribute('src')) clip.src = clip.dataset.src ?? '';
+            void clip.play().catch(() => undefined);
+          } else clip.pause();
+        }
+      },
+      { root, threshold: 0.3 },
+    );
+    clips.forEach((clip) => observer.observe(clip));
+    return () => observer.disconnect();
+  }, [live, videos]);
+
+  if (columns.length === 0) return null;
+  return (
+    <>
+      <div className={s.reelWall} ref={wall} data-paused={live ? undefined : 'true'}>
+        <div className={s.reelTilt}>
+          {columns.map((column, c) => {
+            const offset = c * per;
+            return (
+              <div key={c} className={s.reelColumn} style={{ '--c': c } as React.CSSProperties}>
+                <ul className={s.reelTrack} aria-label={c === 0 ? 'Studio reels' : undefined}>
+                  {/* The second copy makes the loop seamless; only the first is announced. */}
+                  {[...column, ...column].map((video, i) => {
+                    const copy = i >= column.length;
+                    const index = offset + (i % column.length);
+                    const preview = previewSrc(video);
+                    const poster = posterSrc(video);
+                    return (
+                      <li key={`${video.key ?? video.id}-${i}`} aria-hidden={copy || undefined}>
+                        <button
+                          type="button"
+                          className={s.reelTile}
+                          tabIndex={copy ? -1 : undefined}
+                          aria-label={`Watch ${video.title}, ${KIND_LABEL[video.kind]}`}
+                          onClick={() => setOpen({ list: videos, index })}
+                        >
+                          <Image
+                            src={poster}
+                            alt=""
+                            fill
+                            sizes="(max-width: 760px) 34vw, 220px"
+                            unoptimized={isUploaded(poster)}
+                            priority={i < 2 && c < 2}
+                          />
+                          {preview && loops && (
+                            <video
+                              data-src={preview}
+                              poster={poster}
+                              muted
+                              loop
+                              playsInline
+                              preload="none"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className={s.reelMeta} aria-hidden="true">
+                            <small>{KIND_LABEL[video.kind]}</small>
+                            <b>{video.title}</b>
+                          </span>
+                          <span className={s.reelPlay} aria-hidden="true">
+                            <Play size={14} />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        {allowed && (
+          <button
+            type="button"
+            className={s.reelPause}
+            aria-pressed={paused}
+            aria-label={paused ? 'Play the reels' : 'Pause the reels'}
+            onClick={() => setPaused((value) => !value)}
+          >
+            {paused ? (
+              <Play size={16} aria-hidden="true" />
+            ) : (
+              <Pause size={16} aria-hidden="true" />
+            )}
+          </button>
+        )}
+      </div>
+      {open && (
+        <StoryPlayer
+          videos={open.list}
+          index={open.index}
+          onIndex={setIndex}
+          onClose={close}
+          label="Studio reels"
         />
       )}
     </>

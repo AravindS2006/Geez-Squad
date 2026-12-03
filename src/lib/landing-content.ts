@@ -576,7 +576,7 @@ export const programs: Program[] = [
     id: 'personal',
     name: 'Personal training',
     tag: '1-on-1',
-    text: 'Individual attention from a dedicated coach who programs for your goals, lifestyle and recovery, including private celebrity slots.',
+    text: 'Individual attention from a dedicated coach who programs for your goals, lifestyle and recovery, with private one-on-one hours on request.',
   },
   {
     id: 'mobility',
@@ -631,7 +631,7 @@ export const plans: Plan[] = [
       'Done-for-you meal plans',
       'Recovery & mobility coaching',
       'Daily accountability',
-      'Private celebrity slots',
+      'Private one-on-one hours',
     ],
   },
 ];

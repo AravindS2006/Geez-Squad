@@ -28,7 +28,6 @@ import { mailLink, phoneLink, whatsappLink } from '@/lib/contact';
 import { loadPublicShowcase } from '@/lib/showcase-server';
 import { MomentProvider, MomentRibbon, ThemeToggle } from '@/components/landing/moment';
 import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
-import { HeroGoals } from '@/components/landing/hero-goals';
 import { HeroSpotlight } from '@/components/landing/hero-spotlight';
 import { StudioGallery } from '@/components/landing/studio-gallery';
 import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
@@ -41,7 +40,13 @@ import { ChallengeBoard } from '@/components/landing/challenge-board';
 import { WorldClock } from '@/components/landing/world-clock';
 import { InstagramGlyph, WhatsAppGlyph } from '@/components/landing/social-icons';
 import { AssistantButton, AssistantProvider } from '@/components/assistant/assistant';
-import { MemberStories, SquadLife, StarSessions } from '@/components/landing/video-showcase';
+import {
+  HeroReelWall,
+  MemberStories,
+  SquadLife,
+  StarSessions,
+} from '@/components/landing/video-showcase';
+import { interleaveReels } from '@/lib/landing-videos';
 import { SiteTracker } from '@/components/site-tracker';
 import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
@@ -64,6 +69,16 @@ const MARQUEE = [
   'Personal training',
   'Athlete performance',
   'Nutrition',
+];
+
+const AUDIENCE = [
+  'First-timers',
+  'Professionals',
+  'Women',
+  'Athletes',
+  '50-plus',
+  'Online clients',
+  'Public figures',
 ];
 
 const METHOD = [
@@ -102,8 +117,8 @@ const STUDIO_FEATURES = [
   },
   {
     icon: Lock,
-    title: 'Private celebrity slots',
-    text: 'Discreet, one-on-one hours for public figures, with the studio to yourself.',
+    title: 'Private one-on-one hours',
+    text: 'Discreet sessions with the studio to yourself, for anyone who wants privacy.',
   },
 ];
 
@@ -129,6 +144,10 @@ export default async function Home({
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(studioInfo.mapsQuery)}`;
   const reviews = `https://www.google.com/search?q=${encodeURIComponent(`${studioInfo.mapsQuery} reviews`)}`;
   const word = 'GEEZ SQUAD';
+  const heroReels = interleaveReels(
+    [showcase.videos.story, showcase.videos.squad, showcase.videos.star],
+    12,
+  );
   const theme = landingTheme((await cookies()).get(LANDING_THEME_COOKIE)?.value);
   return (
     <MomentProvider initial={initial} override={override} initialTheme={theme}>
@@ -160,30 +179,78 @@ export default async function Home({
           </div>
         </header>
         <main id="main">
-          <section className={s.hero} aria-labelledby="hero-title">
+          <section className={`${s.hero} ${s.heroCine}`} aria-labelledby="hero-title">
             <HeroSpotlight />
-            <MomentRibbon />
-            <HeroGoals />
+            <div className={s.heroCopy}>
+              <p className={s.heroEyebrow}>
+                <span className={s.heroFlags} aria-hidden="true">
+                  {COUNTRIES.map(({ id, Flag }) => (
+                    <span key={id}>
+                      <Flag />
+                    </span>
+                  ))}
+                </span>
+                {studioInfo.area} · live online in 5 countries
+              </p>
+              <h1 id="hero-title" className={s.heroTitle}>
+                <span className="sr-only">Geez Squad: </span>
+                <span className={s.heroLine}>Move better.</span>{' '}
+                <span className={s.heroLine}>
+                  Get <em>stronger.</em>
+                </span>{' '}
+                <span className={s.heroLine}>Live unstoppable.</span>
+              </h1>
+              <p className={s.heroLead}>
+                Mobility-first strength coaching for real people: first-timers, busy professionals,
+                parents, athletes and the 50-plus crowd. One-on-one in our Chennai studio or{' '}
+                <em>live online</em>, wherever you are. Film stars train with us too.
+              </p>
+              <ul className={s.audience} aria-label="Who trains with us">
+                {AUDIENCE.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <div className={s.heroActions}>
+                <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
+                  Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
+                </AssistantButton>
+                <a className={s.ctaGhostLarge} href="#lab">
+                  <Gauge size={18} aria-hidden="true" /> Take the 5-min mobility test
+                </a>
+              </div>
+              <ul className={s.proof} aria-label="Why Geez Squad">
+                <li>
+                  <b>{studioInfo.yearsOfExcellence}</b> years coaching
+                </li>
+                <li>
+                  <b>1-on-1</b> every session
+                </li>
+                <li>
+                  <b>5</b> countries online
+                </li>
+              </ul>
+            </div>
+            <HeroReelWall videos={heroReels} />
+          </section>
+
+          <section className={s.flagBand} aria-labelledby="squad-title">
             <div className={s.wordmarkStage}>
               <FlagBackdrop />
-              <h1 id="hero-title" className={s.wordmark} aria-label="Geez Squad">
+              <p className={s.wordmark} aria-hidden="true">
                 {word.split('').map((letter, i) => (
                   <span
                     key={`${letter}${i}`}
                     className={letter === ' ' ? s.wordGap : s.letter}
                     style={{ '--i': i } as React.CSSProperties}
-                    aria-hidden="true"
                   >
                     {letter === ' ' ? '' : letter}
                   </span>
                 ))}
-              </h1>
+              </p>
             </div>
-            <p className={s.tagline}>Celebrity fitness studio · {studioInfo.area}</p>
-            <p className={s.heroLead}>
-              Mobility-first training and serious strength work, coached one-on-one in our studio
-              and <em>live online</em> for clients in India, the US, the UK, Dubai and Australia.
-            </p>
+            <h2 id="squad-title" className={s.flagBandTitle}>
+              One squad. <em>Five countries.</em>
+            </h2>
             <ul className={s.countries} aria-label="Where our clients train">
               {COUNTRIES.map(({ id, name, city, Flag }) => (
                 <li key={id}>
@@ -197,28 +264,7 @@ export default async function Home({
                 </li>
               ))}
             </ul>
-            <div className={s.heroActions}>
-              <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
-                Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
-              </AssistantButton>
-              <a className={s.ctaGhostLarge} href="#programs">
-                Explore programs
-              </a>
-            </div>
-            <ul className={s.proof} aria-label="Why Geez Squad">
-              <li>
-                <b>{studioInfo.yearsOfExcellence}</b> years of excellence
-              </li>
-              <li>
-                <b>1-on-1</b> celebrity & athlete coaching
-              </li>
-              <li>
-                <b>Mobility</b> first method
-              </li>
-              <li>
-                <b>Online</b> in 6 time zones
-              </li>
-            </ul>
+            <MomentRibbon />
           </section>
 
           <div className={s.marquee} aria-hidden="true">
@@ -231,10 +277,6 @@ export default async function Home({
               ))}
             </div>
           </div>
-
-          <section id="stars" aria-labelledby="stars-title">
-            <StarSessions videos={showcase.videos.star} celebrities={showcase.celebrities} />
-          </section>
 
           <section className={s.section} id="about" aria-labelledby="about-title">
             <div className={s.aboutGrid}>
@@ -275,7 +317,7 @@ export default async function Home({
                   <li>
                     <Lock size={20} aria-hidden="true" />
                     <strong>Private & discreet</strong>
-                    <span>One-on-one slots trusted by celebrities</span>
+                    <span>Private one-on-one hours, on request</span>
                   </li>
                   <li>
                     <Utensils size={20} aria-hidden="true" />
@@ -393,6 +435,10 @@ export default async function Home({
                 ))}
               </ul>
             </div>
+          </section>
+
+          <section id="stars" aria-labelledby="stars-title">
+            <StarSessions videos={showcase.videos.star} celebrities={showcase.celebrities} />
           </section>
 
           <section className={s.section} id="stories" aria-labelledby="stories-title">

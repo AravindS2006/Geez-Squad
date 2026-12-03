@@ -178,7 +178,7 @@ export function AuthForm({
             <GeezLogo tone="light" size="md" animated label="" />
           </Link>
           <div className="auth-story-body">
-            <span className="auth-kicker">Celebrity fitness studio · Chennai</span>
+            <span className="auth-kicker">Mobility &amp; strength studio · Chennai</span>
             <h2>
               Train. Track. <em>Transform.</em>
             </h2>

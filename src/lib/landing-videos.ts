@@ -214,3 +214,26 @@ export function stepIndex(current: number, delta: number, length: number) {
 export function previewsAllowed(options: { reducedMotion: boolean; saveData: boolean }) {
   return !options.reducedMotion && !options.saveData;
 }
+
+/**
+ * Mixes several playlists one clip at a time (first of each, then second of each, …), so a
+ * wall of reels shows members, the squad and stars side by side. Landscape clips are left out
+ * because the wall's tiles are 9:16, and a clip that appears in two lists is kept once.
+ */
+export function interleaveReels(lists: LandingVideo[][], limit: number) {
+  const out: LandingVideo[] = [];
+  const seen = new Set<string>();
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let round = 0; round < longest && out.length < limit; round++) {
+    for (const list of lists) {
+      const video = list[round];
+      if (!video || video.landscape) continue;
+      const key = video.key ?? video.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(video);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}

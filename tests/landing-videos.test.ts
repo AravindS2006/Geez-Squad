@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   formatDuration,
+  interleaveReels,
   landingVideos,
   posterSrc,
   previewSrc,
@@ -11,6 +12,7 @@ import {
   totalMinutes,
   videoSrc,
   videosOf,
+  type LandingVideo,
 } from '@/lib/landing-videos';
 import { privatePathReason } from '../scripts/public-file-policy.mjs';
 
@@ -73,5 +75,41 @@ describe('landing videos', () => {
     expect(previewsAllowed({ reducedMotion: false, saveData: false })).toBe(true);
     expect(previewsAllowed({ reducedMotion: true, saveData: false })).toBe(false);
     expect(previewsAllowed({ reducedMotion: false, saveData: true })).toBe(false);
+  });
+});
+
+describe('hero reel wall', () => {
+  const clip = (id: string, extra: Partial<LandingVideo> = {}): LandingVideo => ({
+    id,
+    kind: 'story',
+    title: id,
+    caption: '',
+    seconds: 10,
+    ...extra,
+  });
+
+  it('mixes the playlists one clip at a time, skipping landscape and repeated clips', () => {
+    const reels = interleaveReels(
+      [
+        [clip('s1'), clip('s2'), clip('s3')],
+        [clip('q1'), clip('s1')],
+        [clip('wide', { landscape: true }), clip('t2')],
+      ],
+      10,
+    );
+    expect(reels.map((video) => video.id)).toEqual(['s1', 'q1', 's2', 't2', 's3']);
+  });
+
+  it('stops at the limit and copes with empty playlists', () => {
+    expect(interleaveReels([[clip('a'), clip('b'), clip('c')], []], 2).map((v) => v.id)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(interleaveReels([], 12)).toEqual([]);
+  });
+
+  it('keeps two admin entries of the same clip apart by their entry key', () => {
+    const reels = interleaveReels([[clip('x', { key: 'e1' }), clip('x', { key: 'e2' })]], 5);
+    expect(reels).toHaveLength(2);
   });
 });

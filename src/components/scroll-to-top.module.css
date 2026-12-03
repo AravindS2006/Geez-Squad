@@ -130,7 +130,8 @@
 
 /* Public pages: sit 12px above whatever the assistant shows in the corner, and glide with it as
    the greeting comes and goes. The assistant publishes that stack's height as
-   --assistant-dock-height; 60px (the launcher disc) covers the frames before it does. */
+   --assistant-dock-height on this button; 60px (the launcher disc) covers the frames before
+   it does. */
 :global(body:has([data-assistant-launcher])) .button {
   bottom: calc(var(--base) + var(--assistant-dock-height, 60px) + 12px);
 }

@@ -98,6 +98,12 @@
     transform: translateY(80px);
   }
 }
+/* Lite motion (touch screens, slow devices; set on <html> by the landing's motion governor):
+   the launcher stays, without the endless beacon. */
+:global([data-motion='lite']) .launcher::after {
+  animation: none;
+  opacity: 0;
+}
 @keyframes beacon {
   0% {
     opacity: 0.9;

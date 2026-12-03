@@ -4111,14 +4111,15 @@
 }
 
 /* ── Motion governor (motion-governor.tsx) ──
-   Zones far from the viewport sleep: every loop inside them pauses until they come near. */
-.landing [data-asleep],
-.landing [data-asleep] *,
-.landing [data-asleep] *::before,
-.landing [data-asleep] *::after {
-  animation-play-state: paused !important;
+   Zones far from the viewport sleep: their endless loops pause until they come near. Each
+   looping element is named (never `*`), so waking a zone restyles only these few. */
+.landing [data-asleep] :is(.marqueeTrack, .faceTrack, .reelTrack, .storyRing, .mapPin),
+.landing [data-asleep] :is(.mapPulse, .googleBar i, .instaCard, .finderProgram, .letter),
+.landing [data-asleep] :is(.storyRing svg, .burnFlame svg),
+.landing [data-asleep] .liveDot::after {
+  animation-play-state: paused;
 }
-/* Lite motion, chosen when the device cannot hold a smooth frame rate: no live blur, no
+/* Lite motion, on touch screens and where the device cannot hold a smooth rate: no live blur, no
    decorative loops, reels as stills. Content, reveals and interactions stay the same. */
 .landing[data-motion='lite'] *,
 .landing[data-motion='lite'] *::before,
@@ -4126,12 +4127,18 @@
   backdrop-filter: none !important;
 }
 .landing[data-motion='lite'] .header {
-  background: color-mix(in srgb, var(--lx-bg) 96%, transparent);
+  background: var(--lx-bg);
 }
 .landing[data-motion='lite'] :is(.reelTile video, .heroSpotlight) {
   display: none;
 }
-.landing[data-motion='lite'] :is(.mapPulse, .storyRing, .instaCard),
+.landing[data-motion='lite'] :is(.mapPulse, .mapPin, .storyRing, .storyRing svg, .instaCard),
+.landing[data-motion='lite'] .finderProgram,
+.landing[data-motion='lite'] .letter {
+  animation: letterIn 0.9s var(--ease) both;
+  animation-delay: calc(0.2s + var(--i) * 55ms);
+}
+.landing[data-motion='lite'] .googleBar i,
 .landing[data-motion='lite'] .liveDot::after {
   animation: none;
 }

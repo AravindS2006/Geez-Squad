@@ -269,7 +269,14 @@
     animation: none;
   }
 }
-/* Lite motion on the landing page (slower devices): the flag circles stand still. */
+/* Asleep on the landing page (far from view, motion-governor.tsx): the circles pause. */
+:global([data-asleep]) .circles i,
+:global([data-asleep]) .circles i::after {
+  /* !important: the animated variants set the shorthand with more specific selectors. */
+  animation-play-state: paused !important;
+}
+/* Lite motion on the landing page (touch screens, slower devices): the flag circles stand
+   still. */
 :global([data-motion='lite']) .flags .circles i,
 :global([data-motion='lite']) .flags .circles i::after {
   animation: none;

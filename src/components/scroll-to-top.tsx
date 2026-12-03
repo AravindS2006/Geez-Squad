@@ -69,6 +69,7 @@ export function ScrollToTop() {
       className={`${s.button} ${shown ? s.shown : ''}`}
       aria-label="Back to top"
       title="Back to top"
+      data-scroll-top
       inert={!shown || undefined}
       onClick={toTop}
     >

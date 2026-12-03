@@ -1,16 +1,21 @@
 'use client';
 /**
  * Keeps the landing page smooth on every device, without changing what it shows.
- * - Sleep: page zones more than a screen away from view pause every loop inside them, so the
- *   browser only animates what the visitor can see.
- * - Frame budget: a few seconds after load it samples real frame times; if this device
- *   cannot hold a smooth rate it switches the page to lite motion (no live blur, no
- *   decorative loops, reels as stills) for the rest of the visit. Reduced motion never
- *   samples: the page already stands still.
- * The choice lives on the landing root as data-motion="full|lite" (styles in the modules).
+ * - Sleep: page zones more than a screen away from view get data-asleep, which pauses the
+ *   endless loops inside them, so the browser only animates what the visitor can see. The
+ *   stylesheets name each looping element: a rule over every descendant restyled thousands
+ *   of elements whenever a zone crossed the margin and hitched the scroll there. (CSS play
+ *   state, not the animation API, so the reels' own pause rules keep working.)
+ * - Touch screens start in lite motion (no live blur, decorative loops off; the reel wall,
+ *   marquees and scroll reveals still move), so scrolling stays smooth under a thumb.
+ * - Frame budget: elsewhere, a few seconds after load it samples real frame times; if this
+ *   device cannot hold a smooth rate it switches to lite motion for the rest of the visit.
+ *   Reduced motion never samples: the page already stands still.
+ * The choice lives on the landing root and on <html> as data-motion="full|lite" (<html> so
+ * fixed controls outside the landing, like the assistant launcher, follow it too).
  */
 import { useEffect } from 'react';
-import { motionVerdict, type MotionLevel } from '@/lib/motion-budget';
+import { motionVerdict, startingMotion, type MotionLevel } from '@/lib/motion-budget';
 
 const STORE = 'geez-motion';
 const SAMPLE_AFTER_MS = 1500;
@@ -44,12 +49,17 @@ export function MotionGovernor() {
     );
     zones.forEach((zone) => sleeper.observe(zone));
 
-    const known = stored();
-    root.dataset.motion = known ?? 'full';
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const html = document.documentElement;
+    const media = (query: string) => !!window.matchMedia?.(query).matches;
+    const start = startingMotion({
+      stored: stored(),
+      touch: media('(hover: none) and (pointer: coarse)'),
+      reduced: media('(prefers-reduced-motion: reduce)'),
+    });
+    root.dataset.motion = html.dataset.motion = start.level;
     let frame = 0;
     let timer = 0;
-    if (!known && !reduced) {
+    if (start.sample) {
       const deltas: number[] = [];
       let last = 0;
       let until = 0;
@@ -59,7 +69,7 @@ export function MotionGovernor() {
         if (time < until) frame = requestAnimationFrame(tick);
         else {
           const level = motionVerdict(deltas);
-          root.dataset.motion = level;
+          root.dataset.motion = html.dataset.motion = level;
           // Decorative loops already playing stop now; they stay off in lite motion.
           if (level === 'lite')
             root.querySelectorAll<HTMLVideoElement>('video[data-decor]').forEach((clip) => {
@@ -82,6 +92,7 @@ export function MotionGovernor() {
 
     return () => {
       sleeper.disconnect();
+      delete html.dataset.motion;
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
     };

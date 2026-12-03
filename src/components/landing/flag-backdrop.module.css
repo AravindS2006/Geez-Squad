@@ -165,7 +165,11 @@
     animation: none;
   }
 }
-/* Lite motion (slower devices): the flags stand still. */
+/* Asleep (far from view, motion-governor.tsx): the flags pause. */
+:global([data-asleep]) :is(.panel, .ripple) {
+  animation-play-state: paused;
+}
+/* Lite motion (touch screens, slower devices): the flags stand still. */
 :global([data-motion='lite']) :is(.panel, .ripple) {
   animation: none;
 }

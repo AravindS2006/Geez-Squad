@@ -323,7 +323,13 @@
 .tile:hover .tilePlay {
   transform: scale(1.12);
 }
-/* Lite motion (slower devices): play buttons stand still. */
+/* Asleep (far from view, motion-governor.tsx): the loops pause. */
+:global([data-asleep]) .tile[data-still] .tilePoster,
+:global([data-asleep]) .tilePlay::before {
+  animation-play-state: paused;
+}
+/* Lite motion (touch screens, slower devices): posters and play buttons stand still. */
+:global([data-motion='lite']) .tile[data-still] .tilePoster,
 :global([data-motion='lite']) .tilePlay::before {
   animation: none;
 }

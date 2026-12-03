@@ -24,3 +24,23 @@ export function motionVerdict(deltas: number[]): MotionLevel {
   const janky = frames.filter((delta) => delta > JANK_MS).length / frames.length;
   return median > 22 || janky >= 0.25 ? 'lite' : 'full';
 }
+
+/**
+ * Where the page starts before any sampling. Touch screens (phones, tablets) start calm:
+ * their GPUs repaint the whole screen for every visible loop while the visitor scrolls, so
+ * full motion measured smooth at rest still stutters under a thumb. A desktop keeps an
+ * earlier verdict from this visit, else starts full and samples (never under reduced motion).
+ */
+export function startingMotion({
+  stored,
+  touch,
+  reduced,
+}: {
+  stored: MotionLevel | null;
+  touch: boolean;
+  reduced: boolean;
+}): { level: MotionLevel; sample: boolean } {
+  if (touch) return { level: 'lite', sample: false };
+  if (stored) return { level: stored, sample: false };
+  return { level: 'full', sample: !reduced };
+}

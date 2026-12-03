@@ -5,15 +5,16 @@
  * a follow-along timer, and the program finder. Everything runs in the browser; nothing is
  * sent anywhere until the visitor chooses to book.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, Calculator, CalendarRange, Compass } from 'lucide-react';
-import type { MobilityArea } from '@/lib/fitness-tools';
+import type { MobilityArea, TrainingGoal } from '@/lib/fitness-tools';
 import { ProgramFinder } from '../program-finder';
 import { BurnMeter } from '../burn-meter';
 import { MobilityScreen } from './mobility-screen';
 import { Calculators } from './calculators';
 import { Planners } from './planners';
 import { defaultProfile, type Profile } from './profile';
+import { LAB_EVENT, revealInLab, type LabRequest } from './open-lab';
 import s from '../landing.module.css';
 import l from './fitness-lab.module.css';
 
@@ -29,6 +30,21 @@ export function FitnessLab() {
   const [tab, setTab] = useState<Tab>('screen');
   const [profile, setProfile] = useState<Profile>(defaultProfile);
   const [routineAreas, setRoutineAreas] = useState<MobilityArea[] | null>(null);
+  const [planGoal, setPlanGoal] = useState<TrainingGoal | null>(null);
+
+  // Another section (the hero goal circles) can open a tool with a choice made.
+  useEffect(() => {
+    const open = (event: Event) => {
+      const request = (event as CustomEvent<LabRequest>).detail;
+      if (request?.tab !== 'planners') return;
+      setPlanGoal(request.goal);
+      setTab('planners');
+      // After the planner renders, bring the week planner (with the goal set) into view.
+      requestAnimationFrame(() => requestAnimationFrame(() => revealInLab('plan-week-title')));
+    };
+    window.addEventListener(LAB_EVENT, open);
+    return () => window.removeEventListener(LAB_EVENT, open);
+  }, []);
 
   function focusTab(next: Tab) {
     setTab(next);
@@ -84,7 +100,7 @@ export function FitnessLab() {
           />
         )}
         {tab === 'calculators' && <Calculators profile={profile} onProfile={setProfile} />}
-        {tab === 'planners' && <Planners initialAreas={routineAreas} />}
+        {tab === 'planners' && <Planners initialAreas={routineAreas} initialGoal={planGoal} />}
         {tab === 'finder' && (
           <div className={s.playGrid}>
             <ProgramFinder />

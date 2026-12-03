@@ -50,8 +50,8 @@ function useCopy() {
   };
 }
 
-function WorkoutPlanner() {
-  const [goal, setGoal] = useState<TrainingGoal>('fat-loss');
+function WorkoutPlanner({ initialGoal }: { initialGoal: TrainingGoal | null }) {
+  const [goal, setGoal] = useState<TrainingGoal>(initialGoal ?? 'fat-loss');
   const [days, setDays] = useState(3);
   const [equipment, setEquipment] = useState<Equipment>('dumbbells');
   const [level, setLevel] = useState<Level>('beginner');
@@ -339,11 +339,17 @@ function RoutineBuilder({ initialAreas }: { initialAreas: MobilityArea[] | null 
   );
 }
 
-export function Planners({ initialAreas }: { initialAreas: MobilityArea[] | null }) {
+export function Planners({
+  initialAreas,
+  initialGoal,
+}: {
+  initialAreas: MobilityArea[] | null;
+  initialGoal: TrainingGoal | null;
+}) {
   return (
     <div className={l.planners}>
       <RoutineBuilder key={initialAreas?.join(',') ?? 'default'} initialAreas={initialAreas} />
-      <WorkoutPlanner />
+      <WorkoutPlanner key={initialGoal ?? 'default'} initialGoal={initialGoal} />
     </div>
   );
 }

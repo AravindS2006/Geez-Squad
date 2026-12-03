@@ -28,7 +28,7 @@ import { mailLink, phoneLink, whatsappLink } from '@/lib/contact';
 import { loadPublicShowcase } from '@/lib/showcase-server';
 import { MomentProvider, MomentRibbon, ThemeToggle } from '@/components/landing/moment';
 import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
-import { HeroOrbits } from '@/components/landing/hero-orbits';
+import { HeroGoals } from '@/components/landing/hero-goals';
 import { HeroSpotlight } from '@/components/landing/hero-spotlight';
 import { StudioGallery } from '@/components/landing/studio-gallery';
 import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
@@ -163,7 +163,7 @@ export default async function Home({
           <section className={s.hero} aria-labelledby="hero-title">
             <HeroSpotlight />
             <MomentRibbon />
-            <HeroOrbits />
+            <HeroGoals />
             <div className={s.wordmarkStage}>
               <FlagBackdrop />
               <h1 id="hero-title" className={s.wordmark} aria-label="Geez Squad">

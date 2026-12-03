@@ -20,18 +20,25 @@ test('the public home introduces the studio and keeps the workspace protected', 
 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Geez Squad' })).toBeVisible();
-  // The five logo circles lead with Fuel and cycle through Fuel, Gear (equipment) and Mood.
-  const sets = page.getByRole('group', { name: 'Choose what the circles show' });
-  await expect(sets.getByRole('button', { name: 'Fuel', exact: true })).toHaveAttribute(
+  // The five logo circles are goals: Lose fat leads, a tap shows that goal's first week, and
+  // "Build my full week" opens the Fitness Lab planner on the same goal.
+  const goals = page.getByRole('list', { name: 'What do you want to change?' });
+  await expect(goals.getByRole('listitem')).toHaveCount(5);
+  await expect(goals.getByRole('button', { name: /^Lose fat/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await sets.getByRole('button', { name: 'Gear', exact: true }).click();
-  await expect(page.getByRole('list', { name: /^Gear:/ }).getByRole('listitem')).toHaveCount(5);
-  await sets.getByRole('button', { name: 'Mood', exact: true }).click();
-  await expect(page.getByRole('list', { name: /^Mood:/ }).getByRole('listitem')).toHaveCount(5);
-  await sets.getByRole('button', { name: 'Fuel', exact: true }).click();
-  await expect(page.getByRole('list', { name: /^Fuel:/ }).getByRole('listitem')).toHaveCount(5);
+  await goals.getByRole('button', { name: /^Move better/ }).click();
+  await expect(page.getByText('Open hips, spine and shoulders', { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Your first week' }).getByRole('listitem'),
+  ).toHaveCount(7);
+  await page.getByRole('button', { name: 'Build my full week' }).click();
+  await expect(page.getByRole('tab', { name: /Planners/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('combobox', { name: 'Goal' })).toHaveValue('mobility');
   await expect(page.getByRole('link', { name: 'Explore the app', exact: true })).toHaveAttribute(
     'href',
     '/demo',

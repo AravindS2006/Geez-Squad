@@ -546,38 +546,6 @@
   color: var(--lx-dim);
   font-size: 12px;
 }
-.orbitSwitch {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--lx-line);
-  border-radius: var(--radius-full);
-  background: var(--lx-glass);
-}
-.orbitTab,
-.orbitPause {
-  min-width: 44px;
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--lx-muted);
-  font: 700 12px var(--font-brand);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.orbitPause {
-  display: grid;
-  place-items: center;
-  padding: 0;
-}
-.orbitTab[aria-pressed='true'] {
-  background: var(--lx-text);
-  color: var(--lx-ink);
-}
 /* Pause stops everything that loops: the circles and every animated part of the art inside. */
 .orbitsWrap[data-paused] .orbit,
 .orbitsWrap[data-paused] .orbitHalo,
@@ -3891,7 +3859,6 @@
 .landing[data-theme='light']
   :is(
     .ctaPrimary,
-    .orbitTab[aria-pressed='true'],
     .explorerItem[aria-selected='true'],
     .filterChip[aria-pressed='true'],
     .joinSteps li[data-state='done'] span,
@@ -3946,7 +3913,6 @@
 /* Touch screens: every chip, tab and call to action is at least 44px to tap. */
 @media (pointer: coarse) {
   :is(
-    .orbitTab,
     .orbitPause,
     .galleryPause,
     .burnChip,
@@ -4226,7 +4192,7 @@
   margin-top: 0 !important;
   padding-block: clamp(16px, 2.4vw, 36px);
 }
-/* The orbit switch stays above the flag row's top edge. */
+/* The goal picker stays above the flag row's top edge. */
 .orbitsWrap {
   position: relative;
   z-index: 2;
@@ -4242,5 +4208,227 @@
 @media (max-width: 760px) {
   .galleryCaption {
     right: 104px;
+  }
+}
+
+/* Hero goal picker: the five logo circles are goals; the card answers with a first week. */
+.goalAsk {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--lx-muted);
+  font: 700 12px var(--font-brand);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.orbitPause {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--lx-line);
+  border-radius: var(--radius-full);
+  background: var(--lx-glass);
+  color: var(--lx-muted);
+  cursor: pointer;
+}
+.orbitsWrap .orbit {
+  animation: none;
+}
+.goalFloat {
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: float 4.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.6s);
+}
+.orbitsWrap[data-paused] .goalFloat {
+  animation-play-state: paused;
+}
+.goalButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.goalButton:focus-visible {
+  outline: none;
+}
+.goalButton:focus-visible .orbitDisc {
+  box-shadow:
+    0 0 0 3px var(--lx-bg),
+    0 0 0 6px var(--lx-lime);
+}
+.goalButton:hover .orbitDisc {
+  transform: scale(1.08);
+}
+.goalButton .orbitLabel strong {
+  white-space: normal;
+  line-height: 1;
+}
+.goalButton .orbitDisc {
+  transition:
+    transform 0.35s var(--ease),
+    filter 0.35s var(--ease),
+    opacity 0.35s var(--ease);
+}
+.goalButton[aria-pressed='false'] .orbitDisc {
+  filter: saturate(0.6);
+  opacity: 0.78;
+}
+.goalButton[aria-pressed='true'] .orbitDisc {
+  transform: scale(1.1);
+  box-shadow:
+    inset -8px -12px 22px rgb(0 0 0 / 22%),
+    inset 6px 8px 14px rgb(255 255 255 / 70%),
+    0 0 0 3px var(--lx-bg),
+    0 0 0 5px var(--lx-lime),
+    0 22px 50px -14px color-mix(in srgb, var(--lx-lime) 70%, transparent);
+}
+.goalButton[aria-pressed='true'] .orbitHalo {
+  opacity: 0.95;
+}
+.goalButton[aria-pressed='true'] .orbitLabel strong {
+  color: var(--lx-lime-ink);
+}
+.goalPreview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 24px;
+  align-items: center;
+  width: min(100%, 980px);
+  padding: clamp(16px, 2vw, 22px) clamp(18px, 2.4vw, 28px);
+  border: 1px solid color-mix(in srgb, var(--lx-lime) 35%, var(--lx-line));
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--lx-lime) 10%, transparent), transparent 60%),
+    var(--lx-glass);
+  backdrop-filter: blur(14px);
+  text-align: left;
+}
+.goalCopy {
+  display: grid;
+  gap: 4px;
+  animation: rise 0.45s var(--ease) both;
+}
+.goalEyebrow {
+  color: var(--lx-lime-ink);
+  font: 700 11px var(--font-brand);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.goalCopy strong {
+  font: 600 clamp(15px, 1.3vw, 18px) / 1.35 var(--font-brand);
+}
+.goalWeek {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goalWeek li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--lx-lime) 12%, transparent);
+  animation: rise 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+.goalWeek li[data-rest] {
+  border-style: dashed;
+  border-color: var(--lx-line);
+  background: transparent;
+  color: var(--lx-dim);
+}
+.goalWeek b {
+  font: 400 15px var(--font-athletic);
+  letter-spacing: 0.08em;
+}
+.goalWeek span {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.goalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .goalPreview {
+    grid-template-columns: 1fr;
+  }
+  .goalWeek {
+    grid-row: auto;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .goalWeek li {
+    min-height: 44px;
+    padding: 6px 2px;
+    text-align: center;
+  }
+  /* Phones show the rhythm of the week; the full names are in the planner. */
+  .goalWeek span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .goalWeek li:not([data-rest])::after {
+    content: '';
+    justify-self: center;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--lx-lime);
+  }
+  .goalActions {
+    justify-content: stretch;
+  }
+  .goalActions > * {
+    flex: 1 1 auto;
+  }
+  .goalButton .orbitLabel strong {
+    font-size: 13px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .goalWeek li {
+    min-height: 44px;
+  }
+}
+/* Move better: the side stretch leans over and back. */
+.artSway {
+  transform-box: view-box;
+  transform-origin: 48px 66px;
+  animation: sway 2.6s ease-in-out infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-12deg);
   }
 }

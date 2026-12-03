@@ -16,16 +16,16 @@ session. Open deeper docs only for the area you touch.
 
 ## Read on demand
 
-| Touching                          | Open first                                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| Anything unfamiliar               | `docs/AI_HANDOFF.md` (architecture map, contracts, verification matrix)                     |
-| New feature or vague request      | `docs/FEATURE_SPEC_TEMPLATE.md` (ask for a spec before coding)                              |
-| UI, tokens, primitives, views     | `docs/AI_HANDOFF.md` → "UI system"                                                          |
-| Camera, pose, counting            | `docs/AI_HANDOFF.md` → "Camera and counting contracts", `docs/COACHING_PHASE_2026-10-24.md` |
-| Deploy, env, email, LiveKit       | `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`                                                  |
-| Secrets, publishing               | `SECURITY.md`                                                                               |
-| Past decisions                    | `docs/archive/` (historical only; never treat as open tasks)                                |
-| Claude Code skills, agents, hooks | `.claude/README.md`                                                                         |
+| Touching | Open first |
+| --- | --- |
+| Anything unfamiliar | `docs/AI_HANDOFF.md` (architecture map, contracts, verification matrix) |
+| New feature or vague request | `docs/FEATURE_SPEC_TEMPLATE.md` (ask for a spec before coding) |
+| UI, tokens, primitives, views | `docs/AI_HANDOFF.md` → "UI system" |
+| Camera, pose, counting | `docs/AI_HANDOFF.md` → "Camera and counting contracts", `docs/COACHING_PHASE_2026-10-24.md` |
+| Deploy, env, email, LiveKit | `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md` |
+| Secrets, publishing | `SECURITY.md` |
+| Past decisions | `docs/archive/` (historical only; never treat as open tasks) |
+| Claude Code skills, agents, hooks | `.claude/README.md` |
 
 ## Working agreements
 

@@ -481,6 +481,7 @@ export function CoachMonitor({
             </div>
             <div className="monitor-inspector-content">
               <div className="monitor-detail-stats">
+                <span>Current set</span>
                 <strong>
                   {selectedMetric
                     ? `${selectedMetric.targetUnit === 'seconds' || isHoldExercise(item.exercise) ? `${selectedMetric.holdSeconds}s hold` : `${selectedMetric.reps} reps`}`
@@ -494,7 +495,6 @@ export function CoachMonitor({
                     : 'Waiting for a fresh summary'}
                 </span>
               </div>
-              <p>{selectedMetric?.cue || 'Use the live video to observe this trainee.'}</p>
               {selectedMetric?.armMode && (
                 <div className="inspector-arm-summary">
                   <strong>{limbModeLabel(item.exercise, selectedMetric.armMode)}</strong>
@@ -504,6 +504,16 @@ export function CoachMonitor({
                   </span>
                 </div>
               )}
+              {!demo && (
+                <CountCorrections
+                  key={selected.id}
+                  classId={item.id}
+                  userId={selected.id}
+                  name={selected.name}
+                  customExercises={customExercises}
+                />
+              )}
+              <p>{selectedMetric?.cue || 'Use the live video to observe this trainee.'}</p>
               {selectedMetric && (
                 <small>
                   {selectedMetric.rangeDegrees == null
@@ -514,15 +524,6 @@ export function CoachMonitor({
                     ? 'Tempo —'
                     : `${selectedMetric.repSeconds.toFixed(1)}s / rep`}
                 </small>
-              )}
-              {!demo && (
-                <CountCorrections
-                  key={selected.id}
-                  classId={item.id}
-                  userId={selected.id}
-                  name={selected.name}
-                  customExercises={customExercises}
-                />
               )}
               <QuickCues
                 disabled={item.status !== 'live'}

@@ -234,20 +234,33 @@
   min-height: 44px;
   min-width: 44px;
 }
+/* The video keeps its shape but is capped, so the counts and totals below it get most of the
+   panel instead of a thin strip. */
 .room:global(.meeting-room.meeting-v2) :global(.monitor-detail-video) {
-  flex: 1;
-  min-height: 160px;
-  aspect-ratio: auto;
+  flex: 0 0 auto;
   width: 100%;
+  min-height: 0;
+  max-height: 34%;
+  aspect-ratio: 16 / 9;
 }
 .room:global(.meeting-room.meeting-v2) :global(.monitor-inspector-content) {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  gap: 10px;
-  max-height: 42%;
+  gap: 12px;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 4px;
-  flex-shrink: 0;
+}
+.room:global(.meeting-room.meeting-v2) :global(.monitor-detail-stats) {
+  gap: 2px;
+}
+.room:global(.meeting-room.meeting-v2) :global(.monitor-detail-stats > span:first-child) {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 .room:global(.meeting-room.meeting-v2) :global(.monitor-inspector-content p) {
   margin: 0;
@@ -611,6 +624,31 @@
     z-index: 6;
     flex-basis: auto;
     box-shadow: 0 8px 30px #0007;
+  }
+}
+/* Short landscape phones: too little height to stack, so the video sits beside the counts. */
+@media (max-width: 950px) and (max-height: 550px) {
+  .room:global(.meeting-room.meeting-v2) :global(.monitor-inspector) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 8px 12px;
+  }
+  .room:global(.meeting-room.meeting-v2) :global(.monitor-inspector-title) {
+    grid-column: 1 / -1;
+  }
+  .room:global(.meeting-room.meeting-v2) :global(.monitor-detail-video) {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .room:global(.meeting-room.meeting-v2) :global(.monitor-inspector-content) {
+    height: 100%;
+    gap: 8px;
+  }
+  .room:global(.meeting-room.meeting-v2) :global(.monitor-detail-stats > strong) {
+    font-size: 20px;
   }
 }
 @media (max-width: 760px) {

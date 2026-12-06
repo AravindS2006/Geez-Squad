@@ -269,7 +269,10 @@ export function StarSessions({
   celebrities?: Celebrity[];
 }) {
   const cinematic = stars.find((video) => video.landscape) ?? stars[0];
-  const reels = stars.filter((video) => video !== cinematic);
+  // A landscape clip plays behind the heading instead of as a tile. A portrait reel used as the
+  // backdrop stays a tile too, and the backdrop is softened (a 9:16 clip stretched wide).
+  const wide = !!cinematic?.landscape;
+  const reels = wide ? stars.filter((video) => video !== cinematic) : stars;
   const cinematicPreview = cinematic ? previewSrc(cinematic) : null;
   const allowed = usePreviewsAllowed();
   const canHover = useCanHover();
@@ -283,7 +286,7 @@ export function StarSessions({
   const { open, setOpen, close, setIndex } = usePlayer();
   return (
     <div className={v.stars} ref={bandRef}>
-      <div className={v.starsBackdrop} aria-hidden="true">
+      <div className={v.starsBackdrop} data-soft={wide ? undefined : ''} aria-hidden="true">
         {/* The poster shows until the loop runs (and instead of it for reduced motion). */}
         {cinematic && (
           <Image

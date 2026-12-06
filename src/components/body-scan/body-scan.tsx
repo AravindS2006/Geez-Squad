@@ -23,6 +23,8 @@ import {
   Shirt,
   SkipForward,
   Smartphone,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -40,6 +42,7 @@ import {
   type StepResult,
 } from '@/lib/body-check';
 import { usePoseCamera } from './use-pose-camera';
+import { useVoiceGuide } from './use-voice-guide';
 import { ScanFigure } from './scan-figure';
 import { ScanReportView } from './scan-report';
 import f from './body-scan.module.css';
@@ -50,6 +53,10 @@ type StepPhase = 'position' | 'countdown' | 'capture' | 'saved';
 const READY_MS = 800;
 const COUNTDOWN_MS = 3000;
 const LOST_MS = 3000;
+/** How long the person may drift out of position before a running countdown restarts. */
+const COUNTDOWN_GRACE_MS = 1200;
+/** The countdown never waits longer than this for the spoken step introduction. */
+const INTRO_MAX_MS = 9000;
 
 const TONE = { idle: 'rgba(255,255,255,0.8)', ok: '#9be7a8', capture: '#e4be72' };
 
@@ -81,6 +88,16 @@ export function BodyScan() {
     weightKg: '',
   });
   const [tone, setTone] = useState(TONE.idle);
+  const {
+    supported: voiceSupported,
+    on: voiceOn,
+    say,
+    busy: voiceBusy,
+    stop: stopVoice,
+    unlock: unlockVoice,
+    toggle: toggleVoice,
+  } = useVoiceGuide();
+  const spoken = useRef({ text: '', at: 0 });
 
   // Frame-rate state lives in refs; React state only changes when something visible does.
   const phaseRef = useRef<Phase>('intro');
@@ -138,10 +155,15 @@ export function BodyScan() {
       indexRef.current = next;
       setIndex(next);
       setLastResult(null);
-      setHint({ ok: false, text: SCAN_STEPS[next].setup });
+      const step = SCAN_STEPS[next];
+      setHint({ ok: false, text: step.setup });
       enterStepPhase('position');
+      say(
+        `Test ${next + 1} of ${SCAN_STEPS.length}. ${step.title.replace(' · ', ', ')}. ${step.setup}`,
+      );
+      spoken.current = { text: step.setup, at: performance.now() };
     },
-    [enterStepPhase, finishScan],
+    [enterStepPhase, finishScan, say],
   );
 
   const record = useCallback((result: StepResult) => {
@@ -183,18 +205,27 @@ export function BodyScan() {
       }
       if (frame) lastSeen.current = now;
       if (current === 'position' || current === 'countdown') {
-        const framing = checkFraming(step, frame);
+        // Once the countdown runs, looser limits keep normal wobble from cancelling it.
+        const framing = checkFraming(step, frame, current === 'countdown');
         setHint({ ok: framing.ok, text: framing.hint });
         setTone(framing.ok ? TONE.ok : TONE.idle);
         if (current === 'position') {
           if (!framing.ok) readySince.current = null;
           else if (readySince.current === null) readySince.current = now;
-          else if (now - readySince.current >= READY_MS) enterStepPhase('countdown', now);
+          // Let the spoken instructions finish before the countdown talks over them.
+          else if (
+            now - readySince.current >= READY_MS &&
+            (!voiceBusy() || now - phaseStart.current > INTRO_MAX_MS)
+          )
+            enterStepPhase('countdown', now);
           return;
         }
         if (!framing.ok) {
           lostSince.current ??= now;
-          if (now - lostSince.current > 700) enterStepPhase('position', now);
+          if (now - lostSince.current > COUNTDOWN_GRACE_MS) {
+            setHint({ ok: false, text: `Countdown stopped. ${framing.hint}` });
+            enterStepPhase('position', now);
+          }
           return;
         }
         lostSince.current = null;
@@ -215,12 +246,13 @@ export function BodyScan() {
         if (progress.done) completeStep();
       }
     },
-    [completeStep, enterStepPhase],
+    [completeStep, enterStepPhase, voiceBusy],
   );
 
   const { video, canvas, status, error, start, stop } = usePoseCamera(onFrame, tone);
 
   function begin() {
+    unlockVoice();
     setPrevious(parseSnapshot(rawStored()));
     resultsRef.current = [];
     setResults([]);
@@ -230,10 +262,6 @@ export function BodyScan() {
     goTo(0, []);
     lastSeen.current = performance.now();
     void start();
-    // Bring the whole camera view on screen (short landscape phones especially).
-    requestAnimationFrame(() =>
-      document.getElementById('body-scan-camera')?.scrollIntoView({ block: 'start' }),
-    );
   }
 
   function skip() {
@@ -267,6 +295,7 @@ export function BodyScan() {
 
   function exit() {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    stopVoice();
     phaseRef.current = 'intro';
     setPhase('intro');
   }
@@ -275,6 +304,83 @@ export function BodyScan() {
   useEffect(() => {
     if (phase !== 'scan') stop();
   }, [phase, stop]);
+
+  // Bring the whole camera view on screen once it is live (short landscape phones especially).
+  // Waiting for "ready" matters: the page reflows while the camera starts, which cancels an
+  // earlier scroll.
+  useEffect(() => {
+    if (phase === 'scan' && status === 'ready')
+      document.getElementById('body-scan-camera')?.scrollIntoView({ block: 'start' });
+  }, [phase, status]);
+
+  // ----- Spoken guidance: the phone is 2–3 m away, so what matters is also said out loud. -----
+  const step = SCAN_STEPS[index];
+  // A framing hint is read out once it has held for a moment, not on every flicker.
+  useEffect(() => {
+    if (phase !== 'scan' || status !== 'ready' || stepPhase !== 'position' || hint.ok) return;
+    const timer = setTimeout(() => {
+      const now = performance.now();
+      const last = spoken.current;
+      if (voiceBusy() || (last.text === hint.text && now - last.at < 8000)) return;
+      spoken.current = { text: hint.text, at: now };
+      say(hint.text);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [phase, status, stepPhase, hint.ok, hint.text, say, voiceBusy]);
+  useEffect(() => {
+    if (phase === 'scan' && stepPhase === 'countdown') say(String(count), { interrupt: true });
+  }, [phase, stepPhase, count, say]);
+  useEffect(() => {
+    if (phase === 'scan' && stepPhase === 'capture') say(step.cue, { interrupt: true });
+  }, [phase, stepPhase, step.cue, say]);
+  // Reps for the squat test, every ten seconds for the holds.
+  useEffect(() => {
+    if (phase !== 'scan' || stepPhase !== 'capture') return;
+    const n = parseInt(live.readout, 10);
+    if (!Number.isFinite(n) || n <= 0) return;
+    if (step.id === 'squat') say(String(n), { interrupt: true });
+    else if (step.seconds >= 30 && /s$/.test(live.readout) && n % 10 === 0)
+      say(`${n} seconds`, { interrupt: true });
+  }, [phase, stepPhase, live.readout, step.id, step.seconds, say]);
+  useEffect(() => {
+    if (!lastResult) return;
+    say(
+      lastResult.status === 'done'
+        ? `Done. ${lastResult.metrics[0]?.detail ?? ''}.`
+        : `Could not measure that. ${lastResult.note ?? ''}`,
+      { interrupt: true },
+    );
+  }, [lastResult, say]);
+  useEffect(() => {
+    if (phase === 'report')
+      say('Scan complete. Your report is on the screen.', { interrupt: true });
+  }, [phase, say]);
+
+  // Keep the screen awake while the phone stands across the room.
+  useEffect(() => {
+    if (phase !== 'scan' || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.wakeLock
+        .request('screen')
+        .then((sentinel) => {
+          if (cancelled) void sentinel.release();
+          else lock = sentinel;
+        })
+        .catch(() => {
+          /* Battery saver or no permission: the scan still works. */
+        });
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', acquire);
+      void lock?.release();
+    };
+  }, [phase]);
   useEffect(
     () => () => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
@@ -282,7 +388,6 @@ export function BodyScan() {
     [],
   );
 
-  const step = SCAN_STEPS[index];
   const scanProfile: ScanProfile = {
     heightCm: Number(profile.heightCm) || undefined,
     weightKg: Number(profile.weightKg) || undefined,
@@ -398,10 +503,36 @@ export function BodyScan() {
         hidden={phase !== 'scan'}
         data-step-phase={stepPhase}
       >
-        <div className={f.stage}>
+        <div
+          className={f.stage}
+          data-ready={
+            status === 'ready' &&
+            ((stepPhase === 'position' && hint.ok) ||
+              stepPhase === 'countdown' ||
+              stepPhase === 'capture')
+              ? ''
+              : undefined
+          }
+        >
           <video ref={video} className={f.video} muted playsInline aria-hidden="true" />
           <canvas ref={canvas} className={f.canvas} aria-hidden="true" />
           <div className={f.scanLine} aria-hidden="true" />
+          {phase === 'scan' && voiceSupported && (
+            <button
+              type="button"
+              className={f.voice}
+              onClick={toggleVoice}
+              aria-pressed={voiceOn}
+              aria-label="Voice guide"
+              title={voiceOn ? 'Voice guide on' : 'Voice guide off'}
+            >
+              {voiceOn ? (
+                <Volume2 size={22} aria-hidden="true" />
+              ) : (
+                <VolumeX size={22} aria-hidden="true" />
+              )}
+            </button>
+          )}
           {status === 'starting' && (
             <div className={f.center}>
               <span className={f.spinner} aria-hidden="true" />
@@ -423,6 +554,20 @@ export function BodyScan() {
                 {hint.ok ? <Check size={18} aria-hidden="true" /> : null}
                 {stepPhase === 'capture' ? step.cue : hint.text}
               </p>
+              {stepPhase === 'position' && !hint.ok && (
+                // Large enough to read from where you stand: the test, what to do, a demo.
+                <div className={f.stageCard} aria-hidden="true">
+                  <div className={f.stageFigure}>
+                    <ScanFigure step={step.id} animate={phase === 'scan'} />
+                  </div>
+                  <div>
+                    <span className={f.stageStep}>
+                      {index + 1}/{SCAN_STEPS.length} · {step.title}
+                    </span>
+                    <p className={f.stageSetup}>{step.setup}</p>
+                  </div>
+                </div>
+              )}
               {stepPhase === 'countdown' && (
                 <div className={f.countdown} aria-live="assertive">
                   <b key={count}>{count}</b>

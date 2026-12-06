@@ -286,37 +286,57 @@ export type Framing = { ok: boolean; hint: string };
 const CORE = [J.lShoulder, J.rShoulder, J.lHip, J.rHip];
 const LEGS = [J.lKnee, J.rKnee, J.lAnkle, J.rAnkle];
 
-/** Can this step be measured from this frame? If not, the one thing to change. */
-export function checkFraming(step: ScanStep, f: ScanFrame | null): Framing {
+/**
+ * Can this step be measured from this frame? If not, the one thing to change.
+ *
+ * `holding` is true once the countdown or capture has started: the same checks then use looser
+ * limits (hysteresis), so normal wobble and landmark noise do not throw the person back to the
+ * start, while getting into position still needs a clear view.
+ *
+ * Side views only need the side facing the camera: the far shoulder, hip, knee and ankle are
+ * hidden behind the body, and the pose model reports them with low visibility.
+ */
+export function checkFraming(step: ScanStep, f: ScanFrame | null, holding = false): Framing {
   if (!f || f.pose.length < 33) return { ok: false, hint: 'Step into the frame' };
-  if (!all(f, CORE)) return { ok: false, hint: 'Step back so your whole body is in view' };
+  const loose = holding ? 0.15 : 0;
   const inside = (i: number) => {
     const p = f.pose[i];
     return p.x > 0.01 && p.x < 0.99 && p.y > 0.01 && p.y < 0.995;
   };
   if (step.view === 'plank') {
     const s = sideView(f);
-    if (!all(f, [s.shoulder, s.hip, s.ankle], 0.4))
+    if (!all(f, [s.shoulder, s.hip, s.ankle], 0.4 - loose))
       return { ok: false, hint: 'Move back so shoulders to feet are in view' };
     const sh = px(f, s.shoulder),
       an = px(f, s.ankle);
-    if (Math.abs(sh.y - an.y) > Math.abs(sh.x - an.x) * 0.7)
+    if (Math.abs(sh.y - an.y) > Math.abs(sh.x - an.x) * (holding ? 0.9 : 0.7))
       return { ok: false, hint: 'Get into your plank, side-on to the camera' };
     return { ok: true, hint: 'Hold it!' };
   }
-  if (!all(f, LEGS, 0.45) || !LEGS.every(inside))
+  const side = step.view === 'side';
+  const near = sideView(f);
+  const body = side ? [near.shoulder, near.hip] : CORE;
+  const legs = side ? [near.knee, near.ankle] : LEGS;
+  if (!all(f, body, MIN_VIS - loose))
+    return { ok: false, hint: 'Step back so your whole body is in view' };
+  if (!all(f, legs, 0.45 - loose) || !legs.every(inside))
     return { ok: false, hint: 'Step back or tilt the camera down until your feet are in view' };
-  if (!visible(f.pose[J.nose], 0.4) || !inside(J.nose))
+  // In profile the near ear is as good as the nose for "head in view".
+  const head = [J.nose, ...(side ? [near.ear] : [])].find(
+    (i) => visible(f.pose[i], 0.4 - loose) && inside(i),
+  );
+  if (head === undefined)
     return { ok: false, hint: 'Step back or tilt the camera up so your head is in view' };
-  const top = f.pose[J.nose].y;
-  const bottom = Math.max(f.pose[J.lAnkle].y, f.pose[J.rAnkle].y);
-  if (bottom - top < 0.4) return { ok: false, hint: 'Come a little closer to the camera' };
+  const top = f.pose[head].y;
+  const bottom = side ? f.pose[near.ankle].y : Math.max(f.pose[J.lAnkle].y, f.pose[J.rAnkle].y);
+  if (bottom - top < (holding ? 0.3 : 0.4))
+    return { ok: false, hint: 'Come a little closer to the camera' };
   const ratio = facingRatio(f);
-  if (step.view === 'front' && !(ratio > 0.42))
+  if (step.view === 'front' && !(ratio > (holding ? 0.32 : 0.42)))
     return { ok: false, hint: 'Turn to face the camera' };
-  if (step.view === 'side' && !(ratio < 0.32))
+  if (side && !(ratio < (holding ? 0.5 : 0.38)))
     return { ok: false, hint: 'Turn sideways, one shoulder to the camera' };
-  return { ok: true, hint: 'Perfect, hold that position' };
+  return { ok: true, hint: holding ? 'Hold still' : 'Perfect, hold that position' };
 }
 
 // ---------- scoring ----------
@@ -560,7 +580,8 @@ export function liveProgress(step: ScanStep, frames: ScanFrame[], elapsedMs: num
 
 function postureFront(frames: ScanFrame[]): StepResult {
   const ids = [...CORE, ...LEGS];
-  const use = frames.filter((f) => all(f, ids));
+  // Only frames that really face the camera: a half-turn skews every left-right comparison.
+  const use = frames.filter((f) => all(f, ids) && facingRatio(f) > 0.32);
   if (use.length < MIN_FRAMES)
     return unclear('posture-front', use.length, 'Your whole body was not clearly in view.');
   const signedShoulder: number[] = [];
@@ -679,7 +700,8 @@ function postureSide(frames: ScanFrame[]): StepResult {
   let used = 0;
   for (const f of frames) {
     const s = sideView(f);
-    if (!all(f, [s.ear, s.shoulder, s.hip, s.ankle], 0.45)) continue;
+    // A true profile only: a half-turn hides how far the head and shoulders sit forward.
+    if (!all(f, [s.ear, s.shoulder, s.hip, s.ankle], 0.45) || !(facingRatio(f) < 0.5)) continue;
     used += 1;
     const ear = px(f, s.ear),
       sh = px(f, s.shoulder),

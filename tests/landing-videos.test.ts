@@ -51,10 +51,11 @@ describe('landing videos', () => {
     expect(stray).toEqual([]);
   });
   it('groups clips by kind for each section', () => {
-    expect(videosOf('star')).toHaveLength(3);
-    expect(videosOf('star').filter((video) => video.landscape)).toHaveLength(1);
+    expect(videosOf('star')).toHaveLength(2);
+    // The one landscape clip is a cinematic shot, not a celebrity session.
+    expect(videosOf('star').filter((video) => video.landscape)).toHaveLength(0);
     expect(videosOf('story')).toHaveLength(10);
-    expect(videosOf('squad', 'challenge', 'award')).toHaveLength(9);
+    expect(videosOf('squad', 'challenge', 'award')).toHaveLength(10);
     expect(landingVideos).toHaveLength(22);
   });
   it('formats running times', () => {

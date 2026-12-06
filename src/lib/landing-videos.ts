@@ -41,14 +41,6 @@ export const KIND_LABEL: Record<VideoKind, string> = {
 export const landingVideos: LandingVideo[] = [
   // Celebrity sessions.
   {
-    id: 'star-slay-with-sri',
-    kind: 'star',
-    title: 'Slay with Sri',
-    caption: 'A cinematic session at the studio',
-    seconds: 10,
-    landscape: true,
-  },
-  {
     id: 'star-deepa-balu',
     kind: 'star',
     title: 'Deepa Balu',
@@ -116,6 +108,16 @@ export const landingVideos: LandingVideo[] = [
   { id: 'story-shyam', kind: 'story', title: 'Shyam', caption: 'Member story', seconds: 50 },
   { id: 'story-arun', kind: 'story', title: 'Arun', caption: 'Member story', seconds: 49 },
   // Squad life: challenges, awards and the studio floor.
+  // A cinematic shot with a fitness professional; not a celebrity session. The id keeps the
+  // original file names in public/videos/ (and any Showcase entry that imported it).
+  {
+    id: 'star-slay-with-sri',
+    kind: 'squad',
+    title: 'Slay with Sri',
+    caption: 'A cinematic shoot with a fitness professional at the studio',
+    seconds: 10,
+    landscape: true,
+  },
   {
     id: 'squad-montage',
     kind: 'squad',

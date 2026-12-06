@@ -8,6 +8,7 @@ type ScanFixture = {
   cameraStopped: boolean;
   workersTerminated: number;
   framesAnalysed: number;
+  spoken: string[];
 };
 
 async function addScanFixture(page: Page) {
@@ -17,6 +18,21 @@ async function addScanFixture(page: Page) {
     fixture.cameraStopped = false;
     fixture.workersTerminated = 0;
     fixture.framesAnalysed = 0;
+    fixture.spoken = [];
+    // Speech stub: records what the voice guide says and finishes each line at once.
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        speaking: false,
+        pending: false,
+        getVoices: () => [],
+        cancel: () => undefined,
+        speak: (u: SpeechSynthesisUtterance) => {
+          if (u.text) fixture.spoken.push(u.text);
+          setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 10);
+        },
+      },
+    });
     const canvas = document.createElement('canvas');
     canvas.width = 640;
     canvas.height = 480;
@@ -43,10 +59,16 @@ async function addScanFixture(page: Page) {
         },
       },
     });
-    const v = (x: number, y: number) => ({ x, y, z: 0, visibility: 0.99, presence: 0.99 });
+    const v = (x: number, y: number, vis = 0.99) => ({
+      x,
+      y,
+      z: 0,
+      visibility: vis,
+      presence: vis,
+    });
     const pose = () => {
       const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
-      const set = (i: number, x: number, y: number) => (p[i] = v(x, y));
+      const set = (i: number, x: number, y: number, vis?: number) => (p[i] = v(x, y, vis));
       if (fixture.scanView === 'front') {
         set(0, 0.5, 0.12);
         set(7, 0.53, 0.12);
@@ -64,17 +86,18 @@ async function addScanFixture(page: Page) {
         set(27, 0.56, 0.9);
         set(28, 0.44, 0.9);
       } else if (fixture.scanView === 'side') {
+        // Like the real model in profile: the far side is hidden, so its visibility is low.
         set(0, 0.53, 0.12);
         set(7, 0.5, 0.12);
         set(11, 0.5, 0.25);
-        set(12, 0.51, 0.25);
+        set(12, 0.51, 0.25, 0.2);
         set(15, 0.5, 0.5);
         set(23, 0.5, 0.55);
-        set(24, 0.505, 0.55);
+        set(24, 0.505, 0.55, 0.2);
         set(25, 0.5, 0.72);
-        set(26, 0.505, 0.72);
+        set(26, 0.505, 0.72, 0.2);
         set(27, 0.5, 0.9);
-        set(28, 0.505, 0.9);
+        set(28, 0.505, 0.9, 0.2);
         set(29, 0.48, 0.92);
         set(31, 0.54, 0.93);
       }
@@ -164,9 +187,24 @@ test('guided scan: position, countdown, capture, report, camera released', async
   );
 
   const state = await page.evaluate(() => {
-    const { framesAnalysed, cameraStopped, workersTerminated } = window as unknown as ScanFixture;
-    return { framesAnalysed, cameraStopped, workersTerminated };
+    const { framesAnalysed, cameraStopped, workersTerminated, spoken } =
+      window as unknown as ScanFixture;
+    return { framesAnalysed, cameraStopped, workersTerminated, spoken };
   });
+  // Everything needed from across the room was also said out loud.
+  expect(state.spoken).toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/^Test 1 of 8\. Posture, front\./),
+      '3',
+      '2',
+      '1',
+      'Stand tall and still',
+      expect.stringMatching(/^Done\./),
+      expect.stringMatching(/^Test 2 of 8\. Posture, side\./),
+      'Stand tall, look straight ahead',
+      'Scan complete. Your report is on the screen.',
+    ]),
+  );
   expect(state.framesAnalysed).toBeGreaterThan(20);
   expect(state.cameraStopped).toBe(true);
   expect(state.workersTerminated).toBeGreaterThan(0);

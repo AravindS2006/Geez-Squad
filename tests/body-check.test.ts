@@ -125,6 +125,29 @@ describe('framing', () => {
     expect(checkFraming(stepById('posture-side'), frame(0, side())).ok).toBe(true);
     expect(checkFraming(stepById('reach'), frame(0, side())).hint).toMatch(/face the camera/i);
   });
+  it('accepts a real profile whose far side is hidden behind the body', () => {
+    // The pose model reports the hidden shoulder, hip, knee and ankle with low visibility.
+    const hidden = frame(0, side());
+    for (const i of [J.rShoulder, J.rHip, J.rKnee, J.rAnkle]) hidden.pose[i].visibility = 0.2;
+    expect(checkFraming(stepById('posture-side'), hidden).ok).toBe(true);
+    expect(checkFraming(stepById('fold'), hidden).ok).toBe(true);
+    expect(
+      analyzeStep(
+        'posture-side',
+        Array.from({ length: 20 }, (_, i) => ({ ...hidden, t: i * 50 })),
+      ).status,
+    ).toBe('done');
+  });
+  it('holds a started test through small turns but needs a clear view to start', () => {
+    // Shoulders 126 px apart over a 300 px torso: a facing ratio of 0.42, a partial turn.
+    const partial = side();
+    partial[J.rShoulder] = [0.374, 0.25];
+    const f = frame(0, partial);
+    expect(checkFraming(stepById('posture-side'), f).ok).toBe(false);
+    expect(checkFraming(stepById('posture-side'), f, true).ok).toBe(true);
+    // Facing the camera still ends it.
+    expect(checkFraming(stepById('posture-side'), frame(0, front()), true).ok).toBe(false);
+  });
 });
 
 describe('posture', () => {

@@ -26,9 +26,13 @@ async function addScanFixture(page: Page) {
         speaking: false,
         pending: false,
         getVoices: () => [],
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
         cancel: () => undefined,
+        resume: () => undefined,
         speak: (u: SpeechSynthesisUtterance) => {
           if (u.text) fixture.spoken.push(u.text);
+          setTimeout(() => u.onstart?.(new Event('start') as SpeechSynthesisEvent), 5);
           setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 10);
         },
       },
@@ -191,20 +195,27 @@ test('guided scan: position, countdown, capture, report, camera released', async
       window as unknown as ScanFixture;
     return { framesAnalysed, cameraStopped, workersTerminated, spoken };
   });
-  // Everything needed from across the room was also said out loud.
+  // Everything needed from across the room was also said out loud, in a coach's words.
   expect(state.spoken).toEqual(
     expect.arrayContaining([
-      expect.stringMatching(/^Test 1 of 8\. Posture, front\./),
-      '3',
-      '2',
-      '1',
-      'Stand tall and still',
-      expect.stringMatching(/^Done\./),
-      expect.stringMatching(/^Test 2 of 8\. Posture, side\./),
-      'Stand tall, look straight ahead',
-      'Scan complete. Your report is on the screen.',
+      expect.stringMatching(/^Let's get started\. Test one of eight\./),
+      'Three',
+      'Two',
+      'One',
+      'Hold still and breathe normally.',
+      expect.stringMatching(/^(Nice work|Good job|Well done)\. /),
+      expect.stringMatching(/^Test two of eight\. Now turn sideways/),
+      'Hold still, eyes straight ahead.',
+      "That's everything. Great job! Your report is ready on the screen.",
     ]),
   );
+  // No nagging: the step introduction plus at most three sideways corrections.
+  expect(state.spoken.filter((line) => /sideways|Side-on/i.test(line)).length).toBeLessThanOrEqual(
+    4,
+  );
+  // And the on-screen hint text is never just read back verbatim.
+  expect(state.spoken).not.toContain('Turn sideways, one shoulder to the camera');
+
   expect(state.framesAnalysed).toBeGreaterThan(20);
   expect(state.cameraStopped).toBe(true);
   expect(state.workersTerminated).toBeGreaterThan(0);

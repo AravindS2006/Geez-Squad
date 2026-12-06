@@ -43,6 +43,23 @@ import {
 } from '@/lib/body-check';
 import { usePoseCamera } from './use-pose-camera';
 import { useVoiceGuide } from './use-voice-guide';
+import {
+  correction,
+  countLine,
+  freshMemory,
+  goLine,
+  HINT_SETTLE_MS,
+  introLine,
+  LOST_LINE,
+  progressLine,
+  readyLine,
+  repLine,
+  REPORT_LINE,
+  RESET_LINE,
+  resultLine,
+  WELCOME_BACK_LINE,
+  type CoachMemory,
+} from '@/lib/scan-coach';
 import { ScanFigure } from './scan-figure';
 import { ScanReportView } from './scan-report';
 import f from './body-scan.module.css';
@@ -91,13 +108,17 @@ export function BodyScan() {
   const {
     supported: voiceSupported,
     on: voiceOn,
+    status: voiceStatus,
     say,
+    beep,
     busy: voiceBusy,
     stop: stopVoice,
-    unlock: unlockVoice,
+    prime: primeVoice,
     toggle: toggleVoice,
   } = useVoiceGuide();
-  const spoken = useRef({ text: '', at: 0 });
+  // What the coach already said in this test, so corrections are not repeated (see scan-coach).
+  const coach = useRef<CoachMemory>(freshMemory());
+  const announced = useRef(new Set<string>());
 
   // Frame-rate state lives in refs; React state only changes when something visible does.
   const phaseRef = useRef<Phase>('intro');
@@ -145,7 +166,7 @@ export function BodyScan() {
   }, []);
 
   const goTo = useCallback(
-    (next: number, all: StepResult[]) => {
+    (next: number, all: StepResult[], speak = true) => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       advanceTimer.current = null;
       if (next >= SCAN_STEPS.length) {
@@ -158,10 +179,9 @@ export function BodyScan() {
       const step = SCAN_STEPS[next];
       setHint({ ok: false, text: step.setup });
       enterStepPhase('position');
-      say(
-        `Test ${next + 1} of ${SCAN_STEPS.length}. ${step.title.replace(' · ', ', ')}. ${step.setup}`,
-      );
-      spoken.current = { text: step.setup, at: performance.now() };
+      coach.current = { ...freshMemory(), lastSpoke: performance.now() };
+      announced.current = new Set();
+      if (speak) say(introLine(step, next, SCAN_STEPS.length));
     },
     [enterStepPhase, finishScan, say],
   );
@@ -201,6 +221,8 @@ export function BodyScan() {
         lastSeen.current = now;
         setHint({ ok: false, text: 'Welcome back. Get into position to restart this test.' });
         enterStepPhase('position', now);
+        say(WELCOME_BACK_LINE, { interrupt: true });
+        coach.current = { ...coach.current, lastSpoke: performance.now() };
         return;
       }
       if (frame) lastSeen.current = now;
@@ -211,7 +233,15 @@ export function BodyScan() {
         setTone(framing.ok ? TONE.ok : TONE.idle);
         if (current === 'position') {
           if (!framing.ok) readySince.current = null;
-          else if (readySince.current === null) readySince.current = now;
+          else if (readySince.current === null) {
+            readySince.current = now;
+            // One "perfect, hold it" per test, and never over the step introduction.
+            if (!voiceBusy()) {
+              const ready = readyLine(coach.current, performance.now(), indexRef.current);
+              coach.current = ready.memory;
+              if (ready.line) say(ready.line);
+            }
+          }
           // Let the spoken instructions finish before the countdown talks over them.
           else if (
             now - readySince.current >= READY_MS &&
@@ -225,6 +255,14 @@ export function BodyScan() {
           if (now - lostSince.current > COUNTDOWN_GRACE_MS) {
             setHint({ ok: false, text: `Countdown stopped. ${framing.hint}` });
             enterStepPhase('position', now);
+            // Say what to fix straight away, as part of the reset (it counts as a correction).
+            const fix = correction(
+              { ...coach.current, lastSpoke: -Infinity },
+              framing.hint,
+              performance.now(),
+            );
+            coach.current = fix.memory;
+            say(fix.line ? `${RESET_LINE} ${fix.line}` : RESET_LINE, { interrupt: true });
           }
           return;
         }
@@ -239,6 +277,8 @@ export function BodyScan() {
         else if (now - lastSeen.current > LOST_MS) {
           setHint({ ok: false, text: 'Lost you. Get back into position to restart this test.' });
           enterStepPhase('position', now);
+          say(LOST_LINE, { interrupt: true });
+          coach.current = { ...coach.current, lastSpoke: performance.now() };
           return;
         }
         const progress = liveProgress(step, captured.current, now - phaseStart.current);
@@ -246,20 +286,21 @@ export function BodyScan() {
         if (progress.done) completeStep();
       }
     },
-    [completeStep, enterStepPhase, voiceBusy],
+    [completeStep, enterStepPhase, say, voiceBusy],
   );
 
   const { video, canvas, status, error, start, stop } = usePoseCamera(onFrame, tone);
 
   function begin() {
-    unlockVoice();
+    // Speech has to start inside this tap (iOS), so the first line is said right here.
+    primeVoice(introLine(SCAN_STEPS[0], 0, SCAN_STEPS.length));
     setPrevious(parseSnapshot(rawStored()));
     resultsRef.current = [];
     setResults([]);
     setReport(null);
     phaseRef.current = 'scan';
     setPhase('scan');
-    goTo(0, []);
+    goTo(0, [], false);
     lastSeen.current = performance.now();
     void start();
   }
@@ -276,6 +317,9 @@ export function BodyScan() {
     setLastResult(null);
     setHint({ ok: false, text: SCAN_STEPS[indexRef.current].setup });
     enterStepPhase('position');
+    coach.current = { ...freshMemory(), lastSpoke: performance.now() };
+    announced.current = new Set();
+    say("Okay, let's do that one again.", { interrupt: true });
   }
 
   function finishNow() {
@@ -315,45 +359,60 @@ export function BodyScan() {
 
   // ----- Spoken guidance: the phone is 2–3 m away, so what matters is also said out loud. -----
   const step = SCAN_STEPS[index];
-  // A framing hint is read out once it has held for a moment, not on every flicker.
+  // A correction is said once it has held for a moment, never on every flicker, and the
+  // coach memory stops it from being repeated (longer waits, other words, at most three times).
   useEffect(() => {
     if (phase !== 'scan' || status !== 'ready' || stepPhase !== 'position' || hint.ok) return;
+    // The step's setup line was already said in the introduction.
+    if (hint.text === step.setup) return;
     const timer = setTimeout(() => {
-      const now = performance.now();
-      const last = spoken.current;
-      if (voiceBusy() || (last.text === hint.text && now - last.at < 8000)) return;
-      spoken.current = { text: hint.text, at: now };
-      say(hint.text);
-    }, 1200);
+      if (voiceBusy()) return;
+      const fix = correction(coach.current, hint.text, performance.now());
+      coach.current = fix.memory;
+      if (fix.line) say(fix.line);
+    }, HINT_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [phase, status, stepPhase, hint.ok, hint.text, say, voiceBusy]);
+  }, [phase, status, stepPhase, hint.ok, hint.text, step.setup, say, voiceBusy]);
   useEffect(() => {
-    if (phase === 'scan' && stepPhase === 'countdown') say(String(count), { interrupt: true });
-  }, [phase, stepPhase, count, say]);
+    if (phase !== 'scan' || stepPhase !== 'countdown') return;
+    beep('tick');
+    say(countLine(count), { interrupt: true });
+  }, [phase, stepPhase, count, say, beep]);
   useEffect(() => {
-    if (phase === 'scan' && stepPhase === 'capture') say(step.cue, { interrupt: true });
-  }, [phase, stepPhase, step.cue, say]);
-  // Reps for the squat test, every ten seconds for the holds.
+    if (phase !== 'scan' || stepPhase !== 'capture') return;
+    beep('go');
+    say(goLine(step), { interrupt: true });
+  }, [phase, stepPhase, step, say, beep]);
+  // Counting squat reps out loud, and a few words of encouragement in the long tests.
   useEffect(() => {
     if (phase !== 'scan' || stepPhase !== 'capture') return;
     const n = parseInt(live.readout, 10);
-    if (!Number.isFinite(n) || n <= 0) return;
-    if (step.id === 'squat') say(String(n), { interrupt: true });
-    else if (step.seconds >= 30 && /s$/.test(live.readout) && n % 10 === 0)
-      say(`${n} seconds`, { interrupt: true });
-  }, [phase, stepPhase, live.readout, step.id, step.seconds, say]);
+    const reps = step.id === 'squat' && Number.isFinite(n) ? n : null;
+    const seconds =
+      step.id === 'squat'
+        ? Math.floor(live.progress * step.seconds)
+        : /s$/.test(live.readout) && Number.isFinite(n)
+          ? n
+          : null;
+    if (reps && !announced.current.has(`rep-${reps}`)) {
+      announced.current.add(`rep-${reps}`);
+      say(repLine(reps), { interrupt: true });
+    }
+    if (seconds !== null && !announced.current.has(`s-${seconds}`)) {
+      const line = progressLine(step, seconds, reps);
+      if (line) {
+        announced.current.add(`s-${seconds}`);
+        say(line);
+      }
+    }
+  }, [phase, stepPhase, live.readout, live.progress, step, say]);
   useEffect(() => {
     if (!lastResult) return;
-    say(
-      lastResult.status === 'done'
-        ? `Done. ${lastResult.metrics[0]?.detail ?? ''}.`
-        : `Could not measure that. ${lastResult.note ?? ''}`,
-      { interrupt: true },
-    );
-  }, [lastResult, say]);
+    beep('done');
+    say(resultLine(lastResult, indexRef.current === SCAN_STEPS.length - 1), { interrupt: true });
+  }, [lastResult, say, beep]);
   useEffect(() => {
-    if (phase === 'report')
-      say('Scan complete. Your report is on the screen.', { interrupt: true });
+    if (phase === 'report') say(REPORT_LINE, { interrupt: true });
   }, [phase, say]);
 
   // Keep the screen awake while the phone stands across the room.
@@ -634,6 +693,13 @@ export function BodyScan() {
           </span>
           <h2 className={f.stepTitle}>{step.title}</h2>
           <p className={f.stepMeasures}>{step.measures}</p>
+          {voiceOn && voiceStatus === 'unavailable' && (
+            <p className={f.voiceNote} role="status">
+              Can’t hear the coach? Turn the volume up. If it stays silent, this browser has no
+              speech voice (check your phone’s text-to-speech settings). The beeps and the screen
+              still guide you.
+            </p>
+          )}
           <div className={f.figureWrap}>
             <ScanFigure step={step.id} animate={phase === 'scan'} />
           </div>

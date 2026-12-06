@@ -7,9 +7,12 @@ import {
   showcaseEntrySchema,
   sniffImageType,
   studioMonth,
+  builtInGalleryEntries,
+  builtInVideoEntries,
   type ShowcaseEntry,
 } from '@/lib/showcase';
-import { allCoaches, coaches, monthlyChallenges } from '@/lib/landing-content';
+import { allCoaches, coaches, monthlyChallenges, studioGallery } from '@/lib/landing-content';
+import { landingVideos, posterSrc, previewSrc, videoSrc } from '@/lib/landing-videos';
 
 const entry = (overrides: Partial<ShowcaseEntry>): ShowcaseEntry => ({
   id: overrides.id ?? Math.random().toString(36).slice(2),
@@ -69,7 +72,22 @@ describe('public showcase selection', () => {
     expect(view.coaches.slice(coaches.length).every((coach) => coach.sample)).toBe(true);
     expect(view.challenge).toBe(monthlyChallenges[10]);
     expect(view.nextChallenge).toBe(monthlyChallenges[11]);
-    expect(view.configured).toEqual({ coach: false, achiever: false, challenge: false });
+    expect(view.configured).toEqual({
+      coach: false,
+      achiever: false,
+      challenge: false,
+      video: false,
+      gallery: false,
+      testimonial: false,
+      celebrity: false,
+    });
+    // Built-in videos and photos fill the page; testimonials and celebrities wait for the admin.
+    expect(view.videos.star.map((video) => video.id)).toEqual(
+      landingVideos.filter((video) => video.kind === 'star').map((video) => video.id),
+    );
+    expect(view.gallery).toBe(studioGallery);
+    expect(view.testimonials).toEqual([]);
+    expect(view.celebrities).toEqual([]);
   });
   it('shows only published entries in the admin’s order, the first coach as spotlight', () => {
     const view = publicShowcase(
@@ -146,5 +164,115 @@ describe('image sniffing', () => {
       'image/png',
     );
     expect(sniffImageType(new TextEncoder().encode('<svg onload=alert(1)></svg>'))).toBeNull();
+  });
+});
+
+describe('admin-managed videos, photos, testimonials and celebrities', () => {
+  const now = new Date('2026-11-15T06:00:00Z');
+  it('validates video sources: a studio clip, or an https file with a cover photo', () => {
+    const base = { kind: 'video', name: 'Session', role: 'star' } as const;
+    expect(showcaseEntrySchema.parse({ ...base, extra: 'star-deepa-balu' }).extra).toBe(
+      'star-deepa-balu',
+    );
+    expect(() => showcaseEntrySchema.parse({ ...base, extra: 'not-a-clip' })).toThrow();
+    expect(() =>
+      showcaseEntrySchema.parse({ ...base, extra: 'https://cdn.example.test/a.mp4' }),
+    ).toThrow(/cover/);
+    expect(() =>
+      showcaseEntrySchema.parse({
+        ...base,
+        extra: 'http://cdn.example.test/a.mp4',
+        imageId: 'img1',
+      }),
+    ).toThrow();
+    expect(() =>
+      showcaseEntrySchema.parse({ ...base, extra: 'javascript:alert(1)', imageId: 'img1' }),
+    ).toThrow();
+    expect(() =>
+      showcaseEntrySchema.parse({ ...base, role: 'elsewhere', extra: 'star-deepa-balu' }),
+    ).toThrow();
+    expect(
+      showcaseEntrySchema.parse({
+        ...base,
+        extra: 'https://cdn.example.test/a.mp4',
+        imageId: 'img1',
+      }),
+    ).toBeTruthy();
+  });
+  it('requires a photo for gallery and celebrity entries and words for a testimonial', () => {
+    expect(() => showcaseEntrySchema.parse({ kind: 'gallery', name: 'Floor' })).toThrow();
+    expect(
+      showcaseEntrySchema.parse({ kind: 'gallery', name: 'Floor', extra: studioGallery[0].src }),
+    ).toBeTruthy();
+    expect(() => showcaseEntrySchema.parse({ kind: 'celebrity', name: 'Star' })).toThrow();
+    expect(() => showcaseEntrySchema.parse({ kind: 'testimonial', name: 'Asha' })).toThrow();
+    expect(() =>
+      showcaseEntrySchema.parse({ kind: 'coach', name: 'A', extra: 'x'.repeat(121) }),
+    ).toThrow();
+  });
+  it('replaces only the rails the admin configured, in the admin order', () => {
+    const view = publicShowcase(
+      [
+        entry({ kind: 'video', role: 'story', extra: 'story-arun', name: 'Arun', position: 1 }),
+        entry({
+          kind: 'video',
+          role: 'story',
+          extra: 'https://cdn.example.test/new.mp4',
+          imageId: 'poster1',
+          name: 'New story',
+          body: 'Online from Dubai',
+          metric: '1:05',
+          position: 0,
+        }),
+        entry({ kind: 'video', role: 'story', extra: 'story-shyam', published: false }),
+      ],
+      now,
+    );
+    expect(view.videos.story.map((video) => video.title)).toEqual(['New story', 'Arun']);
+    const linked = view.videos.story[0];
+    expect(videoSrc(linked)).toBe('https://cdn.example.test/new.mp4');
+    expect(posterSrc(linked)).toBe('/api/showcase/images/poster1');
+    expect(previewSrc(linked)).toBeNull();
+    expect(linked.seconds).toBe(65);
+    // A studio clip keeps its own files.
+    expect(videoSrc(view.videos.story[1])).toBe('/videos/story-arun.mp4');
+    // Untouched rails keep the built-in clips.
+    expect(view.videos.star.length).toBe(
+      landingVideos.filter((video) => video.kind === 'star').length,
+    );
+    expect(view.configured.video).toBe(true);
+  });
+  it('maps photos, testimonials and celebrities', () => {
+    const view = publicShowcase(
+      [
+        entry({
+          kind: 'gallery',
+          name: 'Floor',
+          imageId: 'p1',
+          role: 'instagram',
+          metric: '50% 20%',
+        }),
+        entry({ kind: 'testimonial', name: 'Asha', body: 'Best coaches.', metric: '−8 kg' }),
+        entry({ kind: 'testimonial', name: 'Empty', body: '' }),
+        entry({ kind: 'celebrity', name: 'Star', imageId: 'c1', role: 'Actor' }),
+      ],
+      now,
+    );
+    expect(view.gallery).toEqual([
+      {
+        src: '/api/showcase/images/p1',
+        alt: 'Floor',
+        caption: 'Floor',
+        source: 'instagram',
+        focus: '50% 20%',
+      },
+    ]);
+    expect(view.testimonials.map((item) => item.name)).toEqual(['Asha']);
+    expect(view.celebrities[0]).toMatchObject({ name: 'Star', photo: '/api/showcase/images/c1' });
+  });
+  it('imports every built-in video and photo as valid entries', () => {
+    for (const item of [...builtInVideoEntries(), ...builtInGalleryEntries()])
+      expect(() => showcaseEntrySchema.parse(item)).not.toThrow();
+    expect(builtInVideoEntries()).toHaveLength(landingVideos.length);
   });
 });

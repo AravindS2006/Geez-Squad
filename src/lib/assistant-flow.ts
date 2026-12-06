@@ -106,7 +106,7 @@ const TOPICS: AssistantOption[] = [
 const REASONS: AssistantOption[] = [
   { id: 'schedule', label: 'Schedule or reschedule a session', emoji: '📅' },
   { id: 'membership', label: 'Membership & payments', emoji: '💳' },
-  { id: 'private', label: 'A private or celebrity booking', emoji: '🎬' },
+  { id: 'private', label: 'A private session (studio to yourself)', emoji: '🎬' },
   { id: 'other', label: 'Something else', emoji: '✉️' },
 ];
 

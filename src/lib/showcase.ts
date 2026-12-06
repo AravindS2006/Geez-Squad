@@ -1,6 +1,7 @@
 /**
- * Landing-page showcase managed by studio admins: coaches, monthly achievers and monthly
- * challenges, each with an optional photo. Pure helpers (validation, row mapping and the
+ * Landing-page showcase managed by studio admins: coaches, monthly achievers, monthly
+ * challenges, the landing videos (celebrity sessions, member stories, squad life), the "Who we
+ * are" photos, written testimonials and celebrity portraits, each with an optional photo. Pure helpers (validation, row mapping and the
  * public selection with built-in fallbacks) so the API, the admin screen and the landing
  * page agree, and so they can be unit tested without a database.
  */
@@ -13,9 +14,21 @@ import {
   type Achiever,
   type CoachProfile,
   type MonthlyChallenge,
+  studioGallery,
+  type GalleryShot,
+  type GallerySource,
 } from './landing-content';
+import { landingVideos, type LandingVideo, type VideoKind } from './landing-videos';
 
-export const SHOWCASE_KINDS = ['coach', 'achiever', 'challenge'] as const;
+export const SHOWCASE_KINDS = [
+  'coach',
+  'achiever',
+  'challenge',
+  'video',
+  'gallery',
+  'testimonial',
+  'celebrity',
+] as const;
 export type ShowcaseKind = (typeof SHOWCASE_KINDS)[number];
 
 /** Uploaded images: browser-resized WebP or JPEG, at most this many bytes. */
@@ -23,6 +36,37 @@ export const SHOWCASE_IMAGE_MAX_BYTES = 450_000;
 export const SHOWCASE_IMAGE_TYPES = ['image/webp', 'image/jpeg', 'image/png'] as const;
 /** Entries per kind and studio. */
 export const SHOWCASE_MAX_ENTRIES = 60;
+
+export const VIDEO_SECTIONS: VideoKind[] = ['star', 'story', 'challenge', 'award', 'squad'];
+export const GALLERY_SOURCES: GallerySource[] = [
+  'studio',
+  'instagram',
+  'facebook',
+  'google',
+  'maps',
+];
+/** Built-in landing clips an admin can pick by id (files in public/videos/). */
+export const LIBRARY_VIDEO_IDS = new Set(landingVideos.map((video) => video.id));
+/** Built-in "Who we are" photos an admin can keep (files under public/). */
+export const LIBRARY_GALLERY_SRCS = new Set(studioGallery.map((shot) => shot.src));
+
+/** A direct https link to a video file another host serves (no spaces, quotes or brackets). */
+export function isVideoUrl(value: string) {
+  if (!/^https:\/\/[^\s"'<>()]+$/i.test(value)) return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** "1:26" or "86" → 86 seconds; anything else → 0 (unknown). */
+export function parseDuration(value: string) {
+  const text = value.trim();
+  const clock = /^(\d{1,3}):([0-5]\d)$/.exec(text);
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  return /^\d{1,5}$/.test(text) ? Number(text) : 0;
+}
 
 const id = z.string().min(1).max(40);
 const text = (max: number) => z.string().trim().max(max);
@@ -35,7 +79,7 @@ export const showcaseEntrySchema = z
     role: text(80).default(''),
     body: text(600).default(''),
     metric: text(60).default(''),
-    extra: text(120).default(''),
+    extra: text(400).default(''),
     tags: z.array(z.string().trim().min(1).max(40)).max(6).default([]),
     instagram: z
       .string()
@@ -54,13 +98,39 @@ export const showcaseEntrySchema = z
     imageId: id.nullable().default(null),
     published: z.boolean().default(true),
   })
-  .strict();
+  .strict()
+  .superRefine((entry, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    if (entry.kind === 'video') {
+      if (!(VIDEO_SECTIONS as string[]).includes(entry.role))
+        issue('role', 'Choose where the video shows.');
+      if (LIBRARY_VIDEO_IDS.has(entry.extra)) return;
+      if (!isVideoUrl(entry.extra))
+        issue('extra', 'Pick a studio clip or paste an https link to an MP4 or WebM file.');
+      else if (!entry.imageId) issue('imageId', 'Upload a cover photo for a linked video.');
+    } else if (entry.extra.length > 120) {
+      issue('extra', 'Keep this under 120 characters.');
+    }
+    if (entry.kind === 'gallery') {
+      if (entry.role && !(GALLERY_SOURCES as string[]).includes(entry.role))
+        issue('role', 'Choose where the photo came from.');
+      if (!entry.imageId && !LIBRARY_GALLERY_SRCS.has(entry.extra))
+        issue('imageId', 'Upload the photo.');
+      if (entry.metric && !/^\d{1,3}% \d{1,3}%$/.test(entry.metric))
+        issue('metric', 'Use a focus point like 50% 30%.');
+    }
+    if (entry.kind === 'testimonial' && !entry.body) issue('body', 'Add what they said.');
+    if (entry.kind === 'celebrity' && !entry.imageId) issue('imageId', 'Upload a photo.');
+  });
 
 export const showcaseCommandSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('save'), entry: showcaseEntrySchema }).strict(),
   z.object({ action: z.literal('remove'), id }).strict(),
   z.object({ action: z.literal('move'), id, direction: z.enum(['up', 'down']) }).strict(),
   z.object({ action: z.literal('publish'), id, published: z.boolean() }).strict(),
+  /** Copies the built-in videos or photos into the Showcase, so the admin can edit them. */
+  z.object({ action: z.literal('import'), kind: z.enum(['video', 'gallery']) }).strict(),
 ]);
 
 /** A stored entry as the API returns it. */
@@ -150,6 +220,142 @@ export function challengeFromEntry(entry: ShowcaseEntry): MonthlyChallenge {
   };
 }
 
+/** A landing video from an admin entry: a built-in clip by id or a linked file. */
+export function videoFromEntry(entry: ShowcaseEntry): LandingVideo | null {
+  const kind = (VIDEO_SECTIONS as string[]).includes(entry.role) ? (entry.role as VideoKind) : null;
+  if (!kind) return null;
+  const library = landingVideos.find((video) => video.id === entry.extra);
+  const poster = entry.imageId ? showcaseImageUrl(entry.imageId) : undefined;
+  const seconds = parseDuration(entry.metric) || library?.seconds || 0;
+  const landscape =
+    entry.tags.includes('landscape') || (!entry.tags.length && !!library?.landscape);
+  if (library)
+    return {
+      ...library,
+      id: library.id,
+      key: entry.id,
+      kind,
+      title: entry.name,
+      caption: entry.body,
+      seconds,
+      landscape,
+      ...(poster ? { poster } : {}),
+    };
+  if (!isVideoUrl(entry.extra) || !poster) return null;
+  return {
+    id: entry.id,
+    key: entry.id,
+    kind,
+    title: entry.name,
+    caption: entry.body,
+    seconds,
+    landscape,
+    src: entry.extra,
+    poster,
+    preview: null,
+  };
+}
+
+export function galleryFromEntry(entry: ShowcaseEntry): GalleryShot | null {
+  const src = entry.imageId
+    ? showcaseImageUrl(entry.imageId)
+    : LIBRARY_GALLERY_SRCS.has(entry.extra)
+      ? entry.extra
+      : null;
+  if (!src) return null;
+  return {
+    src,
+    alt: entry.body || entry.name,
+    caption: entry.name,
+    source: (GALLERY_SOURCES as string[]).includes(entry.role)
+      ? (entry.role as GallerySource)
+      : 'studio',
+    ...(entry.metric ? { focus: entry.metric } : {}),
+  };
+}
+
+export type Testimonial = {
+  id: string;
+  name: string;
+  /** Where or how they train, e.g. "Online · London". */
+  detail: string;
+  quote: string;
+  /** The headline result, e.g. "−12 kg in 16 weeks". */
+  result: string;
+  program: string;
+  photo?: string;
+  instagram?: string;
+};
+
+export function testimonialFromEntry(entry: ShowcaseEntry): Testimonial {
+  return {
+    id: entry.id,
+    name: entry.name,
+    detail: entry.role,
+    quote: entry.body,
+    result: entry.metric,
+    program: entry.extra,
+    photo: entry.imageId ? showcaseImageUrl(entry.imageId) : undefined,
+    instagram: entry.instagram || undefined,
+  };
+}
+
+export type Celebrity = {
+  id: string;
+  name: string;
+  role: string;
+  note: string;
+  photo: string;
+  instagram?: string;
+};
+
+export function celebrityFromEntry(entry: ShowcaseEntry): Celebrity | null {
+  if (!entry.imageId) return null;
+  return {
+    id: entry.id,
+    name: entry.name,
+    role: entry.role,
+    note: entry.body,
+    photo: showcaseImageUrl(entry.imageId),
+    instagram: entry.instagram || undefined,
+  };
+}
+
+/** The landing's three video rails. */
+export type VideoGroup = 'star' | 'story' | 'squad';
+export const VIDEO_GROUP: Record<VideoKind, VideoGroup> = {
+  star: 'star',
+  story: 'story',
+  challenge: 'squad',
+  award: 'squad',
+  squad: 'squad',
+};
+
+/** The built-in videos as Showcase entries, for the "start from current videos" import. */
+export function builtInVideoEntries() {
+  return landingVideos.map((video) => ({
+    kind: 'video' as const,
+    name: video.title,
+    role: video.kind,
+    body: video.caption,
+    extra: video.id,
+    metric: `${Math.floor(video.seconds / 60)}:${String(video.seconds % 60).padStart(2, '0')}`,
+    tags: video.landscape ? ['landscape'] : [],
+  }));
+}
+
+export function builtInGalleryEntries() {
+  return studioGallery.map((shot) => ({
+    kind: 'gallery' as const,
+    name: shot.caption,
+    role: shot.source,
+    body: shot.alt,
+    extra: shot.src,
+    metric: shot.focus ?? '',
+    tags: [] as string[],
+  }));
+}
+
 export type PublicShowcase = {
   coaches: CoachProfile[];
   achievers: Achiever[];
@@ -159,6 +365,14 @@ export type PublicShowcase = {
   nextChallenge: MonthlyChallenge | null;
   /** Month the achievers belong to (YYYY-MM), when the admin dated them. */
   achieversMonth: string | null;
+  /** Landing videos per rail; a rail the admin has configured replaces the built-in clips. */
+  videos: Record<VideoGroup, LandingVideo[]>;
+  /** "Who we are" photos. */
+  gallery: GalleryShot[];
+  /** Written testimonials (none until the admin adds them). */
+  testimonials: Testimonial[];
+  /** Celebrity portraits for the celebrity band (none until the admin adds them). */
+  celebrities: Celebrity[];
   /** Whether each section came from the admin rather than the built-in fallback. */
   configured: Record<ShowcaseKind, boolean>;
 };
@@ -222,7 +436,33 @@ export function publicShowcase(entries: ShowcaseEntry[], now: Date): PublicShowc
   const current = scheduled(month) ?? evergreen;
   const upcoming = scheduled(nextMonth(month));
 
+  const videoEntries = published.filter((entry) => entry.kind === 'video');
+  const videos = {} as Record<VideoGroup, LandingVideo[]>;
+  for (const group of ['star', 'story', 'squad'] as VideoGroup[]) {
+    const mine = videoEntries
+      .map(videoFromEntry)
+      .filter((video): video is LandingVideo => !!video && VIDEO_GROUP[video.kind] === group);
+    videos[group] = mine.length
+      ? mine
+      : landingVideos.filter((video) => VIDEO_GROUP[video.kind] === group);
+  }
+  const galleryShots = published
+    .filter((entry) => entry.kind === 'gallery')
+    .map(galleryFromEntry)
+    .filter((shot): shot is GalleryShot => !!shot);
+  const testimonials = published
+    .filter((entry) => entry.kind === 'testimonial' && entry.body)
+    .map(testimonialFromEntry);
+  const celebrities = published
+    .filter((entry) => entry.kind === 'celebrity')
+    .map(celebrityFromEntry)
+    .filter((celebrity): celebrity is Celebrity => !!celebrity);
+
   return {
+    videos,
+    gallery: galleryShots.length ? galleryShots : studioGallery,
+    testimonials,
+    celebrities,
     coaches: coachEntries.length
       ? [
           ...coachEntries.map(coachFromEntry),
@@ -241,6 +481,10 @@ export function publicShowcase(entries: ShowcaseEntry[], now: Date): PublicShowc
       coach: coachEntries.length > 0,
       achiever: chosenAchievers.length > 0,
       challenge: !!current,
+      video: videoEntries.length > 0,
+      gallery: galleryShots.length > 0,
+      testimonial: testimonials.length > 0,
+      celebrity: celebrities.length > 0,
     },
   };
 }

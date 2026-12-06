@@ -22,7 +22,14 @@
 .animated .dot {
   animation:
     pop 0.5s 0.9s var(--ease) both,
-    pulse 2.4s 1.6s ease-in-out infinite;
+    /* Three beats, then rest: an endless SVG-child animation keeps the main thread busy
+       every frame (browsers cannot composite transforms inside an SVG). */
+    pulse 2.4s 1.6s ease-in-out 3;
+}
+/* Lite motion (touch screens, slower devices; set on <html> by the landing's motion
+   governor): the dot pops in, without the beats. */
+:global([data-motion='lite']) .animated .dot {
+  animation: pop 0.5s 0.9s var(--ease) both;
 }
 @keyframes draw {
   from {

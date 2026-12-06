@@ -8,13 +8,33 @@ import { movements, type Movement } from '@/lib/landing-content';
 import { figurePoses, posePath } from './figures';
 import s from './landing.module.css';
 
+/**
+ * SMIL morphs run on the main thread every frame and CSS cannot pause them, so the figure
+ * pauses its own animation whenever it is off screen (the page stays idle while scrolling
+ * elsewhere).
+ */
+function usePauseOffscreen(ref: React.RefObject<SVGSVGElement | null>, key: string) {
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [ref, key]);
+}
+
 function Figure({ movement, animate }: { movement: Movement; animate: boolean }) {
+  const svg = useRef<SVGSVGElement>(null);
+  usePauseOffscreen(svg, movement.id);
   const { poses, seconds } = figurePoses[movement.figure];
   const loop = [...poses, poses[0]];
   const dur = `${seconds}s`;
   const first = poses[0];
   return (
-    <svg viewBox="0 0 200 140" className={s.figure} aria-hidden="true" key={movement.id}>
+    <svg ref={svg} viewBox="0 0 200 140" className={s.figure} aria-hidden="true" key={movement.id}>
       <path d="M14 127H186" className={s.figureFloor} />
       <path d={posePath(first)} className={s.figureBody}>
         {animate && (

@@ -20,6 +20,14 @@ export type LandingVideo = {
   seconds: number;
   /** Landscape clips (16:9); everything else is a 9:16 phone reel. */
   landscape?: boolean;
+  /** React key when the same clip can appear twice (admin entries use their entry id). */
+  key?: string;
+  /** Full clip URL when it is not public/videos/<id>.mp4 (an admin-linked file). */
+  src?: string;
+  /** Poster URL when it is not public/videos/<id>.webp (an admin-uploaded cover). */
+  poster?: string;
+  /** Silent loop URL; null when the clip has none (tiles then stay still). */
+  preview?: string | null;
 };
 
 export const KIND_LABEL: Record<VideoKind, string> = {
@@ -173,9 +181,10 @@ export const landingVideos: LandingVideo[] = [
   },
 ];
 
-export const videoSrc = (video: LandingVideo) => `/videos/${video.id}.mp4`;
-export const previewSrc = (video: LandingVideo) => `/videos/${video.id}-preview.mp4`;
-export const posterSrc = (video: LandingVideo) => `/videos/${video.id}.webp`;
+export const videoSrc = (video: LandingVideo) => video.src ?? `/videos/${video.id}.mp4`;
+export const previewSrc = (video: LandingVideo) =>
+  video.preview === undefined ? `/videos/${video.id}-preview.mp4` : video.preview;
+export const posterSrc = (video: LandingVideo) => video.poster ?? `/videos/${video.id}.webp`;
 
 export function videosOf(...kinds: VideoKind[]) {
   return landingVideos.filter((video) => kinds.includes(video.kind));
@@ -204,4 +213,27 @@ export function stepIndex(current: number, delta: number, length: number) {
  */
 export function previewsAllowed(options: { reducedMotion: boolean; saveData: boolean }) {
   return !options.reducedMotion && !options.saveData;
+}
+
+/**
+ * Mixes several playlists one clip at a time (first of each, then second of each, …), so a
+ * wall of reels shows members, the squad and stars side by side. Landscape clips are left out
+ * because the wall's tiles are 9:16, and a clip that appears in two lists is kept once.
+ */
+export function interleaveReels(lists: LandingVideo[][], limit: number) {
+  const out: LandingVideo[] = [];
+  const seen = new Set<string>();
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let round = 0; round < longest && out.length < limit; round++) {
+    for (const list of lists) {
+      const video = list[round];
+      if (!video || video.landscape) continue;
+      const key = video.key ?? video.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(video);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
 }

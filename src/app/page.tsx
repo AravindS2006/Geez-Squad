@@ -23,24 +23,32 @@ import {
 } from 'lucide-react';
 import { auth } from '@/lib/auth';
 import { brandMoment, STUDIO_TIME_ZONE, BRAND_EVENT_IDS } from '@/lib/brand-moments';
-import { plans, programs, studioGallery, studioInfo } from '@/lib/landing-content';
+import { plans, programs, studioInfo } from '@/lib/landing-content';
 import { mailLink, phoneLink, whatsappLink } from '@/lib/contact';
 import { loadPublicShowcase } from '@/lib/showcase-server';
 import { MomentProvider, MomentRibbon, ThemeToggle } from '@/components/landing/moment';
 import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
-import { HeroOrbits } from '@/components/landing/hero-orbits';
 import { HeroSpotlight } from '@/components/landing/hero-spotlight';
 import { StudioGallery } from '@/components/landing/studio-gallery';
-import { ProgramFinder } from '@/components/landing/program-finder';
-import { BurnMeter } from '@/components/landing/burn-meter';
+import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
+import { FlagBackdrop } from '@/components/landing/flag-backdrop';
+import { Testimonials } from '@/components/landing/testimonials';
+import { COUNTRIES } from '@/components/country-flags';
 import { MovementExplorer } from '@/components/landing/movement-explorer';
 import { CoachShowcase } from '@/components/landing/coach-showcase';
 import { ChallengeBoard } from '@/components/landing/challenge-board';
 import { WorldClock } from '@/components/landing/world-clock';
 import { InstagramGlyph, WhatsAppGlyph } from '@/components/landing/social-icons';
 import { AssistantButton, AssistantProvider } from '@/components/assistant/assistant';
-import { MemberStories, SquadLife, StarSessions } from '@/components/landing/video-showcase';
+import {
+  HeroReelWall,
+  MemberStories,
+  SquadLife,
+  StarSessions,
+} from '@/components/landing/video-showcase';
+import { interleaveReels } from '@/lib/landing-videos';
 import { SiteTracker } from '@/components/site-tracker';
+import { MotionGovernor } from '@/components/landing/motion-governor';
 import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
 
@@ -62,6 +70,16 @@ const MARQUEE = [
   'Personal training',
   'Athlete performance',
   'Nutrition',
+];
+
+const AUDIENCE = [
+  'First-timers',
+  'Professionals',
+  'Women',
+  'Athletes',
+  '50-plus',
+  'Online clients',
+  'Public figures',
 ];
 
 const METHOD = [
@@ -100,8 +118,8 @@ const STUDIO_FEATURES = [
   },
   {
     icon: Lock,
-    title: 'Private celebrity slots',
-    text: 'Discreet, one-on-one hours for public figures, with the studio to yourself.',
+    title: 'Private one-on-one hours',
+    text: 'Discreet sessions with the studio to yourself, for anyone who wants privacy.',
   },
 ];
 
@@ -127,6 +145,10 @@ export default async function Home({
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(studioInfo.mapsQuery)}`;
   const reviews = `https://www.google.com/search?q=${encodeURIComponent(`${studioInfo.mapsQuery} reviews`)}`;
   const word = 'GEEZ SQUAD';
+  const heroReels = interleaveReels(
+    [showcase.videos.story, showcase.videos.squad, showcase.videos.star],
+    12,
+  );
   const theme = landingTheme((await cookies()).get(LANDING_THEME_COOKIE)?.value);
   return (
     <MomentProvider initial={initial} override={override} initialTheme={theme}>
@@ -136,14 +158,14 @@ export default async function Home({
         </a>
         <header className={s.header}>
           <Link href="/" className={s.brand} aria-label="Geez Squad home">
-            <GeezLogo tone="light" size="md" label="" />
+            <GeezLogo tone="light" size="md" label="" variant="flags" />
           </Link>
           <nav aria-label="Main navigation" className={s.nav}>
-            <a href="#method">Method</a>
+            <a href="#about">About</a>
             <a href="#programs">Programs</a>
-            <a href="#play">Find yours</a>
+            <a href="#lab">Fitness Lab</a>
             <a href="#coaches">Coaches</a>
-            <a href="#challenges">Challenges</a>
+            <a href="#stories">Results</a>
             <a href="#online">Online</a>
             <a href="#visit">Visit</a>
           </nav>
@@ -158,54 +180,92 @@ export default async function Home({
           </div>
         </header>
         <main id="main">
-          <section className={s.hero} aria-labelledby="hero-title">
-            <div className={s.heroBackdrop} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
+          <section className={`${s.hero} ${s.heroCine}`} aria-labelledby="hero-title">
             <HeroSpotlight />
-            <MomentRibbon />
-            <HeroOrbits />
-            <h1 id="hero-title" className={s.wordmark} aria-label="Geez Squad">
-              {word.split('').map((letter, i) => (
-                <span
-                  key={`${letter}${i}`}
-                  className={letter === ' ' ? s.wordGap : s.letter}
-                  style={{ '--i': i } as React.CSSProperties}
-                  aria-hidden="true"
-                >
-                  {letter === ' ' ? '' : letter}
+            <div className={s.heroCopy}>
+              <p className={s.heroEyebrow}>
+                <span className={s.heroFlags} aria-hidden="true">
+                  {COUNTRIES.map(({ id, Flag }) => (
+                    <span key={id}>
+                      <Flag />
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </h1>
-            <p className={s.tagline}>Celebrity fitness studio · {studioInfo.area}</p>
-            <p className={s.heroLead}>
-              Mobility-first training and serious strength work, coached one-on-one in our studio
-              and live online for clients in India, Dubai, the UK, the US and Australia.
-            </p>
-            <div className={s.heroActions}>
-              <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
-                Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
-              </AssistantButton>
-              <a className={s.ctaGhostLarge} href="#programs">
-                Explore programs
-              </a>
+                {studioInfo.area} · live online in 5 countries
+              </p>
+              <h1 id="hero-title" className={s.heroTitle}>
+                <span className="sr-only">Geez Squad: </span>
+                <span className={s.heroLine}>Move better.</span>{' '}
+                <span className={s.heroLine}>
+                  Get <em>stronger.</em>
+                </span>{' '}
+                <span className={s.heroLine}>Live unstoppable.</span>
+              </h1>
+              <p className={s.heroLead}>
+                Mobility-first strength coaching for real people: first-timers, busy professionals,
+                parents, athletes and the 50-plus crowd. One-on-one in our Chennai studio or{' '}
+                <em>live online</em>, wherever you are. Film stars train with us too.
+              </p>
+              <ul className={s.audience} aria-label="Who trains with us">
+                {AUDIENCE.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <div className={s.heroActions}>
+                <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
+                  Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
+                </AssistantButton>
+                <a className={s.ctaGhostLarge} href="#lab">
+                  <Gauge size={18} aria-hidden="true" /> Take the 5-min mobility test
+                </a>
+              </div>
+              <ul className={s.proof} aria-label="Why Geez Squad">
+                <li>
+                  <b>{studioInfo.yearsOfExcellence}</b> years coaching
+                </li>
+                <li>
+                  <b>1-on-1</b> every session
+                </li>
+                <li>
+                  <b>5</b> countries online
+                </li>
+              </ul>
             </div>
-            <ul className={s.proof} aria-label="Why Geez Squad">
-              <li>
-                <b>{studioInfo.yearsOfExcellence}</b> years of excellence
-              </li>
-              <li>
-                <b>1-on-1</b> celebrity & athlete coaching
-              </li>
-              <li>
-                <b>Mobility</b> first method
-              </li>
-              <li>
-                <b>Online</b> in 6 time zones
-              </li>
+            <HeroReelWall videos={heroReels} />
+          </section>
+
+          <section className={s.flagBand} aria-labelledby="squad-title">
+            <div className={s.wordmarkStage}>
+              <FlagBackdrop />
+              <p className={s.wordmark} aria-hidden="true">
+                {word.split('').map((letter, i) => (
+                  <span
+                    key={`${letter}${i}`}
+                    className={letter === ' ' ? s.wordGap : s.letter}
+                    style={{ '--i': i } as React.CSSProperties}
+                  >
+                    {letter === ' ' ? '' : letter}
+                  </span>
+                ))}
+              </p>
+            </div>
+            <h2 id="squad-title" className={s.flagBandTitle}>
+              One squad. <em>Five countries.</em>
+            </h2>
+            <ul className={s.countries} aria-label="Where our clients train">
+              {COUNTRIES.map(({ id, name, city, Flag }) => (
+                <li key={id}>
+                  <span className={s.countryFlag} aria-hidden="true">
+                    <Flag />
+                  </span>
+                  <span>
+                    <b>{city}</b>
+                    <small>{name}</small>
+                  </span>
+                </li>
+              ))}
             </ul>
+            <MomentRibbon />
           </section>
 
           <div className={s.marquee} aria-hidden="true">
@@ -219,14 +279,10 @@ export default async function Home({
             </div>
           </div>
 
-          <section id="stars" aria-labelledby="stars-title">
-            <StarSessions />
-          </section>
-
           <section className={s.section} id="about" aria-labelledby="about-title">
             <div className={s.aboutGrid}>
               <StudioGallery
-                shots={studioGallery}
+                shots={showcase.gallery}
                 years={studioInfo.yearsOfExcellence}
                 instagram={studioInfo.instagram}
                 facebook={studioInfo.facebook}
@@ -237,7 +293,7 @@ export default async function Home({
               <div className={s.aboutCopy}>
                 <span className={s.kicker}>Who we are</span>
                 <h2 id="about-title" className={s.display}>
-                  We are different
+                  We are <em>different</em>
                 </h2>
                 <p>
                   At <b>Geez Squad</b>, we don’t just build bodies. We forge champions. Every person
@@ -262,7 +318,7 @@ export default async function Home({
                   <li>
                     <Lock size={20} aria-hidden="true" />
                     <strong>Private & discreet</strong>
-                    <span>One-on-one slots trusted by celebrities</span>
+                    <span>Private one-on-one hours, on request</span>
                   </li>
                   <li>
                     <Utensils size={20} aria-hidden="true" />
@@ -278,7 +334,7 @@ export default async function Home({
             <div className={s.sectionHead}>
               <span className={s.kicker}>The Geez method</span>
               <h2 id="method-title" className={s.display}>
-                Move well. Then move heavy.
+                Move well. <em>Then move heavy.</em>
               </h2>
               <p>
                 Mobility training and strength workouts, in that order. We open up how your body
@@ -301,7 +357,7 @@ export default async function Home({
           <section className={s.sectionFlush} id="programs" aria-labelledby="programs-title">
             <div className={s.sectionHeadRow}>
               <h2 id="programs-title" className={s.display}>
-                Our programs
+                Our <em>programs</em>
               </h2>
               <p>Every program is coached in person at the studio and available online.</p>
             </div>
@@ -324,26 +380,25 @@ export default async function Home({
             </ol>
           </section>
 
-          <section className={s.section} id="play" aria-labelledby="play-title">
-            <div className={s.sectionHeadRow}>
-              <h2 id="play-title" className={s.display}>
-                Your plan in 30 seconds
+          <section className={`${s.section} ${s.labSection}`} id="lab" aria-labelledby="lab-title">
+            <div className={s.sectionHead}>
+              <span className={s.kicker}>Free for every visitor</span>
+              <h2 id="lab-title" className={s.display}>
+                The Geez <em>Fitness Lab</em>
               </h2>
               <p>
-                Tap through three questions to find your program, then see what a session burns.
-                When it clicks, book a free trial with the plan already filled in.
+                Screen your mobility with the six tests our coaches use, run the numbers on
+                calories, body fat, heart-rate zones and strength, and build a training week or a
+                daily mobility routine you can follow along with right here.
               </p>
             </div>
-            <div className={s.playGrid}>
-              <ProgramFinder />
-              <BurnMeter />
-            </div>
+            <FitnessLab />
           </section>
 
           <section className={s.section} id="coaches" aria-labelledby="coaches-title">
             <div className={s.sectionHeadRow}>
               <h2 id="coaches-title" className={s.display}>
-                Elite trainers
+                Elite <em>trainers</em>
               </h2>
               <p>
                 Our coaches are mentors, scientists and motivators who have dedicated their lives to
@@ -383,20 +438,25 @@ export default async function Home({
             </div>
           </section>
 
+          <section id="stars" aria-labelledby="stars-title">
+            <StarSessions videos={showcase.videos.star} celebrities={showcase.celebrities} />
+          </section>
+
           <section className={s.section} id="stories" aria-labelledby="stories-title">
             <div className={s.sectionHeadRow}>
               <h2 id="stories-title" className={s.display}>
-                Real people. Real results.
+                Real people. <em>Real results.</em>
               </h2>
               <p>Members at the studio and online, from Chennai to Auckland, in their own words.</p>
             </div>
-            <MemberStories />
+            <MemberStories videos={showcase.videos.story} />
+            <Testimonials items={showcase.testimonials} />
           </section>
 
           <section className={s.section} id="online" aria-labelledby="online-title">
             <div className={s.sectionHeadRow}>
               <h2 id="online-title" className={s.display}>
-                Train from anywhere
+                Train from <em>anywhere</em>
               </h2>
               <p>
                 Clients in Dubai, London, New York, San Francisco and Sydney train live with the
@@ -471,7 +531,7 @@ export default async function Home({
                 training here feels like.
               </p>
             </div>
-            <SquadLife />
+            <SquadLife videos={showcase.videos.squad} />
           </section>
 
           <section className={s.section} id="community" aria-labelledby="community-title">
@@ -627,9 +687,9 @@ export default async function Home({
           </section>
 
           <section className={s.finalCta} aria-labelledby="cta-title">
-            <GeezLogo tone="light" size="lg" animated label="" />
+            <GeezLogo tone="light" size="lg" animated label="" variant="flags" />
             <h2 id="cta-title" className={s.display}>
-              Your squad is waiting
+              Your squad <em>is waiting</em>
             </h2>
             <p>Come as you are. Move a little better every week.</p>
             <div className={s.heroActions}>
@@ -643,7 +703,7 @@ export default async function Home({
           </section>
         </main>
         <footer className={s.footer}>
-          <GeezLogo tone="light" size="sm" />
+          <GeezLogo tone="light" size="sm" variant="flags" />
           <p>
             Mobility first. Strength for life. {studioInfo.area}.
             <br />
@@ -661,6 +721,7 @@ export default async function Home({
           <small>© {now.getFullYear()} Geez Squad</small>
         </footer>
         <SiteTracker path="/" />
+        <MotionGovernor />
       </AssistantProvider>
     </MomentProvider>
   );

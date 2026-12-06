@@ -253,19 +253,23 @@ export function AssistantProvider({
     } catch {}
   }, []);
   // Publishes the corner stack's height (the launcher, plus the greeting while it shows) as
-  // --assistant-dock-height on <html>, so the back-to-top button stacks above whatever is there
-  // (scroll-to-top.module.css).
+  // --assistant-dock-height on the back-to-top button, so it stacks above whatever is there
+  // (scroll-to-top.module.css). On the button itself, not <html>: a custom property on the root
+  // restyled the whole page (and re-ran every body:has() rule) each time the greeting came or
+  // went, a visible hitch on phones mid-scroll.
   const dockRef = useCallback((dock: HTMLDivElement | null) => {
     if (!dock) return;
-    const root = document.documentElement;
-    const publish = () =>
-      root.style.setProperty('--assistant-dock-height', `${dock.offsetHeight}px`);
+    let target: HTMLElement | null = null;
+    const publish = () => {
+      target = document.querySelector<HTMLElement>('[data-scroll-top]');
+      target?.style.setProperty('--assistant-dock-height', `${dock.offsetHeight}px`);
+    };
     publish();
     const observer = new ResizeObserver(publish);
     observer.observe(dock);
     return () => {
       observer.disconnect();
-      root.style.removeProperty('--assistant-dock-height');
+      target?.style.removeProperty('--assistant-dock-height');
     };
   }, []);
 

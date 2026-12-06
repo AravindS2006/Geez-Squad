@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
-import { Inter, Instrument_Serif, Bebas_Neue, Barlow } from 'next/font/google';
+import { Inter, Instrument_Serif, Bebas_Neue, Barlow, Anton, Manrope } from 'next/font/google';
 import './tokens.css';
 import './globals.css';
 import './operations.css';
@@ -34,6 +34,20 @@ const barlow = Barlow({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-barlow',
+  display: 'swap',
+});
+
+// Public landing page faces: Anton for big condensed headlines, Manrope for copy.
+const anton = Anton({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-anton',
+  display: 'swap',
+});
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-manrope',
   display: 'swap',
 });
 
@@ -72,7 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${serif.variable} ${display.variable} ${barlow.variable}`}
+      className={`${inter.variable} ${serif.variable} ${display.variable} ${barlow.variable} ${anton.variable} ${manrope.variable}`}
     >
       <body>
         <ToastProvider>

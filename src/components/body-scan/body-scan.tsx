@@ -475,7 +475,7 @@ export function BodyScan() {
         <section className={f.intro} aria-labelledby="scan-intro-title">
           <div className={f.introCopy}>
             <span className={f.badge}>
-              <ScanLine size={14} aria-hidden="true" /> Geez Body Scan · free
+              <ScanLine size={14} aria-hidden="true" /> Geez Fitness Check · free
             </span>
             <h1 id="scan-intro-title" className={f.title}>
               Know your body <em>before</em> you train.
@@ -486,16 +486,16 @@ export function BodyScan() {
             </p>
             {lastScan && (
               <p className={f.previous}>
-                Your last scan on this device: <strong>{lastScan.overall}/100</strong> on{' '}
+                Your last check on this device: <strong>{lastScan.overall}/100</strong> on{' '}
                 {new Date(lastScan.createdAt).toLocaleDateString(undefined, {
                   day: 'numeric',
                   month: 'short',
                 })}
-                . Scan again to see your progress.
+                . Check again to see your progress.
               </p>
             )}
             <button type="button" className={f.cta} onClick={begin}>
-              <Camera size={20} aria-hidden="true" /> Start the scan
+              <Camera size={20} aria-hidden="true" /> Start the check
             </button>
             <p className={f.privacy}>
               <Lock size={14} aria-hidden="true" /> Runs on this device. No video is uploaded,
@@ -573,7 +573,7 @@ export function BodyScan() {
       <section
         id="body-scan-camera"
         className={f.scanner}
-        aria-label="Body scan camera"
+        aria-label="Fitness check camera"
         hidden={phase !== 'scan'}
         data-step-phase={stepPhase}
       >

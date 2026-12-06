@@ -1308,7 +1308,7 @@ export function buildReport(results: StepResult[], now = new Date()): ScanReport
   const best = [...scored].sort((a, b) => b.score - a.score)[0];
   const worst = [...scored].sort((a, b) => a.score - b.score)[0];
   const summary = !scored.length
-    ? 'Not enough of the scan was clearly visible to score. Try again in brighter light with your whole body in view.'
+    ? 'Not enough of the check was clearly visible to score. Try again in brighter light with your whole body in view.'
     : [
         `You scored ${overall}/100: ${level.label.toLowerCase()}. ${level.text}`,
         best && best !== worst
@@ -1348,7 +1348,7 @@ export function buildReport(results: StepResult[], now = new Date()): ScanReport
     {
       weeks: 'Week 5',
       focus: 'Re-test',
-      items: ['Run the Geez Body Scan again and compare your scores'],
+      items: ['Run the Geez Fitness Check again and compare your scores'],
     },
   ];
   const notes = results.filter((r) => r.note).map((r) => `${stepById(r.id).title}: ${r.note}`);
@@ -1373,7 +1373,7 @@ export function buildReport(results: StepResult[], now = new Date()): ScanReport
 /** A short plain-text summary the visitor can send to the studio. */
 export function reportMessage(report: ScanReport) {
   const lines = [
-    `My Geez Body Scan: ${report.overall}/100 (${report.level.label})`,
+    `My Geez Fitness Check: ${report.overall}/100 (${report.level.label})`,
     ...report.categories.filter((c) => c.score !== null).map((c) => `• ${c.label}: ${c.score}`),
   ];
   if (report.priorities.length)

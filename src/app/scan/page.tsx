@@ -12,7 +12,7 @@ import { GeezLogo } from '@/components/geez-logo';
 import s from '@/components/landing/landing.module.css';
 
 export const metadata: Metadata = {
-  title: 'Free AI body scan',
+  title: 'Free fitness check',
   description:
     'A guided four-minute fitness check with just your camera: posture, mobility, balance and strength, scored on your device, with what to fix first and how.',
 };

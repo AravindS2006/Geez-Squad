@@ -82,13 +82,13 @@ describe('voice coach: no nagging', () => {
 
 describe('voice coach: script', () => {
   it('introduces every test and says what to do on go', () => {
-    expect(introLine('posture-front', 0, 8)).toMatch(/^Let's get started\. Test one of eight\./);
+    expect(introLine('posture-front', 0, 8)).toMatch(/^Let's begin\. Test one of eight\./);
     expect(introLine('posture-side', 1, 8)).toMatch(/^Test two of eight\. .*sideways/);
     for (const step of SCAN_STEPS) expect(goLine(step.id)).toBeTruthy();
     expect([3, 2, 1].map(countLine)).toEqual(['Three', 'Two', 'One']);
   });
   it('encourages once at fixed points in the long tests', () => {
-    expect(progressLine('squat', 15)).toBe('Halfway there. Keep going.');
+    expect(progressLine('squat', 15)).toBe('Halfway. Keep a steady pace.');
     expect(progressLine('squat', 25)).toMatch(/Last five seconds/);
     expect(progressLine('balance-left', 10)).toMatch(/Ten seconds/);
     expect(progressLine('posture-front', 2)).toBeNull();
@@ -97,7 +97,7 @@ describe('voice coach: script', () => {
     const good = resultLines('posture-front', 'done', 'good', false);
     expect(good).toHaveLength(2);
     expect(resultLines('posture-front', 'done', 'work', false)).toHaveLength(1);
-    expect(resultLines('reach', 'unclear', null, false)[0]).toMatch(/All good, let's move on/);
+    expect(resultLines('reach', 'unclear', null, false)[0]).toMatch(/We will move on/);
   });
 });
 

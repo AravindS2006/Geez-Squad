@@ -167,12 +167,12 @@ async function addScanFixture(page: Page) {
 test('the landing page leads to the body scan', async ({ page }) => {
   await page.goto('/');
   const section = page.locator('#scan');
-  await expect(section.getByRole('heading', { name: /scanned/i })).toBeVisible();
-  await expect(section.getByRole('link', { name: /start my body scan/i })).toHaveAttribute(
+  await expect(section.getByRole('heading', { name: /checked in 4 minutes/i })).toBeVisible();
+  await expect(section.getByRole('link', { name: /start my fitness check/i })).toHaveAttribute(
     'href',
     '/scan',
   );
-  await expect(page.getByRole('link', { name: /free ai body scan/i })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /free fitness check/i })).toHaveAttribute(
     'href',
     '/scan',
   );
@@ -182,9 +182,9 @@ test('guided scan: position, countdown, capture, report, camera released', async
   await addScanFixture(page);
   await page.goto('/scan');
   await expect(page.getByRole('heading', { name: /know your body/i })).toBeVisible();
-  await page.getByRole('button', { name: /start the scan/i }).click();
+  await page.getByRole('button', { name: /start the check/i }).click();
 
-  const scanner = page.getByRole('region', { name: 'Body scan camera' });
+  const scanner = page.getByRole('region', { name: 'Fitness check camera' });
   await expect(scanner.getByRole('heading', { name: 'Posture · front' })).toBeVisible();
   // Framed, then 3-2-1, then a 4 second capture that ends on its own.
   await expect(scanner.getByText('Posture · front done')).toBeVisible({ timeout: 15000 });
@@ -228,12 +228,12 @@ test('guided scan: position, countdown, capture, report, camera released', async
   // Everything needed from across the room was also said out loud, in a coach's words.
   expect(said).toEqual(
     expect.arrayContaining([
-      expect.stringMatching(/^Let's get started\. Test one of eight\./),
+      expect.stringMatching(/^Let's begin\. Test one of eight\./),
       'Three',
       'Two',
       'One',
       'Hold still and breathe normally.',
-      expect.stringMatching(/^(Nice work|Good job|Well done)\.$/),
+      expect.stringMatching(/^(Well done|Very good|Good work)\.$/),
       expect.stringMatching(/^Test two of eight\. Now turn sideways/),
       'Hold still, eyes straight ahead.',
       REPORT_LINE,
@@ -249,8 +249,8 @@ test('guided scan: position, countdown, capture, report, camera released', async
   expect(state.workersTerminated).toBeGreaterThan(0);
 
   // The result is remembered on this device for the next scan.
-  await report.getByRole('button', { name: /scan again/i }).click();
+  await report.getByRole('button', { name: /check again/i }).click();
   await expect(scanner).toBeVisible();
   await scanner.getByRole('button', { name: 'Stop the scan' }).click();
-  await expect(page.getByText(/Your last scan on this device/)).toBeVisible();
+  await expect(page.getByText(/Your last check on this device/)).toBeVisible();
 });

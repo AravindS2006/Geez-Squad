@@ -75,7 +75,7 @@ export function ScanReportView({
     <article className={f.report} aria-labelledby="report-title">
       <header className={f.reportHead}>
         <div>
-          <span className={f.badge}>Geez Body Scan · {dateLabel(report.createdAt)}</span>
+          <span className={f.badge}>Geez Fitness Check · {dateLabel(report.createdAt)}</span>
           <h1 id="report-title" className={f.title}>
             {scored ? (
               <>
@@ -96,8 +96,8 @@ export function ScanReportView({
                 <TrendingDown size={18} aria-hidden="true" />
               )}
               {delta === 0
-                ? 'Same score as your last scan'
-                : `${delta > 0 ? '+' : ''}${delta} since your last scan (${dateLabel(previous!.createdAt)})`}
+                ? 'Same score as your last check'
+                : `${delta > 0 ? '+' : ''}${delta} since your last check (${dateLabel(previous!.createdAt)})`}
             </p>
           )}
         </div>
@@ -226,7 +226,7 @@ export function ScanReportView({
           {body && (
             <p className={f.bodyContext}>
               From your height and weight: BMI <b>{body.bmi}</b> ({body.band}, Asia-Pacific
-              cut-offs). BMI ignores muscle, so a coach reads it alongside your scan.
+              cut-offs). BMI ignores muscle, so a coach reads it alongside your check.
             </p>
           )}
         </section>
@@ -303,7 +303,7 @@ export function ScanReportView({
           </button>
         )}
         <button type="button" className={f.secondary} onClick={onRestart}>
-          <RotateCcw size={16} aria-hidden="true" /> Scan again
+          <RotateCcw size={16} aria-hidden="true" /> Check again
         </button>
       </section>
       <p className={f.disclaimer}>

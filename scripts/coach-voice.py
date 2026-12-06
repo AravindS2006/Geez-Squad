@@ -22,7 +22,7 @@ import sherpa_onnx
 import soundfile
 
 VOICE = 3  # af_heart
-SPEED = 1.0
+SPEED = 0.95  # a measured, even pace
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "coach-voice")
 
 

@@ -334,7 +334,7 @@ describe('report', () => {
     expect(report.summary).toContain(`${report.overall}/100`);
   });
   it('writes a shareable message and a snapshot', () => {
-    expect(reportMessage(report)).toMatch(/Geez Body Scan: \d+\/100/);
+    expect(reportMessage(report)).toMatch(/Geez Fitness Check: \d+\/100/);
     const snap = parseSnapshot(JSON.stringify(snapshotOf(report)));
     expect(snap?.overall).toBe(report.overall);
     expect(parseSnapshot('not json')).toBeNull();

@@ -57,18 +57,19 @@ export const pick = (lines: readonly string[], n: number) => lines[Math.abs(n) %
 /** How the coach introduces each test, in scan order. */
 const INTRO: Record<StepId, string> = {
   'posture-front':
-    'Face me, feet about hip-width apart, and let your arms hang relaxed by your sides.',
+    'Please face the camera, with your feet hip-width apart and your arms relaxed at your sides.',
   'posture-side':
-    'Now turn sideways, so one shoulder points at me. Look straight ahead and stand like you normally do.',
-  reach: 'Face me again, arms down by your sides. When I say go, raise both arms up overhead.',
+    'Now turn sideways, with one shoulder toward the camera. Look straight ahead and stand naturally.',
+  reach:
+    'Please face the camera again, arms at your sides. When I say go, raise both arms overhead.',
   squat:
-    'Squat test. Face me, feet shoulder-width apart, arms out in front. You will squat for thirty seconds.',
+    'Squat test. Face the camera, feet shoulder-width apart, arms out in front. This test lasts thirty seconds.',
   'balance-left':
-    'Balance on your left leg. Hands on your hips, and stand near a wall in case you need it.',
-  'balance-right': 'Same again on the other side. This time you will stand on your right leg.',
-  fold: 'Toe touch. Turn sideways to me with your feet together and your knees straight.',
+    'Single-leg balance, left leg. Place your hands on your hips, and stand near a wall for support if needed.',
+  'balance-right': 'Now the same test on your right leg.',
+  fold: 'Toe touch. Stand sideways to the camera, feet together and knees straight.',
   plank:
-    'Last one, the plank. Put the phone on the floor, side-on to you, and get down on your arms.',
+    'Final test, the plank. Place the device on the floor, side-on to you, and get into a forearm plank.',
 };
 export const COACH_STEP_ORDER = Object.keys(INTRO) as StepId[];
 
@@ -76,85 +77,84 @@ export const COACH_STEP_ORDER = Object.keys(INTRO) as StepId[];
 const GO: Record<StepId, string> = {
   'posture-front': 'Hold still and breathe normally.',
   'posture-side': 'Hold still, eyes straight ahead.',
-  reach: 'Go. Arms up overhead, as high as you comfortably can, and hold.',
-  squat: 'Go! Sit down and stand up, nice and steady.',
-  'balance-left': 'Go. Lift your right foot and hold.',
-  'balance-right': 'Go. Lift your left foot and hold.',
-  fold: 'Go. Reach slowly down to your toes, knees straight. No bouncing.',
-  plank: 'Go. Hold a straight line from your head to your heels.',
+  reach: 'Begin. Raise your arms overhead as far as is comfortable, and hold.',
+  squat: 'Begin. Squat down and stand up at a steady pace.',
+  'balance-left': 'Begin. Lift your right foot and hold.',
+  'balance-right': 'Begin. Lift your left foot and hold.',
+  fold: 'Begin. Reach slowly toward your toes, keeping your knees straight.',
+  plank: 'Begin. Hold a straight line from your head to your heels.',
 };
 
 /** What the coach says about each test's result, by its score band. */
 const RESULT: Record<StepId, Record<Band, string>> = {
   'posture-front': {
-    excellent: 'Your posture looks really well balanced.',
-    good: 'Your posture looks pretty balanced.',
-    fair: "You're a little uneven side to side. Your report shows what to work on.",
-    work: "There's some imbalance there. Your report shows you how to fix it.",
+    excellent: 'Your posture is very well balanced.',
+    good: 'Your posture is well balanced.',
+    fair: 'There is a slight imbalance from side to side. Your report shows what to work on.',
+    work: 'There is a noticeable imbalance. Your report has exercises to correct it.',
   },
   'posture-side': {
-    excellent: 'Lovely, tall posture from the side.',
+    excellent: 'Excellent upright posture from the side.',
     good: 'Good posture from the side.',
-    fair: 'Your head and shoulders drift forward a little. We will work on that.',
-    work: 'Your head and shoulders sit quite far forward. Your report has the fixes.',
+    fair: 'Your head and shoulders sit slightly forward. Your report covers how to improve this.',
+    work: 'Your head and shoulders sit well forward. Your report has the corrective exercises.',
   },
   reach: {
-    excellent: 'Great shoulder mobility.',
-    good: 'Good reach overhead.',
-    fair: 'Your shoulders are a bit tight overhead.',
-    work: 'Your shoulders are tight overhead. That is one to work on.',
+    excellent: 'Excellent shoulder mobility.',
+    good: 'Good overhead reach.',
+    fair: 'Your shoulders are slightly restricted overhead.',
+    work: 'Your shoulders are restricted overhead. This is a priority to work on.',
   },
   squat: {
-    excellent: 'Strong legs, great squats.',
-    good: 'Solid squats.',
-    fair: 'Decent squats, with room to build.',
-    work: 'Your squats need some work. We will build them up.',
+    excellent: 'Excellent leg strength.',
+    good: 'Good leg strength.',
+    fair: 'Fair leg strength, with room to improve.',
+    work: 'Leg strength is an area to develop.',
   },
   'balance-left': {
-    excellent: 'Rock solid balance.',
+    excellent: 'Excellent balance.',
     good: 'Good, steady balance.',
-    fair: 'A little wobbly, but not bad.',
-    work: 'Balance on that leg needs some work.',
+    fair: 'Fair balance, with some movement.',
+    work: 'Balance on this leg is an area to develop.',
   },
   'balance-right': {
-    excellent: 'Rock solid on that side too.',
-    good: 'Good and steady on that side.',
-    fair: 'A bit wobbly on that side.',
-    work: 'That side needs some balance work.',
+    excellent: 'Excellent balance on this side as well.',
+    good: 'Good, steady balance on this side.',
+    fair: 'Fair balance on this side, with some movement.',
+    work: 'Balance on this side is an area to develop.',
   },
   fold: {
     excellent: 'Excellent flexibility.',
     good: 'Good flexibility.',
-    fair: 'The backs of your legs are a little tight.',
-    work: 'The backs of your legs are tight. Stretching will help a lot.',
+    fair: 'The backs of your legs are slightly tight.',
+    work: 'The backs of your legs are tight. Regular stretching will help.',
   },
   plank: {
-    excellent: 'Super strong core.',
-    good: 'Good, strong plank.',
-    fair: 'Decent plank. Your core can get stronger.',
-    work: 'Your core needs some work. We will get it there.',
+    excellent: 'Excellent core strength.',
+    good: 'Good core strength.',
+    fair: 'Fair core strength, with room to improve.',
+    work: 'Core strength is an area to develop.',
   },
 };
 
-const PRAISE = ['Nice work.', 'Good job.', 'Well done.'];
-const READY = ['Perfect, hold it right there.', 'Yes, stay right there.', 'Great, hold that.'];
-const UNCLEAR = "I couldn't quite catch that one. All good.";
-const UNCLEAR_NEXT = "I couldn't quite catch that one. All good, let's move on.";
-export const SKIP_OFFER =
-  "Take your time. If it isn't working, you can skip this test on the screen.";
-export const LOST_LINE = 'I lost you there. Step back into the frame and we will go again.';
-export const RESET_LINE = "Hold on, let's reset.";
-export const WELCOME_BACK_LINE = "Welcome back. Let's pick up where we left off.";
-export const REPORT_LINE = 'All done. Great job! Your report is ready on the screen.';
-export const RETRY_LINE = "Okay, let's do that one again.";
-export const VOICE_ON_LINE = 'Voice coach on.';
+const PRAISE = ['Well done.', 'Very good.', 'Good work.'];
+const READY = ['That is good, hold that position.', 'Good, stay there.', 'Hold that position.'];
+const UNCLEAR = 'That test could not be measured clearly.';
+const UNCLEAR_NEXT = 'That test could not be measured clearly. We will move on.';
+export const SKIP_OFFER = 'If this position is difficult, you can skip this test on the screen.';
+export const LOST_LINE = 'I can no longer see you. Please step back into the frame.';
+export const RESET_LINE = 'The countdown has stopped.';
+export const WELCOME_BACK_LINE = 'Welcome back. We will continue from where you left off.';
+export const REPORT_LINE = 'The fitness check is complete. Your report is ready on the screen.';
+export const RETRY_LINE = 'We will repeat that test.';
+export const VOICE_ON_LINE = 'Voice guidance on.';
 /** Rep counts are recorded up to this number; higher counts use the browser voice. */
 export const MAX_RECORDED_REP = 40;
 
 export function introLine(id: StepId, index: number, total: number) {
   const opener =
     index === 0
-      ? `Let's get started. Test one of ${numberWord(total)}.`
+      ? `Let's begin. Test one of ${numberWord(total)}.`
       : `Test ${numberWord(index + 1)} of ${numberWord(total)}.`;
   return `${opener} ${INTRO[id]}`;
 }
@@ -169,56 +169,59 @@ const HINTS: { match: RegExp; key: string; lines: string[] }[] = [
   {
     match: /Step into the frame/,
     key: 'missing',
-    lines: [
-      "I can't see you yet. Step in front of the camera.",
-      'Come on into view so I can see you.',
-    ],
+    lines: ["I can't see you yet. Please step in front of the camera.", 'Please step into view.'],
   },
   {
     match: /whole body/,
     key: 'body',
-    lines: ['Take a step back for me, I need to see all of you.', 'A little further back, please.'],
+    lines: ['Please step back so your whole body is in view.', 'A little further back, please.'],
   },
   {
     match: /feet/,
     key: 'feet',
     lines: [
-      'Step back a little, I need to see your feet.',
-      "I've lost your feet. Back up a step, or tilt the phone down.",
+      'Please step back so your feet are in view.',
+      'Your feet are out of view. Step back, or tilt the device down.',
     ],
   },
   {
     match: /head/,
     key: 'head',
     lines: [
-      'Your head is out of the picture. Step back, or tilt the phone up a little.',
-      'Back up a touch so I can see your head.',
+      'Your head is out of view. Step back, or tilt the device up slightly.',
+      'Please step back so your head is in view.',
     ],
   },
   {
     match: /closer/,
     key: 'closer',
-    lines: ['Come a little closer to the camera.', "You're a bit far away. Take a step in."],
+    lines: ['Please come a little closer to the camera.', 'Take one step toward the camera.'],
   },
   {
     match: /face the camera/i,
     key: 'face',
-    lines: ['Turn and face me.', 'Square up to the camera for this one.'],
+    lines: ['Please turn to face the camera.', 'Face the camera directly for this test.'],
   },
   {
     match: /sideways/,
     key: 'side',
-    lines: ['Turn sideways, one shoulder to me.', 'Side-on to the camera, please.'],
+    lines: [
+      'Please turn sideways, one shoulder toward the camera.',
+      'Stand side-on to the camera, please.',
+    ],
   },
   {
     match: /plank/,
     key: 'plank',
-    lines: ['Get down into your plank, side-on to me.', "Down into the plank when you're ready."],
+    lines: [
+      'Please get into your plank, side-on to the camera.',
+      'Move into the plank when ready.',
+    ],
   },
   {
     match: /shoulders to feet/,
     key: 'plank-view',
-    lines: ['Move back so I can see you from shoulders to feet.'],
+    lines: ['Please move back so you are in view from shoulders to feet.'],
   },
 ];
 
@@ -299,19 +302,19 @@ export function readyLine(memory: CoachMemory, now: number, variety = 0) {
 /** Encouragement during the long tests, keyed by elapsed seconds; said once each. */
 export function progressLine(id: StepId, seconds: number) {
   if (id === 'squat') {
-    if (seconds === 15) return 'Halfway there. Keep going.';
-    if (seconds === 25) return 'Last five seconds, push!';
+    if (seconds === 15) return 'Halfway. Keep a steady pace.';
+    if (seconds === 25) return 'Last five seconds.';
     return null;
   }
   if (id === 'balance-left' || id === 'balance-right') {
-    if (seconds === 10) return 'Ten seconds. Nice and steady.';
-    if (seconds === 20) return 'Twenty seconds. Almost there.';
+    if (seconds === 10) return 'Ten seconds. Stay steady.';
+    if (seconds === 20) return 'Twenty seconds. Nearly done.';
     return null;
   }
   if (id === 'plank') {
     if (seconds === 15) return 'Fifteen seconds. Keep your hips level.';
-    if (seconds === 30) return 'Thirty seconds, halfway. Breathe.';
-    if (seconds === 45) return 'Fifteen more seconds. You can do it.';
+    if (seconds === 30) return 'Thirty seconds. Halfway. Keep breathing.';
+    if (seconds === 45) return 'Fifteen seconds remaining.';
     return null;
   }
   return null;

@@ -57,12 +57,12 @@ export function ScanTeaser() {
           <ScanLine size={14} aria-hidden="true" /> New · free · no sign-up
         </span>
         <h2 id="scan-title" className={t.title}>
-          Your body, <em>scanned</em> in 4 minutes.
+          Your fitness, <em>checked</em> in 4 minutes.
         </h2>
         <p className={t.lead}>
-          Stand in front of your phone or laptop camera and follow eight guided tests. The Geez Body
-          Scan reads your posture, mobility, balance and strength, then hands you a scored report
-          with what to fix first and exactly how.
+          Stand in front of your phone or laptop camera and follow eight guided tests. The Geez
+          Fitness Check reads your posture, mobility, balance and strength, then hands you a scored
+          report with what to fix first and exactly how.
         </p>
         <ul className={t.facts}>
           <li>
@@ -86,7 +86,7 @@ export function ScanTeaser() {
         </ul>
         <div className={t.actions}>
           <Link className={t.cta} href="/scan">
-            Start my body scan <ArrowUpRight size={20} aria-hidden="true" />
+            Start my fitness check <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
           <span className={t.small}>Works on phones and laptops in Chrome, Edge and Safari</span>
         </div>

@@ -1,5 +1,5 @@
 /**
- * Lists every line the body scan's voice coach can say (src/lib/scan-coach.ts) with the clip
+ * Lists every line the fitness check's voice coach can say (src/lib/scan-coach.ts) with the clip
  * file name each one is played from, as JSON on stdout. scripts/coach-voice.py records them:
  *
  *   node scripts/coach-voice.mjs | python3 scripts/coach-voice.py <kokoro-model-dir>

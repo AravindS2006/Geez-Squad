@@ -164,7 +164,7 @@ export default async function Home({
           <nav aria-label="Main navigation" className={s.nav}>
             <a href="#about">About</a>
             <a href="#programs">Programs</a>
-            <a href="#scan">Body scan</a>
+            <a href="#scan">Fitness check</a>
             <a href="#lab">Fitness Lab</a>
             <a href="#coaches">Coaches</a>
             <a href="#stories">Results</a>
@@ -218,7 +218,7 @@ export default async function Home({
                   Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
                 </AssistantButton>
                 <Link className={s.ctaGhostLarge} href="/scan">
-                  <ScanLine size={18} aria-hidden="true" /> Free AI body scan
+                  <ScanLine size={18} aria-hidden="true" /> Free fitness check
                 </Link>
               </div>
               <ul className={s.proof} aria-label="Why Geez Squad">

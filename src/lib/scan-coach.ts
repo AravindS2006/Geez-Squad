@@ -6,9 +6,17 @@
  * once it has held for a moment, repeated only after a longer and longer wait, and never more
  * than three times in one test; after that the coach offers the skip instead of repeating.
  *
- * Pure (no browser APIs), so the script and the anti-nag rules are unit tested.
+ * Every line is fixed text (`allCoachLines()`), so each one is pre-recorded as a natural voice
+ * clip in public/coach-voice/ (scripts/coach-voice.mjs). The page plays those clips, which works
+ * on any phone, and falls back to the browser's own speech only for a line without a clip.
+ * A spoken cue is a list of lines played in order.
+ *
+ * Pure, with no runtime imports (only types), so Node can load it for the clip generator and
+ * the script and the anti-nag rules are unit tested.
  */
-import type { ScanStep, StepId, StepResult } from './body-check';
+import type { StepId } from './body-check';
+
+export type Band = 'excellent' | 'good' | 'fair' | 'work';
 
 const NUMBER_WORDS = [
   'zero',
@@ -22,13 +30,31 @@ const NUMBER_WORDS = [
   'eight',
   'nine',
   'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+  'twenty',
 ];
-const word = (n: number) => NUMBER_WORDS[n] ?? String(n);
+const TENS = ['', '', 'twenty', 'thirty', 'forty'];
+/** Numbers as words up to 49 ("thirty-two"), so every voice reads them the same. */
+export function numberWord(n: number) {
+  if (n < NUMBER_WORDS.length) return NUMBER_WORDS[n];
+  const tens = TENS[Math.floor(n / 10)];
+  if (!tens) return String(n);
+  return n % 10 ? `${tens}-${NUMBER_WORDS[n % 10]}` : tens;
+}
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** Pick one of several phrasings; `n` (how many times it was said) varies it without randomness. */
 export const pick = (lines: readonly string[], n: number) => lines[Math.abs(n) % lines.length];
 
-/** How the coach introduces each test: what to do, in the words a coach would use. */
+/** How the coach introduces each test, in scan order. */
 const INTRO: Record<StepId, string> = {
   'posture-front':
     'Face me, feet about hip-width apart, and let your arms hang relaxed by your sides.',
@@ -42,8 +68,9 @@ const INTRO: Record<StepId, string> = {
   'balance-right': 'Same again on the other side. This time you will stand on your right leg.',
   fold: 'Toe touch. Turn sideways to me with your feet together and your knees straight.',
   plank:
-    'Last one, the plank. Put the phone on the floor, side-on to you, and get down onto your forearms.',
+    'Last one, the plank. Put the phone on the floor, side-on to you, and get down on your arms.',
 };
+export const COACH_STEP_ORDER = Object.keys(INTRO) as StepId[];
 
 /** The instruction said on "go", when the capture starts. */
 const GO: Record<StepId, string> = {
@@ -53,19 +80,86 @@ const GO: Record<StepId, string> = {
   squat: 'Go! Sit down and stand up, nice and steady.',
   'balance-left': 'Go. Lift your right foot and hold.',
   'balance-right': 'Go. Lift your left foot and hold.',
-  fold: 'Go. Reach slowly down towards your toes, knees straight. No bouncing.',
+  fold: 'Go. Reach slowly down to your toes, knees straight. No bouncing.',
   plank: 'Go. Hold a straight line from your head to your heels.',
 };
 
-export function introLine(step: ScanStep, index: number, total: number) {
+/** What the coach says about each test's result, by its score band. */
+const RESULT: Record<StepId, Record<Band, string>> = {
+  'posture-front': {
+    excellent: 'Your posture looks really well balanced.',
+    good: 'Your posture looks pretty balanced.',
+    fair: "You're a little uneven side to side. Your report shows what to work on.",
+    work: "There's some imbalance there. Your report shows you how to fix it.",
+  },
+  'posture-side': {
+    excellent: 'Lovely, tall posture from the side.',
+    good: 'Good posture from the side.',
+    fair: 'Your head and shoulders drift forward a little. We will work on that.',
+    work: 'Your head and shoulders sit quite far forward. Your report has the fixes.',
+  },
+  reach: {
+    excellent: 'Great shoulder mobility.',
+    good: 'Good reach overhead.',
+    fair: 'Your shoulders are a bit tight overhead.',
+    work: 'Your shoulders are tight overhead. That is one to work on.',
+  },
+  squat: {
+    excellent: 'Strong legs, great squats.',
+    good: 'Solid squats.',
+    fair: 'Decent squats, with room to build.',
+    work: 'Your squats need some work. We will build them up.',
+  },
+  'balance-left': {
+    excellent: 'Rock solid balance.',
+    good: 'Good, steady balance.',
+    fair: 'A little wobbly, but not bad.',
+    work: 'Balance on that leg needs some work.',
+  },
+  'balance-right': {
+    excellent: 'Rock solid on that side too.',
+    good: 'Good and steady on that side.',
+    fair: 'A bit wobbly on that side.',
+    work: 'That side needs some balance work.',
+  },
+  fold: {
+    excellent: 'Excellent flexibility.',
+    good: 'Good flexibility.',
+    fair: 'The backs of your legs are a little tight.',
+    work: 'The backs of your legs are tight. Stretching will help a lot.',
+  },
+  plank: {
+    excellent: 'Super strong core.',
+    good: 'Good, strong plank.',
+    fair: 'Decent plank. Your core can get stronger.',
+    work: 'Your core needs some work. We will get it there.',
+  },
+};
+
+const PRAISE = ['Nice work.', 'Good job.', 'Well done.'];
+const READY = ['Perfect, hold it right there.', 'Yes, stay right there.', 'Great, hold that.'];
+const UNCLEAR = "I couldn't quite catch that one. All good.";
+const UNCLEAR_NEXT = "I couldn't quite catch that one. All good, let's move on.";
+export const SKIP_OFFER =
+  "Take your time. If it isn't working, you can skip this test on the screen.";
+export const LOST_LINE = 'I lost you there. Step back into the frame and we will go again.';
+export const RESET_LINE = "Hold on, let's reset.";
+export const WELCOME_BACK_LINE = "Welcome back. Let's pick up where we left off.";
+export const REPORT_LINE = 'All done. Great job! Your report is ready on the screen.';
+export const RETRY_LINE = "Okay, let's do that one again.";
+export const VOICE_ON_LINE = 'Voice coach on.';
+/** Rep counts are recorded up to this number; higher counts use the browser voice. */
+export const MAX_RECORDED_REP = 40;
+
+export function introLine(id: StepId, index: number, total: number) {
   const opener =
     index === 0
-      ? "Let's get started. Test one of " + word(total) + '.'
-      : `Test ${word(index + 1)} of ${word(total)}.`;
-  return `${opener} ${INTRO[step.id]}`;
+      ? `Let's get started. Test one of ${numberWord(total)}.`
+      : `Test ${numberWord(index + 1)} of ${numberWord(total)}.`;
+  return `${opener} ${INTRO[id]}`;
 }
 
-export const goLine = (step: ScanStep) => GO[step.id];
+export const goLine = (id: StepId) => GO[id];
 
 /** The countdown, spoken as words so every voice reads it the same. */
 export const countLine = (n: number) => (n === 3 ? 'Three' : n === 2 ? 'Two' : 'One');
@@ -97,7 +191,7 @@ const HINTS: { match: RegExp; key: string; lines: string[] }[] = [
     match: /head/,
     key: 'head',
     lines: [
-      "Your head's out of the picture. Step back, or tilt the phone up a little.",
+      'Your head is out of the picture. Step back, or tilt the phone up a little.',
       'Back up a touch so I can see your head.',
     ],
   },
@@ -114,7 +208,7 @@ const HINTS: { match: RegExp; key: string; lines: string[] }[] = [
   {
     match: /sideways/,
     key: 'side',
-    lines: ['Turn sideways, one shoulder towards me.', 'Side-on to the camera, please.'],
+    lines: ['Turn sideways, one shoulder to me.', 'Side-on to the camera, please.'],
   },
   {
     match: /plank/,
@@ -177,10 +271,7 @@ export function correction(
   const count = memory.said[key] ?? 0;
   if (count >= MAX_REPEATS) {
     if (memory.offeredSkip) return { line: null, memory };
-    return {
-      line: "Take your time. If it isn't working, you can skip this test on the screen.",
-      memory: { ...memory, offeredSkip: true, lastSpoke: now },
-    };
+    return { line: SKIP_OFFER, memory: { ...memory, offeredSkip: true, lastSpoke: now } };
   }
   if (count > 0 && now - (memory.at[key] ?? -Infinity) < REPEAT_MS[count]) {
     return { line: null, memory };
@@ -200,27 +291,24 @@ export function correction(
 export function readyLine(memory: CoachMemory, now: number, variety = 0) {
   if (memory.praised) return { line: null, memory };
   return {
-    line: pick(
-      ['Perfect, hold it right there.', "That's it, stay there.", 'Great, hold that.'],
-      variety,
-    ),
+    line: pick(READY, variety),
     memory: { ...memory, praised: true, lastSpoke: now },
   };
 }
 
 /** Encouragement during the long tests, keyed by elapsed seconds; said once each. */
-export function progressLine(step: ScanStep, seconds: number, reps: number | null) {
-  if (step.id === 'squat') {
-    if (seconds === 15) return `Halfway there${reps ? `, ${word(reps)} so far` : ''}. Keep going.`;
+export function progressLine(id: StepId, seconds: number) {
+  if (id === 'squat') {
+    if (seconds === 15) return 'Halfway there. Keep going.';
     if (seconds === 25) return 'Last five seconds, push!';
     return null;
   }
-  if (step.id === 'balance-left' || step.id === 'balance-right') {
+  if (id === 'balance-left' || id === 'balance-right') {
     if (seconds === 10) return 'Ten seconds. Nice and steady.';
     if (seconds === 20) return 'Twenty seconds. Almost there.';
     return null;
   }
-  if (step.id === 'plank') {
+  if (id === 'plank') {
     if (seconds === 15) return 'Fifteen seconds. Keep your hips level.';
     if (seconds === 30) return 'Thirty seconds, halfway. Breathe.';
     if (seconds === 45) return 'Fifteen more seconds. You can do it.';
@@ -230,19 +318,60 @@ export function progressLine(step: ScanStep, seconds: number, reps: number | nul
 }
 
 /** Counting squat reps out loud, the way a coach does. */
-export const repLine = (n: number) => (n <= 10 ? word(n) : String(n));
+export const repLine = (n: number) => capital(numberWord(n));
 
-export function resultLine(result: StepResult, isLast: boolean) {
-  if (result.status !== 'done')
-    return isLast
-      ? "I couldn't quite catch that one. No worries."
-      : "I couldn't quite catch that one. No worries, let's move on.";
-  const first = result.metrics[0]?.detail;
-  const praise = pick(['Nice work.', 'Good job.', 'Well done.'], result.metrics.length);
-  return first ? `${praise} ${first}.` : praise;
+/** What the coach says when a test is saved: praise and a word on the result. */
+export function resultLines(
+  id: StepId,
+  status: 'done' | 'skipped' | 'unclear',
+  band: Band | null,
+  isLast: boolean,
+  variety = 0,
+): string[] {
+  if (status !== 'done' || !band) return [isLast ? UNCLEAR : UNCLEAR_NEXT];
+  return band === 'excellent' || band === 'good'
+    ? [pick(PRAISE, variety), RESULT[id][band]]
+    : [RESULT[id][band]];
 }
 
-export const LOST_LINE = 'I lost you there. Step back into the frame and we will go again.';
-export const RESET_LINE = "Hold on, let's reset.";
-export const WELCOME_BACK_LINE = "Welcome back. Let's pick up where we left off.";
-export const REPORT_LINE = "That's everything. Great job! Your report is ready on the screen.";
+/** Every line the coach can say, for the recorded clips. */
+export function allCoachLines(): string[] {
+  const lines = new Set<string>();
+  const total = COACH_STEP_ORDER.length;
+  COACH_STEP_ORDER.forEach((id, index) => {
+    lines.add(introLine(id, index, total));
+    lines.add(goLine(id));
+    for (const band of Object.values(RESULT[id])) lines.add(band);
+    for (let s = 0; s <= 60; s += 1) {
+      const line = progressLine(id, s);
+      if (line) lines.add(line);
+    }
+  });
+  for (const n of [3, 2, 1]) lines.add(countLine(n));
+  for (const hint of HINTS) hint.lines.forEach((line) => lines.add(line));
+  for (let n = 1; n <= MAX_RECORDED_REP; n += 1) lines.add(repLine(n));
+  [
+    ...PRAISE,
+    ...READY,
+    UNCLEAR,
+    UNCLEAR_NEXT,
+    SKIP_OFFER,
+    LOST_LINE,
+    RESET_LINE,
+    WELCOME_BACK_LINE,
+    REPORT_LINE,
+    RETRY_LINE,
+    VOICE_ON_LINE,
+  ].forEach((line) => lines.add(line));
+  return [...lines];
+}
+
+/** File name of a line's recorded clip: FNV-1a of the exact text, so a changed line needs a new clip. */
+export function coachClipName(text: string) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${hash.toString(16).padStart(8, '0')}.mp3`;
+}

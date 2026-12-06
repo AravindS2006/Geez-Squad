@@ -33,6 +33,7 @@ import {
   checkFraming,
   liveProgress,
   parseSnapshot,
+  rating,
   SCAN_STEPS,
   snapshotOf,
   type ScanFrame,
@@ -56,7 +57,8 @@ import {
   repLine,
   REPORT_LINE,
   RESET_LINE,
-  resultLine,
+  resultLines,
+  RETRY_LINE,
   WELCOME_BACK_LINE,
   type CoachMemory,
 } from '@/lib/scan-coach';
@@ -181,7 +183,7 @@ export function BodyScan() {
       enterStepPhase('position');
       coach.current = { ...freshMemory(), lastSpoke: performance.now() };
       announced.current = new Set();
-      if (speak) say(introLine(step, next, SCAN_STEPS.length));
+      if (speak) say(introLine(step.id, next, SCAN_STEPS.length));
     },
     [enterStepPhase, finishScan, say],
   );
@@ -262,7 +264,7 @@ export function BodyScan() {
               performance.now(),
             );
             coach.current = fix.memory;
-            say(fix.line ? `${RESET_LINE} ${fix.line}` : RESET_LINE, { interrupt: true });
+            say(fix.line ? [RESET_LINE, fix.line] : RESET_LINE, { interrupt: true });
           }
           return;
         }
@@ -293,7 +295,7 @@ export function BodyScan() {
 
   function begin() {
     // Speech has to start inside this tap (iOS), so the first line is said right here.
-    primeVoice(introLine(SCAN_STEPS[0], 0, SCAN_STEPS.length));
+    primeVoice(introLine(SCAN_STEPS[0].id, 0, SCAN_STEPS.length));
     setPrevious(parseSnapshot(rawStored()));
     resultsRef.current = [];
     setResults([]);
@@ -319,7 +321,7 @@ export function BodyScan() {
     enterStepPhase('position');
     coach.current = { ...freshMemory(), lastSpoke: performance.now() };
     announced.current = new Set();
-    say("Okay, let's do that one again.", { interrupt: true });
+    say(RETRY_LINE, { interrupt: true });
   }
 
   function finishNow() {
@@ -381,8 +383,8 @@ export function BodyScan() {
   useEffect(() => {
     if (phase !== 'scan' || stepPhase !== 'capture') return;
     beep('go');
-    say(goLine(step), { interrupt: true });
-  }, [phase, stepPhase, step, say, beep]);
+    say(goLine(step.id), { interrupt: true });
+  }, [phase, stepPhase, step.id, say, beep]);
   // Counting squat reps out loud, and a few words of encouragement in the long tests.
   useEffect(() => {
     if (phase !== 'scan' || stepPhase !== 'capture') return;
@@ -399,7 +401,7 @@ export function BodyScan() {
       say(repLine(reps), { interrupt: true });
     }
     if (seconds !== null && !announced.current.has(`s-${seconds}`)) {
-      const line = progressLine(step, seconds, reps);
+      const line = progressLine(step.id, seconds);
       if (line) {
         announced.current.add(`s-${seconds}`);
         say(line);
@@ -409,7 +411,20 @@ export function BodyScan() {
   useEffect(() => {
     if (!lastResult) return;
     beep('done');
-    say(resultLine(lastResult, indexRef.current === SCAN_STEPS.length - 1), { interrupt: true });
+    const scores = lastResult.metrics.map((m) => m.score);
+    const band = scores.length
+      ? rating(scores.reduce((sum, score) => sum + score, 0) / scores.length)
+      : null;
+    say(
+      resultLines(
+        lastResult.id,
+        lastResult.status,
+        band,
+        indexRef.current === SCAN_STEPS.length - 1,
+        indexRef.current,
+      ),
+      { interrupt: true },
+    );
   }, [lastResult, say, beep]);
   useEffect(() => {
     if (phase === 'report') say(REPORT_LINE, { interrupt: true });

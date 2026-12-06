@@ -28,7 +28,7 @@ thing for walk-in visitors and new trainees to try.
 | Light | Even light in front of the person. No window or bright light behind them. |
 | Floor | About 2 × 2 m clear, a wall within reach for the balance tests, a mat for the plank. |
 | Clothes | Fitted gym wear. Loose kurtas or sarees hide the hips and knees and give "not clear" results. |
-| Sound | Turn the volume up. The scan reads every instruction, the 3-2-1, reps and results aloud, so the person can follow it from 2–3 m away (the speaker button on the camera view mutes it). The screen is kept awake during the scan where the browser allows it. |
+| Sound | Turn the volume up. A recorded coach voice reads every instruction, the 3-2-1, reps and results aloud, so the person can follow it from 2–3 m away (the speaker button on the camera view mutes it). The screen is kept awake during the scan where the browser allows it. |
 | Browser | Allow the camera once for the studio domain. Turn off battery saver: it slows the pose model. |
 | After each person | Tap **Scan again** or close the tab. Results stay only in that browser's storage; use a guest/incognito window if members share the device and should not see each other's last score. |
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { allCoachLines, coachClipName, REPORT_LINE } from '../../src/lib/scan-coach';
 
 // The camera is a real MediaStream from a canvas; the pose worker is a deterministic fixture
 // that returns a standing person (front or side, switchable from the test). This proves the
@@ -9,6 +10,7 @@ type ScanFixture = {
   workersTerminated: number;
   framesAnalysed: number;
   spoken: string[];
+  played: string[];
 };
 
 async function addScanFixture(page: Page) {
@@ -19,7 +21,31 @@ async function addScanFixture(page: Page) {
     fixture.workersTerminated = 0;
     fixture.framesAnalysed = 0;
     fixture.spoken = [];
-    // Speech stub: records what the voice guide says and finishes each line at once.
+    fixture.played = [];
+    // Voice stubs: record what the coach says and finish each line at once. Recorded clips are
+    // played through Web Audio (recorded by file name); speech is only the fallback.
+    const clipOf = new WeakMap<object, string>();
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const response = await realFetch(input, init);
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (!url.includes('/coach-voice/')) return response;
+      const data = await response.arrayBuffer();
+      clipOf.set(data, url.split('/').pop()!);
+      return { ok: response.ok, arrayBuffer: async () => data } as Response;
+    };
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = async function (data: ArrayBuffer) {
+      const name = clipOf.get(data);
+      const buffer = await decode.call(this, data);
+      if (name) clipOf.set(buffer, name);
+      return buffer;
+    };
+    AudioBufferSourceNode.prototype.start = function () {
+      const name = this.buffer ? clipOf.get(this.buffer) : undefined;
+      if (name) fixture.played.push(name);
+      setTimeout(() => this.onended?.(new Event('ended')), 10);
+    };
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       value: {
@@ -191,30 +217,32 @@ test('guided scan: position, countdown, capture, report, camera released', async
   );
 
   const state = await page.evaluate(() => {
-    const { framesAnalysed, cameraStopped, workersTerminated, spoken } =
+    const { framesAnalysed, cameraStopped, workersTerminated, spoken, played } =
       window as unknown as ScanFixture;
-    return { framesAnalysed, cameraStopped, workersTerminated, spoken };
+    return { framesAnalysed, cameraStopped, workersTerminated, spoken, played };
   });
+  // Every line came from a recorded clip (no reliance on the phone's own speech engine).
+  expect(state.spoken).toEqual([]);
+  const byClip = new Map(allCoachLines().map((line) => [coachClipName(line), line]));
+  const said = state.played.map((name) => byClip.get(name) ?? name);
   // Everything needed from across the room was also said out loud, in a coach's words.
-  expect(state.spoken).toEqual(
+  expect(said).toEqual(
     expect.arrayContaining([
       expect.stringMatching(/^Let's get started\. Test one of eight\./),
       'Three',
       'Two',
       'One',
       'Hold still and breathe normally.',
-      expect.stringMatching(/^(Nice work|Good job|Well done)\. /),
+      expect.stringMatching(/^(Nice work|Good job|Well done)\.$/),
       expect.stringMatching(/^Test two of eight\. Now turn sideways/),
       'Hold still, eyes straight ahead.',
-      "That's everything. Great job! Your report is ready on the screen.",
+      REPORT_LINE,
     ]),
   );
   // No nagging: the step introduction plus at most three sideways corrections.
-  expect(state.spoken.filter((line) => /sideways|Side-on/i.test(line)).length).toBeLessThanOrEqual(
-    4,
-  );
+  expect(said.filter((line) => /sideways|Side-on/i.test(line)).length).toBeLessThanOrEqual(4);
   // And the on-screen hint text is never just read back verbatim.
-  expect(state.spoken).not.toContain('Turn sideways, one shoulder to the camera');
+  expect(said).not.toContain('Turn sideways, one shoulder to the camera');
 
   expect(state.framesAnalysed).toBeGreaterThan(20);
   expect(state.cameraStopped).toBe(true);

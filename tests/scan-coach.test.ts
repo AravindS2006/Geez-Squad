@@ -1,6 +1,11 @@
+import { existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkFraming, SCAN_STEPS, stepById, type StepResult } from '@/lib/body-check';
+import { checkFraming, SCAN_STEPS } from '@/lib/body-check';
 import {
+  allCoachLines,
+  coachClipName,
+  COACH_STEP_ORDER,
   correction,
   countLine,
   freshMemory,
@@ -9,7 +14,7 @@ import {
   introLine,
   progressLine,
   readyLine,
-  resultLine,
+  resultLines,
 } from '@/lib/scan-coach';
 
 const SIDEWAYS = 'Turn sideways, one shoulder to the camera';
@@ -77,36 +82,56 @@ describe('voice coach: no nagging', () => {
 
 describe('voice coach: script', () => {
   it('introduces every test and says what to do on go', () => {
-    expect(introLine(SCAN_STEPS[0], 0, 8)).toMatch(/^Let's get started\. Test one of eight\./);
-    expect(introLine(stepById('posture-side'), 1, 8)).toMatch(/^Test two of eight\. .*sideways/);
-    for (const step of SCAN_STEPS) expect(goLine(step)).toBeTruthy();
+    expect(introLine('posture-front', 0, 8)).toMatch(/^Let's get started\. Test one of eight\./);
+    expect(introLine('posture-side', 1, 8)).toMatch(/^Test two of eight\. .*sideways/);
+    for (const step of SCAN_STEPS) expect(goLine(step.id)).toBeTruthy();
     expect([3, 2, 1].map(countLine)).toEqual(['Three', 'Two', 'One']);
   });
   it('encourages once at fixed points in the long tests', () => {
-    expect(progressLine(stepById('squat'), 15, 6)).toBe('Halfway there, six so far. Keep going.');
-    expect(progressLine(stepById('squat'), 25, null)).toMatch(/Last five seconds/);
-    expect(progressLine(stepById('balance-left'), 10, null)).toMatch(/Ten seconds/);
-    expect(progressLine(stepById('posture-front'), 2, null)).toBeNull();
+    expect(progressLine('squat', 15)).toBe('Halfway there. Keep going.');
+    expect(progressLine('squat', 25)).toMatch(/Last five seconds/);
+    expect(progressLine('balance-left', 10)).toMatch(/Ten seconds/);
+    expect(progressLine('posture-front', 2)).toBeNull();
   });
-  it('reports a result in a sentence, and an unclear test without blame', () => {
-    const done: StepResult = {
-      id: 'posture-front',
-      status: 'done',
-      frames: 20,
-      metrics: [
-        {
-          id: 'shoulderLevel',
-          label: 'Shoulder level',
-          value: 1,
-          unit: '°',
-          detail: 'Shoulders level',
-          score: 100,
-          category: 'posture',
-        },
-      ],
-    };
-    expect(resultLine(done, false)).toMatch(/Shoulders level\.$/);
-    const unclear: StepResult = { id: 'reach', status: 'unclear', frames: 2, metrics: [] };
-    expect(resultLine(unclear, false)).toMatch(/No worries, let's move on/);
+  it('praises a good result, words a weak one plainly, and an unclear test without blame', () => {
+    const good = resultLines('posture-front', 'done', 'good', false);
+    expect(good).toHaveLength(2);
+    expect(resultLines('posture-front', 'done', 'work', false)).toHaveLength(1);
+    expect(resultLines('reach', 'unclear', null, false)[0]).toMatch(/All good, let's move on/);
+  });
+});
+
+describe('voice coach: recorded clips', () => {
+  const dir = path.join(process.cwd(), 'public', 'coach-voice');
+  it('follows the scan order', () => {
+    expect([...COACH_STEP_ORDER]).toEqual(SCAN_STEPS.map((s) => s.id));
+  });
+  it('has a clip for every line the coach can say, and no stray clips', () => {
+    const lines = allCoachLines();
+    const names = lines.map(coachClipName);
+    expect(new Set(names).size).toBe(lines.length);
+    for (const [i, name] of names.entries()) {
+      expect(existsSync(path.join(dir, name)), lines[i]).toBe(true);
+    }
+    expect(readdirSync(dir).sort()).toEqual([...names].sort());
+  });
+  it('builds every live line from the recorded set', () => {
+    const set = new Set(allCoachLines());
+    for (const step of SCAN_STEPS) {
+      expect(set.has(goLine(step.id))).toBe(true);
+      for (const band of ['excellent', 'good', 'fair', 'work'] as const)
+        for (const line of resultLines(step.id, 'done', band, false))
+          expect(set.has(line)).toBe(true);
+    }
+    const hints = [
+      SIDEWAYS,
+      'Step into the frame',
+      'Turn to face the camera',
+      'Come a little closer to the camera',
+    ];
+    for (const step of SCAN_STEPS) hints.push(checkFraming(step, null).hint);
+    for (const hint of hints)
+      for (const { line } of nag(hint, 180)) expect(set.has(line), line).toBe(true);
+    expect(set.has(readyLine(freshMemory(), 0).line ?? '')).toBe(true);
   });
 });

@@ -2,38 +2,30 @@
 /**
  * The body scan's voice coach (the words come from `@/lib/scan-coach`). Once the phone is
  * propped up 2–3 m away the screen is too small to read, so the guidance is spoken, with soft
- * beeps for the countdown and a chime when a test is saved. Beeps use Web Audio, so there is
- * still a cue on phones that have no text-to-speech voice.
+ * beeps for the countdown and a chime when a test is saved.
  *
- * Speech is the browser's own (on-device, nothing is sent anywhere). Browser quirks handled:
- * - Speech must start inside the tap that starts the scan (iOS): `prime()` is called there and
- *   speaks the first real line; an empty "unlock" utterance can stall Chrome's queue.
- * - Chrome drops an utterance spoken straight after `cancel()`: interrupting lines wait a beat.
- * - Chrome can garbage-collect a playing utterance (then nothing fires): the current one is kept.
- * - Voices load late: the voice is picked again once `voiceschanged` fires.
- * - If nothing starts speaking within a few seconds, `status` becomes 'unavailable' so the page
- *   can say so instead of staying silent.
+ * Every line the coach says is a pre-recorded clip in `public/coach-voice/` (made with
+ * `scripts/coach-voice.mjs`), played through Web Audio. Phones' own text-to-speech is often
+ * missing, muted or silent, so it is only a fallback for a line that has no clip.
+ * - The audio context is created and resumed inside the tap that starts the scan (`prime()`),
+ *   which is what unlocks sound on iOS and Android. The clips are then preloaded.
+ * - `navigator.audioSession.type = 'playback'` (Safari) lets the coach play with the ring/silent
+ *   switch on silent, like a video does.
+ * - If neither a clip nor speech can play, `status` becomes 'unavailable' so the page can say so.
  * On by default; the choice is remembered on this device.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { allCoachLines, coachClipName, VOICE_ON_LINE } from '@/lib/scan-coach';
 
 const STORE = 'geez-body-scan-voice';
+const CLIP_DIR = '/coach-voice/';
 type Say = { interrupt?: boolean };
 export type VoiceStatus = 'unknown' | 'ok' | 'unavailable';
+type Tone = 'tick' | 'go' | 'done';
 
+const CLIPS = new Set(allCoachLines());
 const synth = () =>
   typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-
-function pickVoice(s: SpeechSynthesis) {
-  const voices = s.getVoices().filter((v) => v.lang.toLowerCase().startsWith('en'));
-  const score = (v: SpeechSynthesisVoice) =>
-    (v.lang === 'en-IN' ? 4 : v.lang === 'en-GB' ? 2 : v.lang === 'en-US' ? 1 : 0) +
-    (/natural|neural|google|siri|enhanced|premium/i.test(v.name) ? 3 : 0) +
-    (v.localService ? 1 : 0);
-  return voices.sort((a, b) => score(b) - score(a))[0] ?? null;
-}
-
-type Tone = 'tick' | 'go' | 'done';
 
 export function useVoiceGuide() {
   const [on, setOn] = useState(() => {
@@ -45,75 +37,124 @@ export function useVoiceGuide() {
   });
   const [status, setStatus] = useState<VoiceStatus>('unknown');
   const onRef = useRef(on);
-  const voice = useRef<SpeechSynthesisVoice | null>(null);
-  const current = useRef<SpeechSynthesisUtterance | null>(null);
-  const speakingUntil = useRef(0);
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const startCheck = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audio = useRef<AudioContext | null>(null);
+  const buffers = useRef(new Map<string, Promise<AudioBuffer | null>>());
+  const queue = useRef<string[]>([]);
+  const playing = useRef<AudioBufferSourceNode | null>(null);
+  const speaking = useRef<SpeechSynthesisUtterance | null>(null);
+  const busyUntil = useRef(0);
+  const generation = useRef(0);
+  const working = useRef(false);
 
-  useEffect(() => {
-    const s = synth();
-    if (!s) return;
-    const load = () => {
-      voice.current = pickVoice(s);
-    };
-    load();
-    s.addEventListener?.('voiceschanged', load);
-    return () => s.removeEventListener?.('voiceschanged', load);
+  const load = useCallback((text: string) => {
+    const ctx = audio.current;
+    if (!ctx || !CLIPS.has(text)) return Promise.resolve(null);
+    let clip = buffers.current.get(text);
+    if (!clip) {
+      clip = fetch(`${CLIP_DIR}${coachClipName(text)}`)
+        .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject()))
+        .then((data) => ctx.decodeAudioData(data))
+        .catch(() => {
+          buffers.current.delete(text);
+          return null;
+        });
+      buffers.current.set(text, clip);
+    }
+    return clip;
   }, []);
 
-  const speakNow = useCallback((text: string) => {
+  /** Text-to-speech for a line with no clip; resolves when it ends (or seems to have). */
+  const speak = useCallback((text: string) => {
     const s = synth();
-    if (!s) return;
-    const u = new SpeechSynthesisUtterance(text);
-    voice.current ??= pickVoice(s);
-    if (voice.current) u.voice = voice.current;
-    u.lang = voice.current?.lang ?? 'en-IN';
-    u.rate = 0.98;
-    u.pitch = 1;
-    // Some browsers never fire `end`; an estimate keeps `busy()` from sticking.
-    speakingUntil.current =
-      Math.max(speakingUntil.current, performance.now()) + 700 + text.length * 70;
-    u.onstart = () => {
-      if (startCheck.current) clearTimeout(startCheck.current);
-      setStatus('ok');
-    };
-    u.onend = () => {
-      if (current.current === u) current.current = null;
-      if (!s.speaking && !s.pending) speakingUntil.current = 0;
-    };
-    u.onerror = (event) => {
-      if (current.current === u) current.current = null;
-      if (event.error === 'not-allowed' || event.error === 'synthesis-unavailable')
-        setStatus('unavailable');
-    };
-    current.current = u;
-    // Chrome can leave the engine paused (after a tab switch); resume is harmless otherwise.
-    s.resume();
-    s.speak(u);
-    if (!startCheck.current)
-      startCheck.current = setTimeout(() => {
-        setStatus((value) => (value === 'ok' ? value : 'unavailable'));
-      }, 4000);
+    if (!s) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.98;
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (speaking.current === u) speaking.current = null;
+        resolve(ok);
+      };
+      u.onstart = () => setStatus('ok');
+      u.onend = () => done(true);
+      u.onerror = () => done(false);
+      // Some engines never fire `end`.
+      setTimeout(() => done(true), 1500 + text.length * 80);
+      speaking.current = u;
+      s.resume();
+      s.speak(u);
+    });
   }, []);
 
-  const say = useCallback(
-    (text: string, { interrupt = false }: Say = {}) => {
-      const s = synth();
-      if (!s || !onRef.current || !text) return;
-      if (pendingTimer.current) clearTimeout(pendingTimer.current);
-      pendingTimer.current = null;
-      if (interrupt && (s.speaking || s.pending)) {
-        s.cancel();
-        speakingUntil.current = 0;
-        // Chrome (Android especially) drops a line spoken in the same tick as cancel().
-        pendingTimer.current = setTimeout(() => speakNow(text), 90);
-        return;
+  const pump = useCallback(async () => {
+    if (working.current) return;
+    working.current = true;
+    const run = generation.current;
+    try {
+      while (queue.current.length && run === generation.current && onRef.current) {
+        const text = queue.current.shift()!;
+        const ctx = audio.current;
+        if (ctx?.state === 'suspended') await ctx.resume().catch(() => undefined);
+        const buffer = await load(text);
+        if (run !== generation.current) break;
+        if (ctx && buffer && ctx.state === 'running') {
+          setStatus('ok');
+          busyUntil.current = performance.now() + buffer.duration * 1000 + 250;
+          await new Promise<void>((resolve) => {
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(ctx.destination);
+            source.onended = () => {
+              if (playing.current === source) playing.current = null;
+              resolve();
+            };
+            playing.current = source;
+            source.start();
+          });
+          // A short breath between sentences.
+          await new Promise((resolve) => setTimeout(resolve, 180));
+        } else {
+          busyUntil.current = performance.now() + 1500 + text.length * 80;
+          const spoke = await speak(text);
+          if (!spoke && run === generation.current)
+            setStatus((value) => (value === 'ok' ? value : 'unavailable'));
+        }
       }
-      speakNow(text);
+    } finally {
+      working.current = false;
+      if (run === generation.current) busyUntil.current = 0;
+      else if (queue.current.length) void pump();
+    }
+  }, [load, speak]);
+
+  const halt = useCallback(() => {
+    generation.current += 1;
+    queue.current = [];
+    busyUntil.current = 0;
+    try {
+      playing.current?.stop();
+    } catch {
+      /* Already ended. */
+    }
+    playing.current = null;
+    if (speaking.current) synth()?.cancel();
+    speaking.current = null;
+  }, []);
+
+  /** Say one or more lines, in order. `interrupt` cuts off whatever is being said. */
+  const say = useCallback(
+    (lines: string | string[], { interrupt = false }: Say = {}) => {
+      if (!onRef.current) return;
+      const next = (Array.isArray(lines) ? lines : [lines]).filter(Boolean);
+      if (!next.length) return;
+      if (interrupt) halt();
+      queue.current.push(...next);
+      busyUntil.current = Math.max(busyUntil.current, performance.now() + 400);
+      void pump();
     },
-    [speakNow],
+    [halt, pump],
   );
 
   /** A short tone: tick for 3-2-1, go when the capture starts, done when a test is saved. */
@@ -136,44 +177,47 @@ export function useVoiceGuide() {
     });
   }, []);
 
-  /** True while a line is still being read out. */
-  const busy = useCallback(() => {
-    const s = synth();
-    if (!s || !onRef.current) return false;
-    if (pendingTimer.current) return true;
-    return (s.speaking || s.pending) && performance.now() < speakingUntil.current;
-  }, []);
-
-  const stop = useCallback(() => {
-    if (pendingTimer.current) clearTimeout(pendingTimer.current);
-    pendingTimer.current = null;
-    synth()?.cancel();
-    current.current = null;
-    speakingUntil.current = 0;
-  }, []);
+  /** True while a line is queued or still being said. */
+  const busy = useCallback(
+    () => onRef.current && (queue.current.length > 0 || performance.now() < busyUntil.current),
+    [],
+  );
 
   /**
-   * Call from the tap that starts the scan, with the first line to say. Speaking a real line
-   * inside the gesture unlocks speech on iOS; the audio context for beeps is created there too.
+   * Call from the tap that starts the scan, with the first line to say. Creating and resuming
+   * the audio context inside the gesture is what unlocks sound on phones.
    */
   const prime = useCallback(
-    (firstLine: string) => {
+    (firstLine?: string | string[]) => {
       if (!onRef.current) return;
+      try {
+        const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+        if (session) session.type = 'playback';
+      } catch {
+        /* Not Safari. */
+      }
       try {
         const Ctx =
           window.AudioContext ??
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         audio.current ??= Ctx ? new Ctx() : null;
         void audio.current?.resume();
+        const ctx = audio.current;
+        if (ctx) {
+          // A silent buffer played inside the gesture fully unlocks output on older iOS.
+          const source = ctx.createBufferSource();
+          source.buffer = ctx.createBuffer(1, 1, 22050);
+          source.connect(ctx.destination);
+          source.start();
+        }
       } catch {
         audio.current = null;
       }
-      const s = synth();
-      if (!s) return;
-      s.cancel();
-      speakNow(firstLine);
+      if (firstLine) say(firstLine, { interrupt: true });
+      // Warm the cache so later lines start without a fetch.
+      for (const text of CLIPS) void load(text);
     },
-    [speakNow],
+    [load, say],
   );
 
   const toggle = useCallback(() => {
@@ -186,22 +230,23 @@ export function useVoiceGuide() {
       /* Private mode: the choice lasts for this visit. */
     }
     if (next) {
-      // This tap is a user gesture too, so it can (re)unlock speech and sound.
+      // This tap is a user gesture too, so it can (re)unlock sound.
       setStatus('unknown');
-      if (startCheck.current) clearTimeout(startCheck.current);
-      startCheck.current = null;
-      prime('Voice coach on.');
-    } else stop();
-  }, [prime, stop]);
+      prime(VOICE_ON_LINE);
+    } else halt();
+  }, [halt, prime]);
 
   useEffect(
     () => () => {
-      stop();
-      if (startCheck.current) clearTimeout(startCheck.current);
+      halt();
       void audio.current?.close().catch(() => undefined);
+      audio.current = null;
     },
-    [stop],
+    [halt],
   );
 
-  return { supported: synth() !== null, on, status, say, beep, busy, stop, prime, toggle };
+  const supported =
+    typeof window !== 'undefined' &&
+    ('AudioContext' in window || 'webkitAudioContext' in window || synth() !== null);
+  return { supported, on, status, say, beep, busy, stop: halt, prime, toggle };
 }

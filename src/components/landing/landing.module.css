@@ -3623,6 +3623,16 @@
     ),
     transparent;
 }
+.scanSection {
+  background:
+    radial-gradient(
+      50% 60% at 78% 40%,
+      color-mix(in srgb, var(--lx-lime) 12%, transparent),
+      transparent 70%
+    ),
+    var(--lx-bg);
+  border-top: 1px solid var(--lx-line);
+}
 .labSection {
   background:
     radial-gradient(

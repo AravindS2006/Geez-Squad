@@ -195,7 +195,8 @@ test('member stories, celebrity sessions and squad videos open in the story play
   await expect(tile).toBeFocused();
 
   await page.getByRole('button', { name: 'Watch the sessions' }).click();
-  await expect(page.getByRole('dialog', { name: 'Slay with Sri' })).toBeVisible();
+  // Celebrity sessions only: the Slay with Sri cinematic shot is squad life, not a celebrity.
+  await expect(page.getByRole('dialog', { name: 'Deepa Balu' })).toBeVisible();
   await page.getByRole('button', { name: 'Close video' }).click();
 
   const filters = page.getByRole('group', { name: 'Filter squad videos' });

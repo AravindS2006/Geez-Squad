@@ -50,6 +50,7 @@ import { interleaveReels } from '@/lib/landing-videos';
 import { SiteTracker } from '@/components/site-tracker';
 import { MotionGovernor } from '@/components/landing/motion-governor';
 import { GeezLogo } from '@/components/geez-logo';
+import { ScanTeaser } from '@/components/landing/scan-teaser';
 import s from '@/components/landing/landing.module.css';
 
 const OVERRIDES = new Set<string>([
@@ -163,6 +164,7 @@ export default async function Home({
           <nav aria-label="Main navigation" className={s.nav}>
             <a href="#about">About</a>
             <a href="#programs">Programs</a>
+            <a href="#scan">Fitness check</a>
             <a href="#lab">Fitness Lab</a>
             <a href="#coaches">Coaches</a>
             <a href="#stories">Results</a>
@@ -215,9 +217,9 @@ export default async function Home({
                 <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
                   Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
                 </AssistantButton>
-                <a className={s.ctaGhostLarge} href="#lab">
-                  <Gauge size={18} aria-hidden="true" /> Take the 5-min mobility test
-                </a>
+                <Link className={s.ctaGhostLarge} href="/scan">
+                  <ScanLine size={18} aria-hidden="true" /> Free fitness check
+                </Link>
               </div>
               <ul className={s.proof} aria-label="Why Geez Squad">
                 <li>
@@ -378,6 +380,14 @@ export default async function Home({
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section
+            className={`${s.section} ${s.scanSection}`}
+            id="scan"
+            aria-labelledby="scan-title"
+          >
+            <ScanTeaser />
           </section>
 
           <section className={`${s.section} ${s.labSection}`} id="lab" aria-labelledby="lab-title">

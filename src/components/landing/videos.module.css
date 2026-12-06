@@ -36,6 +36,11 @@
 .starsLoop {
   animation: starsFade 1.2s var(--ease) both;
 }
+/* A portrait reel stretched across the band: blur it into a backdrop instead of upscaling. */
+.starsBackdrop[data-soft] :is(.starsPoster, .starsLoop) {
+  filter: blur(18px) saturate(1.15);
+  transform: scale(1.12);
+}
 @keyframes starsFade {
   from {
     opacity: 0;

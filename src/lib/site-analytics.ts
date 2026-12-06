@@ -10,7 +10,7 @@
  */
 import { z } from 'zod';
 
-export const SITE_PATHS = ['/', '/coaches'] as const;
+export const SITE_PATHS = ['/', '/coaches', '/scan'] as const;
 export type SitePath = (typeof SITE_PATHS)[number];
 
 /** Bytes per beacon. A view beacon is about 60 bytes; older tabs may still send more. */

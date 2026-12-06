@@ -1,0 +1,391 @@
+/*
+ * Geez Body Scan teaser on the landing page. The scanner panel stays dark in both landing
+ * themes (a camera lab look); the copy column follows the theme through the --lx-* tokens.
+ */
+.panel {
+  --sc-ink: #f8f4ec;
+  --sc-dim: #bcb6a9;
+  --sc-bg: #07080a;
+  --sc-line: rgb(255 244 222 / 12%);
+  --sc-glow: #e4be72;
+  --sc-ok: #9be7a8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.copy {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--lx-lime) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lx-lime) 12%, transparent);
+  color: var(--lx-lime-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.title {
+  font-family: var(--font-athletic);
+  font-size: clamp(44px, 6.4vw, 92px);
+  font-weight: 400;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.title em {
+  font-family: var(--font-display);
+  font-style: italic;
+  text-transform: none;
+  background: var(--lx-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lead {
+  max-width: 560px;
+  color: var(--lx-muted);
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.6;
+}
+.facts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: var(--lx-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.facts svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--lx-lime-ink);
+}
+.facts strong {
+  color: var(--lx-text);
+}
+.actions {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 4px;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--lx-gold);
+  color: var(--lx-ink);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--lx-gold-2) 35%, transparent);
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--lx-gold-2) 45%, transparent);
+}
+.small {
+  color: var(--lx-dim);
+  font-size: 13px;
+}
+
+/* ---------- the scanner stage ---------- */
+.stage {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-height: 620px;
+  overflow: hidden;
+  border: 1px solid var(--sc-line);
+  border-radius: 28px;
+  background:
+    radial-gradient(60% 50% at 50% 38%, rgb(228 190 114 / 18%), transparent 70%),
+    linear-gradient(180deg, #0d0e12, var(--sc-bg));
+  box-shadow:
+    0 40px 90px rgb(0 0 0 / 35%),
+    inset 0 0 0 1px rgb(255 255 255 / 3%);
+  color: var(--sc-ink);
+  isolation: isolate;
+}
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--sc-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sc-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(70% 70% at 50% 45%, #000 40%, transparent 100%);
+  opacity: 0.5;
+}
+.body {
+  position: absolute;
+  inset: 6% 18% 4%;
+  width: 64%;
+  height: 90%;
+}
+.bone {
+  stroke: var(--sc-glow);
+  stroke-width: 5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgb(228 190 114 / 70%));
+}
+.headRing {
+  fill: none;
+  stroke: var(--sc-glow);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 6px rgb(228 190 114 / 70%));
+}
+.joint {
+  fill: #fff;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jointPulse 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 140ms);
+}
+.guide {
+  stroke: var(--sc-ok);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  opacity: 0.85;
+}
+.sweep {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 22%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgb(228 190 114 / 22%) 85%,
+    rgb(248 227 174 / 85%)
+  );
+  border-bottom: 2px solid var(--lx-gold-1, #f8e3ae);
+  mix-blend-mode: screen;
+  animation: sweep 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  pointer-events: none;
+}
+.readout {
+  position: absolute;
+  top: var(--y);
+  display: grid;
+  gap: 2px;
+  min-width: 118px;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 244 222 / 16%);
+  border-radius: 14px;
+  background: rgb(10 10 14 / 72%);
+  backdrop-filter: blur(10px);
+  animation: float 5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.2s);
+}
+.readout small {
+  color: var(--sc-dim);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.readout b {
+  font-family: var(--font-athletic);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+.readout em {
+  color: var(--sc-ok);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.score {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(10 10 14 / 80%);
+}
+.score svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.scoreTrack,
+.scoreFill {
+  fill: none;
+  stroke-width: 8;
+}
+.scoreTrack {
+  stroke: rgb(255 255 255 / 10%);
+}
+.scoreFill {
+  stroke: var(--sc-glow);
+  stroke-linecap: round;
+  stroke-dasharray: 82 100;
+  animation: fill 2.4s var(--ease) both;
+}
+.score b {
+  margin-top: -6px;
+  font-family: var(--font-athletic);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1;
+}
+.score small {
+  position: absolute;
+  bottom: 26px;
+  color: var(--sc-dim);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sample {
+  position: absolute;
+  left: 5%;
+  bottom: 5%;
+  padding: 4px 10px;
+  border: 1px solid var(--sc-line);
+  border-radius: 999px;
+  color: var(--sc-dim);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- the eight tests ---------- */
+.tests {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tests li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--lx-line);
+  border-radius: 14px;
+  background: var(--lx-glass);
+  color: var(--lx-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.tests span {
+  color: var(--lx-lime-ink);
+  font-family: var(--font-athletic);
+  font-size: 20px;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateY(-30%);
+  }
+  to {
+    transform: translateY(380%);
+  }
+}
+@keyframes jointPulse {
+  50% {
+    transform: scale(1.35);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes fill {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+/* Quiet when off screen, calm on touch screens, still under reduced motion. */
+:global([data-asleep]) :is(.joint, .sweep, .readout) {
+  animation-play-state: paused;
+}
+:global([data-motion='lite']) :is(.joint, .readout) {
+  animation: none;
+}
+:global([data-motion='lite']) .readout {
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .joint,
+  .readout,
+  .sweep,
+  .scoreFill {
+    animation: none;
+  }
+  .sweep {
+    transform: translateY(160%);
+  }
+}
+
+@media (max-width: 960px) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
+  .stage {
+    width: min(100%, 460px);
+    justify-self: center;
+  }
+  .tests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .readout {
+    top: var(--y-phone);
+    min-width: 0;
+    padding: 8px 10px;
+  }
+  .readout b {
+    font-size: 22px;
+  }
+  .score {
+    width: 92px;
+  }
+  .score b {
+    font-size: 30px;
+  }
+  .score small {
+    bottom: 18px;
+    font-size: 9px;
+  }
+  .tests li {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,179 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The camera is a real MediaStream from a canvas; the pose worker is a deterministic fixture
+// that returns a standing person (front or side, switchable from the test). This proves the
+// guided flow, the report and the camera/worker lifecycle, not pose accuracy on real bodies.
+type ScanFixture = {
+  scanView: 'front' | 'side' | 'none';
+  cameraStopped: boolean;
+  workersTerminated: number;
+  framesAnalysed: number;
+};
+
+async function addScanFixture(page: Page) {
+  await page.addInitScript(() => {
+    const fixture = window as unknown as ScanFixture;
+    fixture.scanView = 'front';
+    fixture.cameraStopped = false;
+    fixture.workersTerminated = 0;
+    fixture.framesAnalysed = 0;
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 480;
+    const paint = () => {
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = `hsl(${(performance.now() / 20) % 360} 30% 30%)`;
+      context.fillRect(0, 0, 640, 480);
+      requestAnimationFrame(paint);
+    };
+    paint();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          const stream = canvas.captureStream(30);
+          for (const track of stream.getTracks()) {
+            const stop = track.stop.bind(track);
+            track.stop = () => {
+              fixture.cameraStopped = true;
+              stop();
+            };
+          }
+          return stream;
+        },
+      },
+    });
+    const v = (x: number, y: number) => ({ x, y, z: 0, visibility: 0.99, presence: 0.99 });
+    const pose = () => {
+      const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
+      const set = (i: number, x: number, y: number) => (p[i] = v(x, y));
+      if (fixture.scanView === 'front') {
+        set(0, 0.5, 0.12);
+        set(7, 0.53, 0.12);
+        set(8, 0.47, 0.12);
+        set(11, 0.6, 0.25);
+        set(12, 0.4, 0.25);
+        set(13, 0.62, 0.38);
+        set(14, 0.38, 0.38);
+        set(15, 0.63, 0.5);
+        set(16, 0.37, 0.5);
+        set(23, 0.56, 0.55);
+        set(24, 0.44, 0.55);
+        set(25, 0.56, 0.72);
+        set(26, 0.44, 0.72);
+        set(27, 0.56, 0.9);
+        set(28, 0.44, 0.9);
+      } else if (fixture.scanView === 'side') {
+        set(0, 0.53, 0.12);
+        set(7, 0.5, 0.12);
+        set(11, 0.5, 0.25);
+        set(12, 0.51, 0.25);
+        set(15, 0.5, 0.5);
+        set(23, 0.5, 0.55);
+        set(24, 0.505, 0.55);
+        set(25, 0.5, 0.72);
+        set(26, 0.505, 0.72);
+        set(27, 0.5, 0.9);
+        set(28, 0.505, 0.9);
+        set(29, 0.48, 0.92);
+        set(31, 0.54, 0.93);
+      }
+      return fixture.scanView === 'none' ? [] : [p];
+    };
+    class ScanWorker {
+      onmessage: ((event: { data: unknown }) => void) | null = null;
+      onerror = null;
+      postMessage(data: { type: string; bitmap?: ImageBitmap; width?: number; height?: number }) {
+        if (data.type === 'init')
+          setTimeout(
+            () => this.onmessage?.({ data: { type: 'ready', variant: 'full', delegate: 'CPU' } }),
+            20,
+          );
+        if (data.type === 'frame')
+          setTimeout(() => {
+            fixture.framesAnalysed += 1;
+            this.onmessage?.({
+              data: {
+                type: 'result',
+                poses: pose(),
+                width: data.width,
+                height: data.height,
+                bitmap: data.bitmap,
+              },
+            });
+          }, 30);
+      }
+      terminate() {
+        fixture.workersTerminated += 1;
+      }
+    }
+    (window as unknown as { Worker: unknown }).Worker = ScanWorker;
+  });
+}
+
+test('the landing page leads to the body scan', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#scan');
+  await expect(section.getByRole('heading', { name: /scanned/i })).toBeVisible();
+  await expect(section.getByRole('link', { name: /start my body scan/i })).toHaveAttribute(
+    'href',
+    '/scan',
+  );
+  await expect(page.getByRole('link', { name: /free ai body scan/i })).toHaveAttribute(
+    'href',
+    '/scan',
+  );
+});
+
+test('guided scan: position, countdown, capture, report, camera released', async ({ page }) => {
+  await addScanFixture(page);
+  await page.goto('/scan');
+  await expect(page.getByRole('heading', { name: /know your body/i })).toBeVisible();
+  await page.getByRole('button', { name: /start the scan/i }).click();
+
+  const scanner = page.getByRole('region', { name: 'Body scan camera' });
+  await expect(scanner.getByRole('heading', { name: 'Posture · front' })).toBeVisible();
+  // Framed, then 3-2-1, then a 4 second capture that ends on its own.
+  await expect(scanner.getByText('Posture · front done')).toBeVisible({ timeout: 15000 });
+  await expect(scanner.getByText(/Shoulder level/)).toBeVisible();
+
+  // The next test needs a side view: a front pose is held back with a hint.
+  await expect(scanner.getByRole('heading', { name: 'Posture · side' })).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(scanner.getByRole('status').first()).toHaveText(/turn sideways/i);
+  await page.evaluate(() => ((window as unknown as ScanFixture).scanView = 'side'));
+  await expect(scanner.getByText('Posture · side done')).toBeVisible({ timeout: 15000 });
+
+  // Losing the person during framing keeps the test waiting rather than inventing data.
+  await expect(scanner.getByRole('heading', { name: 'Overhead reach' })).toBeVisible({
+    timeout: 5000,
+  });
+  await page.evaluate(() => ((window as unknown as ScanFixture).scanView = 'none'));
+  await expect(scanner.getByRole('status').first()).toHaveText(/step into the frame/i);
+
+  await scanner.getByRole('button', { name: /see my report/i }).click();
+  const report = page.getByRole('article');
+  await expect(report.getByRole('heading', { level: 1 })).toContainText(/report/i);
+  await expect(report.getByRole('region', { name: 'Scores by area' })).toContainText('Posture');
+  await expect(report.getByRole('row', { name: /Shoulder level/ })).toBeVisible();
+  await expect(report.getByText(/Skipped: .*Overhead reach/)).toBeVisible();
+  await expect(report.getByRole('link', { name: /send my results/i })).toHaveAttribute(
+    'href',
+    /wa\.me/,
+  );
+
+  const state = await page.evaluate(() => {
+    const { framesAnalysed, cameraStopped, workersTerminated } = window as unknown as ScanFixture;
+    return { framesAnalysed, cameraStopped, workersTerminated };
+  });
+  expect(state.framesAnalysed).toBeGreaterThan(20);
+  expect(state.cameraStopped).toBe(true);
+  expect(state.workersTerminated).toBeGreaterThan(0);
+
+  // The result is remembered on this device for the next scan.
+  await report.getByRole('button', { name: /scan again/i }).click();
+  await expect(scanner).toBeVisible();
+  await scanner.getByRole('button', { name: 'Stop the scan' }).click();
+  await expect(page.getByText(/Your last scan on this device/)).toBeVisible();
+});

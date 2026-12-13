@@ -68,13 +68,9 @@ const headline = Barlow_Condensed({
 function Wordmark() {
   return (
     <span className={c.wordmark}>
-      <svg width="52" height="34" viewBox="0 0 56 34" fill="currentColor" aria-hidden>
-        <g transform="translate(10 2) skewX(-16)">
-          <path d="M0 8 8 0H24V7H10L7 10V23H17V18H12V12H24V30H0Z" />
-          <path d="M27 7 34 0H47V7H34V12H47V23L40 30H27V23H40V18H27Z" />
-        </g>
-      </svg>
-      Geez Squad
+      <span>
+        Geez <span>Squad</span>
+      </span>
     </span>
   );
 }

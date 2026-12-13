@@ -6,6 +6,8 @@ datasource db {
   url = env("DATABASE_URL")
 }
 model User {
+  feedbackGiven ClientFeedback[] @relation("feedbackClient")
+  feedbackReceived ClientFeedback[] @relation("feedbackCoach")
   id String @id
   name String
   email String @unique
@@ -116,6 +118,7 @@ model RateLimit {
   lastRequest BigInt
 }
 model Studio {
+  feedback ClientFeedback[]
   coachingFeatures Json?
   id String @id @default(cuid())
   name String
@@ -263,6 +266,15 @@ model StudioEnquiry {
 }
 
 model StudioStaff {
+  birthDate String @default("")
+  gender String @default("")
+  currentAddress String @default("")
+  emergencyPhone String @default("")
+  certification String @default("")
+  identityProof String @default("")
+  joinedOn String @default("")
+  experienceYears String @default("")
+
   id String @id @default(cuid())
   studioId String
   name String
@@ -807,4 +819,50 @@ model SiteEvent {
   @@index([studioId, kind, day])
   @@index([studioId, createdAt])
   @@index([createdAt])
+}
+
+model ClientFeedback {
+  id String @id @default(uuid())
+  studioId String
+  clientId String
+  coachId String
+  sessionId String
+  coachRating Int
+  communicationRating Int
+  workoutRating Int
+  personalAttentionRating Int
+  progressRating Int
+  explanationRating Int
+  motivationRating Int
+  overallRating Int
+  recommendCoach Boolean?
+  comments String
+  anonymous Boolean
+  createdAt DateTime @default(now())
+  status String @default("submitted")
+  studio Studio @relation(fields:[studioId], references:[id], onDelete:Cascade)
+  client User @relation("feedbackClient",fields:[clientId], references:[id], onDelete:Cascade)
+  coach User @relation("feedbackCoach",fields:[coachId], references:[id], onDelete:Cascade)
+  tags ClientFeedbackTag[]
+  reply CoachFeedbackResponse?
+  @@unique([clientId,sessionId])
+  @@index([studioId,coachId])
+}
+
+model ClientFeedbackTag {
+  id String @id @default(uuid())
+  feedbackId String
+  category String
+  tag String
+  feedback ClientFeedback @relation(fields:[feedbackId],references:[id],onDelete:Cascade)
+  @@unique([feedbackId,category,tag])
+}
+
+model CoachFeedbackResponse {
+  id String @id @default(uuid())
+  feedbackId String @unique
+  coachId String
+  response String
+  respondedAt DateTime @default(now())
+  feedback ClientFeedback @relation(fields:[feedbackId],references:[id],onDelete:Cascade)
 }

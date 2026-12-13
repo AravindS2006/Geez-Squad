@@ -139,9 +139,9 @@ describe('assistant flow', () => {
     const rows = assistantSummary(answers, 'Asia/Kolkata', now);
     expect(rows.map((row) => row.label)).toEqual(['Name', 'Phone', 'Goal', 'Height', 'Weight']);
     const message = assistantMessage(answers, 'Asia/Kolkata', now);
-    expect(message).toContain('• Phone: +91 98765 43210');
-    expect(message).toContain('• Height: 160 cm');
-    expect(message).toContain('Please call me back on +91 98765 43210.');
+    expect(message).toContain('📱 Phone: +91 98765 43210');
+    expect(message).toContain('📏 Height: 160 cm');
+    expect(message).toContain('Please call me back on: +91 98765 43210.');
     expect(
       assistantMessage({ ...answers, callback: undefined }, 'Asia/Kolkata', now),
     ).not.toContain('call me back');
@@ -190,11 +190,11 @@ describe('assistant flow', () => {
       'Europe/London',
       now,
     );
-    expect(message).toContain('free trial session');
-    expect(message).toContain('• Name: Sam');
+    expect(message).toContain('FREE TRIAL SESSION');
+    expect(message).toContain('👤 Name: Sam');
     expect(message).toContain('• Program: Yoga & mobility');
-    expect(message).toContain('• Train: Online, from anywhere');
-    expect(message).toContain('Evening, 5 PM – 9 PM IST');
+    expect(message).toContain('🌐 Training Mode: Online (Train from anywhere)');
+    expect(message).toContain('Evening (5:00 PM – 9:00 PM IST)');
     expect(message).toContain('London time');
     expect(assistantMessage({ intent: 'office' }, 'Asia/Kolkata', now)).not.toContain('Based in');
   });
@@ -240,7 +240,9 @@ describe('assistant: day and time', () => {
     const answers = { intent: 'demo' as const, day: '2026-12-02', slot: 'evening', name: 'Asha' };
     const rows = assistantSummary(answers, 'Asia/Kolkata', now);
     expect(rows.map((row) => row.label)).toEqual(['Name', 'Preferred day', 'Preferred time']);
-    expect(assistantMessage(answers, 'Asia/Kolkata', now)).toContain('• Preferred day: Wed 2 Dec');
+    expect(assistantMessage(answers, 'Asia/Kolkata', now)).toContain(
+      '📅 Preferred Day: Wednesday, 2 December',
+    );
   });
   it('asks for the day on the same step as the time, so requests stay short', () => {
     const slot = assistantSteps('demo', 'Asia/Kolkata', now).find((step) => step.id === 'slot');
@@ -325,4 +327,45 @@ describe('challenge pass', () => {
     expect(ics).toContain('LOCATION:Geez Squad\\, Saligramam\\, Chennai');
     expect(passCode(() => 0)).toBe('AAAAA');
   });
+});
+
+it('formats the full IST trial enquiry with visitor details', () => {
+  expect(
+    assistantMessage(
+      {
+        intent: 'demo',
+        name: 'Asha',
+        phone: '+91 98765 43210',
+        callback: 'yes',
+        place: 'online',
+        goal: 'fat-loss',
+        heightCm: '170',
+        weightKg: '70',
+        day: '2026-12-12',
+        slot: 'early',
+      },
+      'Asia/Kolkata',
+      now,
+    ),
+  ).toBe(`💪 Hi Geez Squad!
+
+👋 I would like to book a FREE TRIAL SESSION!
+
+📋 My Details
+
+👤 Name: Asha
+📱 Phone: +91 98765 43210
+🌐 Training Mode: Online (Train from anywhere)
+🎯 Fitness Goal: Lose Fat
+📏 Height: 170 cm
+⚖️ Weight: 70 kg
+
+📅 Preferred Day: Saturday, 12 December
+⏰ Preferred Time: Early Morning (6:00 AM – 9:00 AM IST)
+
+📞 Please call me back on: +91 98765 43210.
+
+🔥 Looking forward to starting my fitness journey with Geez Squad!
+
+Small Steps. Stronger Tomorrows. 🚀`);
 });

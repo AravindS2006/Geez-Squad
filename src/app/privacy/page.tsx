@@ -53,6 +53,19 @@ export default function PrivacyPage() {
         self-reported values. Your check-ins are available to you and your coach; private coach
         notes are visible only to the coach.
       </p>
+      <h2>Session feedback</h2>
+      <p>
+        Feedback is linked to your account to enforce one submission per completed session. You can
+        edit for 24 hours or until your coach replies, whichever comes first. Studio admins may see
+        and export your identity and comments to follow up on concerns. A local English sentiment
+        estimate helps flag comments for human review.
+      </p>
+      <p>
+        If you choose anonymous feedback, your rated coach, including a coach with admin access,
+        receives ratings, tags and recommendation in batches from at least three clients. Your name,
+        comments, session and submission time are withheld from that coach. Only the rated coach can
+        send a response. Your anonymity choice cannot be changed after submission.
+      </p>
       <h2>Nutrition sharing</h2>
       <p>
         Nutrition journals contain food, water, optional member-entered nutrition values,

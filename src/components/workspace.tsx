@@ -100,6 +100,7 @@ import { StudioOwnership, StudioRequests } from './studio-lifecycle';
 import { SessionReports } from './session-reports';
 import { WeeklyProgress } from './weekly-report';
 import { Community } from './community';
+import { Feedback } from './feedback';
 import { Messages } from './messages';
 import { ShowcaseManager } from './showcase-manager';
 import { SiteTraffic } from './site-traffic';
@@ -131,6 +132,7 @@ const nav = [
   { id: 'practice', name: 'Practice', icon: ScanLine },
   { id: 'reports', name: 'Session reports', icon: ClipboardList },
   { id: 'weekly', name: 'Weekly progress', icon: TrendingUp },
+  { id: 'feedback', name: 'Feedback', icon: ClipboardPen },
   { id: 'community', name: 'Community', icon: Sparkles },
   { id: 'messages', name: 'Messages', icon: MessageCircle },
   { id: 'showcase', name: 'Showcase', icon: Images },
@@ -274,7 +276,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             'practice',
           ],
         },
-        { name: 'Squad', items: ['community', 'messages'] },
+        { name: 'Squad', items: ['feedback', 'community', 'messages'] },
         {
           name: 'Administration',
           items: ['enquiries', 'staff', 'studio-details', 'showcase', 'site-traffic'],
@@ -287,7 +289,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             items: ['coaching', 'floor', 'clients', 'sessions', 'reports', 'check-ins', 'classes'],
           },
           { name: 'Training & progress', items: ['plans', 'analytics', 'nutrition', 'practice'] },
-          { name: 'Squad', items: ['community', 'messages'] },
+          { name: 'Squad', items: ['feedback', 'community', 'messages'] },
         ]
       : [
           { name: 'Your studio', items: ['dashboard', 'profile', 'benefits', 'sessions'] },
@@ -295,7 +297,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             name: 'Your training',
             items: ['weekly', 'plans', 'practice', 'analytics', 'nutrition'],
           },
-          { name: 'Squad', items: ['community', 'messages'] },
+          { name: 'Squad', items: ['feedback', 'community', 'messages'] },
         ];
   if (coach && trainee && !data.demo)
     navigationGroups.push({ name: 'Your membership', items: ['benefits'] });
@@ -349,6 +351,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'benefits',
       'reports',
       'weekly',
+      'feedback',
       'community',
       'messages',
       'showcase',
@@ -1589,6 +1592,9 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                 go('practice');
               }}
             />
+          )}
+          {activeView === 'feedback' && (
+            <Feedback admin={admin} coach={coach} trainee={trainee} demo={!!data.demo} />
           )}
           {activeView === 'community' && <Community workspace={data} />}
           {activeView === 'showcase' && admin && <ShowcaseManager demo={data.demo} />}

@@ -86,6 +86,13 @@ async function handleGET() {
           where: { userId: user.id },
           orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
         }),
+        feedbackGiven: await db.clientFeedback.findMany({
+          where: { clientId: user.id },
+          include: {
+            tags: { select: { category: true, tag: true } },
+            reply: { select: { response: true, respondedAt: true } },
+          },
+        }),
         studioRoles: await db.studioRoleGrant.findMany({
           where: { userId: user.id },
           select: { role: true, status: true, grantedAt: true, studio: { select: { name: true } } },

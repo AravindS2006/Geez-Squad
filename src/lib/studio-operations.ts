@@ -101,6 +101,22 @@ export const operationsSchema = z.discriminatedUnion('action', [
     phone,
     role: text.min(2),
     specialty: text,
+    birthDate: date.or(z.literal('')).optional(),
+    gender: text.optional(),
+    currentAddress: text.optional(),
+    emergencyPhone: phone.optional(),
+    certification: text.optional(),
+    identityProof: text
+      .regex(
+        /^(?:[\p{L} .-]+ [a-zA-Z0-9]{4})?$/u,
+        'Enter the ID type and only the last four characters, such as Passport 1234.',
+      )
+      .optional(),
+    joinedOn: date.or(z.literal('')).optional(),
+    experienceYears: z
+      .string()
+      .regex(/^(?:[0-9]{1,2})?$/)
+      .optional(),
     status: z.enum(['active', 'inactive']),
   }),
   z.object({
@@ -168,6 +184,15 @@ export type StudioStaff = {
   phone: string;
   role: string;
   specialty: string;
+  birthDate?: string;
+  gender?: string;
+  currentAddress?: string;
+  emergencyPhone?: string;
+  certification?: string;
+  identityProof?: string;
+  joinedOn?: string;
+  experienceYears?: string;
+
   status: string;
 };
 export type OperationsData = {

@@ -462,6 +462,62 @@ export function assistantSummary(answers: AssistantAnswers, zone: string, now: D
 /** The WhatsApp (or email) message for a finished conversation. */
 export function assistantMessage(answers: AssistantAnswers, zone: string, now: Date) {
   const intent = answers.intent ?? 'office';
+  if (intent === 'demo') {
+    const labels: Record<string, string> = {
+      Name: '👤 Name',
+      Phone: '📱 Phone',
+      Train: '🌐 Training Mode',
+      Goal: '🎯 Fitness Goal',
+      Height: '📏 Height',
+      Weight: '⚖️ Weight',
+      'Preferred day': '📅 Preferred Day',
+      'Preferred time': '⏰ Preferred Time',
+    };
+    const lines = [
+      '💪 Hi Geez Squad!',
+      '',
+      '👋 I would like to book a FREE TRIAL SESSION!',
+      '',
+      '📋 My Details',
+      '',
+    ];
+    for (const row of assistantSummary(answers, zone, now)) {
+      let value = row.value;
+      if (row.label === 'Train' && answers.place === 'online')
+        value = 'Online (Train from anywhere)';
+      if (row.label === 'Goal' && answers.goal === 'fat-loss') value = 'Lose Fat';
+      if (row.label === 'Preferred day' && answers.day) {
+        lines.push('');
+        value = new Date(answers.day + 'T12:00:00Z')
+          .toLocaleDateString('en-GB', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            timeZone: 'UTC',
+          })
+          .replace(/^(\w+) /, '$1, ');
+      }
+      if (row.label === 'Preferred time')
+        value = value
+          .replace(
+            /^([^,]+), /,
+            (_, name: string) => name.replace(/\b\w/g, (c) => c.toUpperCase()) + ' (',
+          )
+          .replace(/(?<![:\d])(\d+) (AM|PM)/g, '$1:00 $2')
+          .replace(' IST', ' IST)');
+      lines.push(`${labels[row.label] ?? '• ' + row.label}: ${value}`);
+    }
+    if (answers.callback === 'yes' && answers.phone)
+      lines.push('', `📞 Please call me back on: ${answers.phone}.`);
+    if (answers.question?.trim()) lines.push('', answers.question.trim());
+    return [
+      ...lines,
+      '',
+      '🔥 Looking forward to starting my fitness journey with Geez Squad!',
+      '',
+      'Small Steps. Stronger Tomorrows. 🚀',
+    ].join('\n');
+  }
   const lines = [`Hi Geez Squad! 👋 ${OPENERS[intent]}`];
   for (const row of assistantSummary(answers, zone, now))
     lines.push(`• ${row.label}: ${row.value}`);

@@ -146,6 +146,8 @@ function outcome(result: Awaited<ReturnType<typeof poll>>) {
 }
 
 beforeAll(async () => {
+  // Create the disposable SQLite file explicitly for engines that require an existing path.
+  appendFileSync(fx.file, '');
   const migrate = spawnSync(
     process.execPath,
     // The schema the generated client was built from (it can run ahead of this branch's

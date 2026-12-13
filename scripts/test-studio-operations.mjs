@@ -378,11 +378,26 @@ try {
         phone: '',
         role: 'Trainer',
         specialty: 'Strength',
+        birthDate: '1990-04-12',
+        gender: 'Female',
+        currentAddress: 'Fixture street',
+        emergencyPhone: '1234567890',
+        certification: 'Fitness test',
+        identityProof: 'Test 1234',
+        joinedOn: today,
+        experienceYears: '6',
         status: 'active',
       })
     ).status,
     200,
     'staff directory saved',
+  );
+  const directory = (await a.call('/api/studio-operations')).data.staff;
+  check(directory.find((s) => s.name === 'Staff Test').experienceYears, '6', 'experience retained');
+  check(
+    directory.find((s) => s.name === 'Staff Test').identityProof,
+    'Test 1234',
+    'ID reference retained',
   );
   check(
     (

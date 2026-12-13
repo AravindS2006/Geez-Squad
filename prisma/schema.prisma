@@ -266,6 +266,8 @@ model StudioEnquiry {
 }
 
 model StudioStaff {
+  showcaseKey String?
+  @@unique([studioId, showcaseKey])
   birthDate String @default("")
   gender String @default("")
   currentAddress String @default("")

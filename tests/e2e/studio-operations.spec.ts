@@ -150,3 +150,25 @@ test('new studio pages meet automated accessibility checks', async ({ page }) =>
   );
   expect(issues).toEqual([]);
 });
+
+test('Team links a coach and validates mobile numbers on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/demo?view=staff');
+  await page.getByRole('button', { name: 'Add coach or staff' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Showcase coach').selectOption({ index: 1 });
+  const name = await dialog.getByLabel('Full name').inputValue();
+  expect(name).toBeTruthy();
+  await dialog.getByLabel('Gender').selectOption('Female');
+  const phone = dialog.getByLabel('Phone', { exact: true });
+  await phone.fill('9999999999');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(phone).toHaveJSProperty('willValidate', true);
+  await expect(dialog).toBeVisible();
+  await phone.fill('8362941750');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.locator('.ops-staff-card').filter({ hasText: name })).toContainText('Showcase');
+  await page.getByRole('button', { name: 'Edit ' + name, exact: true }).click();
+  await expect(dialog.getByLabel('Gender')).toHaveValue('Female');
+  await expect(dialog.getByLabel('Showcase coach')).not.toHaveValue('');
+});

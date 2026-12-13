@@ -1,9 +1,25 @@
+import { teamProfiles } from './showcase';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(100);
 const text = z.string().trim().max(160);
 const email = z.union([z.email().max(254), z.literal('')]).transform((v) => v.toLowerCase());
 const phone = z.string().trim().max(30);
+export const genders = ['Female', 'Male', 'Non-binary', 'Other', 'Prefer not to say'] as const;
+export const mobileHint =
+  'Enter a 10-digit Indian mobile number starting with 6–9. Avoid repeated digits and sequences.';
+export function validMobile(value: string) {
+  return (
+    /^[6-9]\d{9}$/.test(value) &&
+    !/^(\d{1,2}|\d{5})\1+$/.test(value) &&
+    !'01234567890123456789'.includes(value) &&
+    !'98765432109876543210'.includes(value)
+  );
+}
+const staffPhone = z
+  .string()
+  .trim()
+  .refine((v) => !v || validMobile(v), mobileHint);
 const date = z.iso.date();
 export const MAX_REPEAT_WEEKS = 12;
 const WEEK_MS = 7 * 86400000;
@@ -17,116 +33,125 @@ export function weeklyOccurrences(startsAt: string, repeatWeeks = 1) {
     new Date(first + i * WEEK_MS).toISOString(),
   );
 }
-export const operationsSchema = z.discriminatedUnion('action', [
-  z.object({
-    action: z.literal('memberAccess'),
-    memberId: id,
-    operation: z.enum(['resend', 'sendEmail', 'restore', 'withdraw']),
-  }),
-  z.object({
-    action: z.literal('studioClass'),
-    hostId: id.optional(),
-    id: id.optional(),
-    title: text.min(2),
-    trainer: text.min(2),
-    location: text.min(2),
-    startsAt: z.iso.datetime(),
-    duration: z.number().int().min(10).max(240),
-    capacity: z.number().int().min(1).max(100),
-    status: z.enum(['scheduled', 'completed', 'cancelled']),
-    /** New scheduled classes only: create this many weekly occurrences (all or none). */
-    repeatWeeks: z.number().int().min(1).max(MAX_REPEAT_WEEKS).optional(),
-  }),
-  z.object({
-    action: z.literal('booking'),
-    classId: id,
-    memberId: id,
-    status: z.enum(['booked', 'cancelled']),
-  }),
-  z.object({
-    action: z.literal('member'),
-    id: id.optional(),
-    name: text.min(2),
-    email,
-    phone,
-    goal: text,
-    joinedOn: date,
-    status: z.enum(['active', 'paused', 'archived']),
-    offerId: id.optional(),
-    startsOn: date.optional(),
-  }),
-  z.object({
-    action: z.literal('offer'),
-    id: id.optional(),
-    name: text.min(2),
-    description: z.string().trim().max(400),
-    durationDays: z.number().int().min(1).max(730),
-    pricePaise: z.number().int().min(0).max(100000000),
-    active: z.boolean(),
-  }),
-  z.object({ action: z.literal('term'), memberId: id, offerId: id, startsOn: date }),
-  z.object({ action: z.literal('cancelTerm'), id }),
-  z.object({
-    action: z.literal('payment'),
-    id: z.uuid(),
-    termId: id,
-    amountPaise: z.number().int().min(1).max(100000000),
-    paidOn: date,
-    method: z.enum(['UPI', 'Cash', 'Card', 'Bank transfer']),
-    reference: text,
-  }),
-  z.object({ action: z.literal('attendance'), memberId: id, date }),
-  z.object({
-    action: z.literal('removeAttendance'),
-    memberId: id,
-    date,
-    reason: z.string().trim().min(5).max(300),
-  }),
-  z.object({
-    action: z.literal('enquiry'),
-    id: id.optional(),
-    name: text.min(2),
-    phone: phone.min(3),
-    interest: text.min(2),
-    source: z.enum(['Walk-in', 'Referral', 'Instagram', 'Website', 'Other']),
-    stage: z.enum(['new', 'contacted', 'trial', 'won', 'lost']),
-    followUpOn: date,
-    note: z.string().trim().max(1000),
-  }),
-  z.object({
-    action: z.literal('staff'),
-    id: id.optional(),
-    name: text.min(2),
-    email,
-    phone,
-    role: text.min(2),
-    specialty: text,
-    birthDate: date.or(z.literal('')).optional(),
-    gender: text.optional(),
-    currentAddress: text.optional(),
-    emergencyPhone: phone.optional(),
-    certification: text.optional(),
-    identityProof: text
-      .regex(
-        /^(?:[\p{L} .-]+ [a-zA-Z0-9]{4})?$/u,
-        'Enter the ID type and only the last four characters, such as Passport 1234.',
-      )
-      .optional(),
-    joinedOn: date.or(z.literal('')).optional(),
-    experienceYears: z
-      .string()
-      .regex(/^(?:[0-9]{1,2})?$/)
-      .optional(),
-    status: z.enum(['active', 'inactive']),
-  }),
-  z.object({
-    action: z.literal('details'),
-    name: text.min(2).max(80),
-    address: z.string().trim().max(400),
-    phone,
-    hours: text,
-  }),
-]);
+export const operationsSchema = z
+  .discriminatedUnion('action', [
+    z.object({
+      action: z.literal('memberAccess'),
+      memberId: id,
+      operation: z.enum(['resend', 'sendEmail', 'restore', 'withdraw']),
+    }),
+    z.object({
+      action: z.literal('studioClass'),
+      hostId: id.optional(),
+      id: id.optional(),
+      title: text.min(2),
+      trainer: text.min(2),
+      location: text.min(2),
+      startsAt: z.iso.datetime(),
+      duration: z.number().int().min(10).max(240),
+      capacity: z.number().int().min(1).max(100),
+      status: z.enum(['scheduled', 'completed', 'cancelled']),
+      /** New scheduled classes only: create this many weekly occurrences (all or none). */
+      repeatWeeks: z.number().int().min(1).max(MAX_REPEAT_WEEKS).optional(),
+    }),
+    z.object({
+      action: z.literal('booking'),
+      classId: id,
+      memberId: id,
+      status: z.enum(['booked', 'cancelled']),
+    }),
+    z.object({
+      action: z.literal('member'),
+      id: id.optional(),
+      name: text.min(2),
+      email,
+      phone,
+      goal: text,
+      joinedOn: date,
+      status: z.enum(['active', 'paused', 'archived']),
+      offerId: id.optional(),
+      startsOn: date.optional(),
+    }),
+    z.object({
+      action: z.literal('offer'),
+      id: id.optional(),
+      name: text.min(2),
+      description: z.string().trim().max(400),
+      durationDays: z.number().int().min(1).max(730),
+      pricePaise: z.number().int().min(0).max(100000000),
+      active: z.boolean(),
+    }),
+    z.object({ action: z.literal('term'), memberId: id, offerId: id, startsOn: date }),
+    z.object({ action: z.literal('cancelTerm'), id }),
+    z.object({
+      action: z.literal('payment'),
+      id: z.uuid(),
+      termId: id,
+      amountPaise: z.number().int().min(1).max(100000000),
+      paidOn: date,
+      method: z.enum(['UPI', 'Cash', 'Card', 'Bank transfer']),
+      reference: text,
+    }),
+    z.object({ action: z.literal('attendance'), memberId: id, date }),
+    z.object({
+      action: z.literal('removeAttendance'),
+      memberId: id,
+      date,
+      reason: z.string().trim().min(5).max(300),
+    }),
+    z.object({
+      action: z.literal('enquiry'),
+      id: id.optional(),
+      name: text.min(2),
+      phone: phone.min(3),
+      interest: text.min(2),
+      source: z.enum(['Walk-in', 'Referral', 'Instagram', 'Website', 'Other']),
+      stage: z.enum(['new', 'contacted', 'trial', 'won', 'lost']),
+      followUpOn: date,
+      note: z.string().trim().max(1000),
+    }),
+    z.object({
+      action: z.literal('staff'),
+      showcaseKey: z.string().min(1).max(160).nullable().optional(),
+      id: id.optional(),
+      name: text.min(2),
+      email,
+      phone: staffPhone,
+      role: text.min(2),
+      specialty: text,
+      birthDate: date.or(z.literal('')).optional(),
+      gender: z.enum([...genders, '']).optional(),
+      currentAddress: text.optional(),
+      emergencyPhone: staffPhone.optional(),
+      certification: text.optional(),
+      identityProof: text
+        .regex(
+          /^(?:[\p{L} .-]+ [a-zA-Z0-9]{4})?$/u,
+          'Enter the ID type and only the last four characters, such as Passport 1234.',
+        )
+        .optional(),
+      joinedOn: date.or(z.literal('')).optional(),
+      experienceYears: z
+        .string()
+        .regex(/^(?:[0-9]{1,2})?$/)
+        .optional(),
+      status: z.enum(['active', 'inactive']),
+    }),
+    z.object({
+      action: z.literal('details'),
+      name: text.min(2).max(80),
+      address: z.string().trim().max(400),
+      phone,
+      hours: text,
+    }),
+  ])
+  .superRefine((c, ctx) => {
+    if (c.action !== 'staff') return;
+    if (c.birthDate && c.birthDate >= studioToday())
+      ctx.addIssue({ code: 'custom', message: 'Date of birth must be in the past.' });
+    if (c.birthDate && c.joinedOn && c.joinedOn <= c.birthDate)
+      ctx.addIssue({ code: 'custom', message: 'Joining date must be after the date of birth.' });
+  });
 export type OperationsCommand = z.infer<typeof operationsSchema>;
 export type StudioMember = {
   primaryCoach?: { coachId: string; assignedAt: string | Date } | null;
@@ -178,6 +203,7 @@ export type StudioEnquiry = {
   note: string;
 };
 export type StudioStaff = {
+  showcaseKey?: string | null;
   id: string;
   name: string;
   email: string;
@@ -217,6 +243,7 @@ export type OperationsData = {
   attendance: StudioAttendance[];
   enquiries: StudioEnquiry[];
   staff: StudioStaff[];
+  profiles: ReturnType<typeof teamProfiles>;
 };
 export const money = (paise: number) =>
   new Intl.NumberFormat('en-IN', {
@@ -428,6 +455,8 @@ export function applyDemoOperation(
     case 'offer':
       return { ...data, offers: replace(data.offers, { ...c, id: c.id || newId }) };
     case 'staff':
+      if (c.showcaseKey && data.staff.some((s) => s.id !== c.id && s.showcaseKey === c.showcaseKey))
+        throw new Error('That profile is already linked.');
       return { ...data, staff: replace(data.staff, { ...c, id: c.id || newId }) };
     case 'enquiry':
       return { ...data, enquiries: replace(data.enquiries, { ...c, id: c.id || newId }) };
@@ -699,6 +728,7 @@ export function demoOperations(): OperationsData {
         note: 'Prefers morning classes.',
       },
     ],
+    profiles: teamProfiles([]),
     staff: [
       {
         id: 'staff-1',

@@ -5,6 +5,7 @@ import { requireStudio } from './studio-access';
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 import { db, isSqliteDatabase } from './db';
+import { teamProfiles, splitTags } from './showcase';
 import { ApiError } from './security';
 import {
   addDays,
@@ -23,6 +24,17 @@ import {
 } from './member-access';
 import { logEvent } from './logger';
 import { requestContext } from './request-log';
+
+async function directoryProfiles(client: Prisma.TransactionClient, studioId: string) {
+  const rows = await client.showcaseEntry.findMany({
+    where: { studioId, kind: 'coach' },
+    select: { id: true, name: true, role: true, tags: true, published: true },
+    orderBy: { position: 'asc' },
+  });
+  return teamProfiles(
+    rows.map((row) => ({ ...row, kind: 'coach' as const, tags: splitTags(row.tags) })),
+  );
+}
 
 /** Read windows keep the operations snapshot bounded as a studio accumulates history. */
 export const OPERATIONS_WINDOWS = {
@@ -142,6 +154,7 @@ export async function readOperations(studioId: string, now = new Date()): Promis
     attendance,
     enquiries,
     staff,
+    profiles: await directoryProfiles(db, studioId),
     studioClasses: studioClasses.map((s) => ({ ...s, startsAt: s.startsAt.toISOString() })),
   };
 }
@@ -592,6 +605,21 @@ export async function mutateOperations(studioId: string, actorId: string, c: Ope
             case 'staff': {
               const { action, id, ...fields } = c;
               if (id) await assertOwned('studioStaff', id);
+              if (fields.showcaseKey) {
+                if (
+                  !(await directoryProfiles(tx, studioId)).some((p) => p.key === fields.showcaseKey)
+                )
+                  throw new ApiError(
+                    400,
+                    'That coach is unavailable. Refresh Team and choose another profile.',
+                  );
+                const linked = await tx.studioStaff.findFirst({
+                  where: { studioId, showcaseKey: fields.showcaseKey },
+                  select: { id: true },
+                });
+                if (linked && linked.id !== id)
+                  throw new ApiError(409, 'That Showcase profile is already linked.');
+              }
               targetId = (
                 id
                   ? await tx.studioStaff.update({ where: { id }, data: fields })

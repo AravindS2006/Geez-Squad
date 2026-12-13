@@ -18,7 +18,6 @@ import {
   Pencil,
   Phone,
   Mail,
-  MapPin,
   Building2,
   Printer,
   RefreshCw,
@@ -27,6 +26,9 @@ import {
 import { Avatar, EmptyState, Modal } from './ui';
 import { fetchJson } from '@/lib/client';
 import {
+  genders,
+  validMobile,
+  mobileHint,
   addDays,
   ATTENDANCE_DAYS,
   applyDemoOperation,
@@ -40,8 +42,6 @@ import {
   type OperationsData,
   type OperationsCommand,
   type StudioMember,
-  type MembershipOffer,
-  type StudioEnquiry,
   type StudioStaff,
   type StudioPayment,
   managementInsights,
@@ -221,7 +221,12 @@ export function StudioOperations({
     setError('');
     let releasedBookings = 0;
     try {
-      const parsed = operationsSchema.parse(command);
+      const validation = operationsSchema.safeParse(command);
+      if (!validation.success) {
+        setError(validation.error.issues[0].message);
+        return false;
+      }
+      const parsed = validation.data;
       if (workspace.demo) setData(applyDemoOperation(data, parsed, crypto.randomUUID()));
       else {
         const result = await fetchJson<{ releasedBookings?: number }>('/api/studio-operations', {
@@ -368,7 +373,7 @@ export function StudioOperations({
       memberships: 'Create plan',
       payments: 'Record payment',
       enquiries: 'Add enquiry',
-      staff: 'Add directory staff',
+      staff: 'Add coach or staff',
     } as Record<string, string>
   )[view];
   function exportMembers() {
@@ -559,7 +564,8 @@ export function StudioOperations({
         role: str('role'),
         specialty: str('specialty'),
         birthDate: str('birthDate'),
-        gender: str('gender'),
+        gender: str('gender') as (typeof genders)[number] | '',
+        showcaseKey: str('showcaseKey') || null,
         currentAddress: str('currentAddress'),
         emergencyPhone: str('emergencyPhone'),
         certification: str('certification'),
@@ -570,6 +576,12 @@ export function StudioOperations({
         status: str('status') as 'active',
       });
   }
+  const visibleStaff =
+    view === 'staff'
+      ? data.staff
+          .filter((s) => matches(s.name, s.role, s.specialty, s.email, s.phone, s.status))
+          .sort((a, b) => a.status.localeCompare(b.status) || a.name.localeCompare(b.name))
+      : [];
   const editMember =
     editor?.kind === 'member' ? data.members.find((m) => m.id === editor.id) : undefined;
   const editOffer =
@@ -587,7 +599,7 @@ export function StudioOperations({
         term: 'Assign or renew membership',
         payment: 'Record a payment',
         enquiry: editor.id ? 'Update enquiry' : 'Add an enquiry',
-        staff: editor.id ? 'Edit staff member' : 'Add a staff member',
+        staff: editor.id ? 'Edit staff member' : 'Add coach or staff',
         receipt: 'Payment receipt',
       }[editor.kind]
     : '';
@@ -656,7 +668,7 @@ export function StudioOperations({
           />
         </label>
       )}
-      {view === 'staff' && !workspace.demo && <StudioTeam />}
+
       {notice && (
         <div className="ops-notice" role="status">
           <Check size={16} />
@@ -670,9 +682,6 @@ export function StudioOperations({
         <p className="inline-error" role="alert">
           {error}
         </p>
-      )}
-      {view === 'staff' && (
-        <OperationsInsights data={data} today={today} view={view} onNavigate={onNavigate} />
       )}
       {view === 'dashboard' && (
         <>
@@ -1481,49 +1490,69 @@ export function StudioOperations({
       )}
       {view === 'staff' && (
         <>
-          <p className="ops-context-note">
-            Your team directory. Staff records do not grant account access; the studio owner manages
-            these operations.
-          </p>
+          <div className="team-directory-heading">
+            <div>
+              <h2>Team directory</h2>
+              <p>
+                {visibleStaff.length} of {data.staff.length} people ·{' '}
+                {data.staff.filter((s) => s.status === 'active').length} active
+              </p>
+            </div>
+            <button className="button outline" onClick={() => onNavigate('showcase')}>
+              Manage Showcase <ArrowRight size={16} />
+            </button>
+          </div>
+          {query && !visibleStaff.length && data.staff.length > 0 && (
+            <p role="status">No matches. Try another name, role, email or number.</p>
+          )}
           <div className="ops-staff-grid">
-            {data.staff
-              .filter((s) => matches(s.name, s.role, s.specialty))
-              .map((s, i) => (
-                <section className="ops-card ops-staff-card" key={s.id}>
-                  <div className="ops-staff-top">
-                    <Avatar name={s.name} index={i} />
-                    <button
-                      className="icon-button"
-                      aria-label={`Edit ${s.name}`}
-                      onClick={() => open({ kind: 'staff', id: s.id })}
-                    >
-                      <Pencil size={16} />
-                    </button>
+            {visibleStaff.map((s, i) => (
+              <section className="ops-card ops-staff-card" key={s.id}>
+                <div className="ops-staff-top">
+                  <Avatar name={s.name} index={i} />
+                  <div>
+                    <h2>{s.name}</h2>
+                    <span className="ops-staff-role">{s.role}</span>
                   </div>
-                  <h2>{s.name}</h2>
-                  <span className="ops-staff-role">{s.role}</span>
-                  <p>{s.specialty || 'Part of your studio team'}</p>
-                  {(s.experienceYears || s.certification) && (
-                    <p>
-                      {[
-                        s.experienceYears && s.experienceYears + ' years of prior experience',
-                        s.certification,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
-                  <div className="ops-staff-contact">
-                    <Mail size={14} />
-                    {s.email || 'Email not added'}
-                  </div>
-                  <div className="ops-staff-contact">
-                    <Phone size={14} />
-                    {s.phone || 'Phone not added'}
-                  </div>
+                  <button
+                    className="icon-button"
+                    aria-label={`Edit ${s.name}`}
+                    onClick={() => open({ kind: 'staff', id: s.id })}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                </div>
+
+                <p>{s.specialty || 'Part of your studio team'}</p>
+                {(s.experienceYears || s.certification) && (
+                  <p>
+                    {[
+                      s.experienceYears && s.experienceYears + ' years of prior experience',
+                      s.certification,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+                <div className="ops-staff-contact">
+                  <Mail size={14} />
+                  {s.email || 'Email not added'}
+                </div>
+                <div className="ops-staff-contact">
+                  <Phone size={14} />
+                  {s.phone || 'Phone not added'}
+                </div>
+                <footer>
                   <Badge tone={s.status === 'active' ? 'green' : 'amber'}>{s.status}</Badge>
-                </section>
-              ))}
+                  {s.showcaseKey && (
+                    <span>
+                      Showcase ·{' '}
+                      {data.profiles.find((p) => p.key === s.showcaseKey)?.name || 'Check link'}
+                    </span>
+                  )}
+                </footer>
+              </section>
+            ))}
           </div>
           {!data.staff.length && (
             <EmptyState
@@ -1531,11 +1560,13 @@ export function StudioOperations({
               text="Add trainers and studio staff to your directory."
               action={
                 <button className="button dark" onClick={() => open({ kind: 'staff' })}>
-                  Add staff member
+                  Add coach or staff
                 </button>
               }
             />
           )}
+          {!workspace.demo && <StudioTeam />}
+          <OperationsInsights data={data} today={today} view={view} onNavigate={onNavigate} />
         </>
       )}
       {view === 'studio-details' && (
@@ -2124,120 +2155,12 @@ export function StudioOperations({
               )}
               {editor.kind === 'staff' && (
                 <>
-                  <Field label="Coach / staff full name">
-                    <input
-                      name="name"
-                      required
-                      minLength={2}
-                      maxLength={160}
-                      defaultValue={editStaff?.name}
-                    />
-                  </Field>
-                  <div className="ops-form-grid">
-                    <Field label="Email">
-                      <input
-                        name="email"
-                        type="email"
-                        maxLength={254}
-                        defaultValue={editStaff?.email}
-                      />
-                    </Field>
-                    <Field label="Phone">
-                      <input
-                        name="phone"
-                        type="tel"
-                        maxLength={30}
-                        defaultValue={editStaff?.phone}
-                      />
-                    </Field>
-                  </div>
-                  <Field label="Coach / staff role">
-                    <input
-                      name="role"
-                      required
-                      minLength={2}
-                      maxLength={160}
-                      defaultValue={editStaff?.role}
-                      placeholder="e.g. Head coach"
-                    />
-                  </Field>
-                  <h3>Coach details</h3>
-                  <div className="ops-form-grid">
-                    <Field label="Date of birth">
-                      <input
-                        name="birthDate"
-                        type="date"
-                        defaultValue={editStaff?.birthDate}
-                        maxLength={160}
-                      />
-                    </Field>
-                    <Field label="Gender">
-                      <input
-                        name="gender"
-                        type="text"
-                        defaultValue={editStaff?.gender}
-                        maxLength={160}
-                      />
-                    </Field>
-                    <Field label="Current address">
-                      <input
-                        name="currentAddress"
-                        type="text"
-                        defaultValue={editStaff?.currentAddress}
-                        maxLength={160}
-                      />
-                    </Field>
-                    <Field label="Emergency contact number">
-                      <input
-                        name="emergencyPhone"
-                        type="tel"
-                        defaultValue={editStaff?.emergencyPhone}
-                        maxLength={30}
-                      />
-                    </Field>
-                    <Field label="Fitness certification">
-                      <input
-                        name="certification"
-                        type="text"
-                        defaultValue={editStaff?.certification}
-                        maxLength={160}
-                      />
-                    </Field>
-                    <Field label="Identity proof (type and last four characters only)">
-                      <input
-                        name="identityProof"
-                        placeholder="Passport 1234"
-                        type="text"
-                        defaultValue={editStaff?.identityProof}
-                        maxLength={160}
-                      />
-                    </Field>
-                    <Field label="Date of joining">
-                      <input
-                        name="joinedOn"
-                        type="date"
-                        defaultValue={editStaff?.joinedOn}
-                        maxLength={160}
-                      />
-                    </Field>
-                    <Field label="Previous experience (years)">
-                      <input
-                        name="experienceYears"
-                        type="number"
-                        defaultValue={editStaff?.experienceYears}
-                        min="0"
-                        max="99"
-                      />
-                    </Field>
-                  </div>
-                  <Field label="Specializations">
-                    <input
-                      name="specialty"
-                      placeholder="Weight loss, Muscle building, Strength, Yoga, HIIT, Functional training"
-                      maxLength={160}
-                      defaultValue={editStaff?.specialty}
-                    />
-                  </Field>
+                  <StaffFields
+                    staff={editStaff}
+                    profiles={data.profiles}
+                    directory={data.staff}
+                    today={today}
+                  />
                   <Field label="Status">
                     <select name="status" defaultValue={editStaff?.status || 'active'}>
                       <option value="active">Active</option>
@@ -2326,5 +2249,195 @@ function Receipt({ payment, data }: { payment: StudioPayment; data: OperationsDa
         Print receipt
       </button>
     </div>
+  );
+}
+
+function StaffFields({
+  staff: editStaff,
+  profiles,
+  directory,
+  today,
+}: {
+  staff?: StudioStaff;
+  profiles: OperationsData['profiles'];
+  directory: StudioStaff[];
+  today: string;
+}) {
+  const [fields, setFields] = useState({
+    name: editStaff?.name ?? '',
+    role: editStaff?.role ?? '',
+    specialty: editStaff?.specialty ?? '',
+  });
+  const [key, setKey] = useState(editStaff?.showcaseKey ?? '');
+  const prior = profiles.find((p) => p.key === key);
+  const gender = genders.find((g) => g.toLowerCase() === editStaff?.gender?.toLowerCase());
+  return (
+    <>
+      <Field label="Showcase coach (optional)">
+        <select
+          name="showcaseKey"
+          value={key}
+          onChange={(e) => {
+            const next = profiles.find((p) => p.key === e.target.value);
+            setKey(e.target.value);
+            const updated = { ...fields };
+            for (const field of ['name', 'role', 'specialty'] as const) {
+              if (
+                !fields[field].trim() ||
+                (!editStaff && fields[field] === prior?.[field].slice(0, 160))
+              )
+                updated[field] = next?.[field].slice(0, 160) ?? '';
+            }
+            setFields(updated);
+          }}
+        >
+          <option value="">No Showcase link</option>
+          {key && !prior && (
+            <option value={key}>Unavailable · choose another profile or unlink</option>
+          )}
+          {profiles.map((p) => {
+            const taken = directory.some((s) => s.id !== editStaff?.id && s.showcaseKey === p.key);
+            return (
+              <option key={p.key} value={p.key} disabled={taken}>
+                {p.name}
+                {!p.published ? ' (draft)' : ''}
+                {taken ? ' (linked)' : ''}
+              </option>
+            );
+          })}
+        </select>
+      </Field>
+      <p className="ops-context-note">
+        Link only confirmed coaches. This fills blank directory fields. Public profiles and account
+        access stay unchanged.
+      </p>
+      <Field label="Full name">
+        <input
+          name="name"
+          required
+          minLength={2}
+          maxLength={160}
+          value={fields.name}
+          onChange={(e) => setFields({ ...fields, name: e.target.value })}
+        />
+      </Field>
+      <div className="ops-form-grid">
+        <Field label="Email">
+          <input name="email" type="email" maxLength={254} defaultValue={editStaff?.email} />
+        </Field>
+        <Field label="Phone">
+          <input
+            name="phone"
+            type="tel"
+            inputMode="numeric"
+            placeholder="10 digits"
+            pattern="[6-9][0-9]{9}"
+            title={mobileHint}
+            onChange={(e) => {
+              const field = e.currentTarget;
+              field.setCustomValidity(!field.value || validMobile(field.value) ? '' : mobileHint);
+            }}
+            defaultValue={editStaff?.phone}
+          />
+        </Field>
+      </div>
+      <Field label="Role">
+        <input
+          name="role"
+          required
+          minLength={2}
+          maxLength={160}
+          value={fields.role}
+          onChange={(e) => setFields({ ...fields, role: e.target.value })}
+          placeholder="e.g. Head coach"
+        />
+      </Field>
+      <h3>Personal details</h3>
+      <div className="ops-form-grid">
+        <Field label="Date of birth">
+          <input
+            name="birthDate"
+            type="date"
+            defaultValue={editStaff?.birthDate}
+            max={addDays(today, -1)}
+          />
+        </Field>
+        <Field label="Gender">
+          <select name="gender" defaultValue={gender ?? editStaff?.gender ?? ''}>
+            <option value="">Select gender</option>
+            {editStaff?.gender && !gender && (
+              <option value={editStaff.gender}>{editStaff.gender} · update selection</option>
+            )}
+            {genders.map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Current address">
+          <input
+            name="currentAddress"
+            type="text"
+            defaultValue={editStaff?.currentAddress}
+            maxLength={160}
+          />
+        </Field>
+        <Field label="Emergency contact number">
+          <input
+            name="emergencyPhone"
+            type="tel"
+            defaultValue={editStaff?.emergencyPhone}
+            inputMode="numeric"
+            placeholder="10 digits"
+            pattern="[6-9][0-9]{9}"
+            title={mobileHint}
+            onChange={(e) => {
+              const field = e.currentTarget;
+              field.setCustomValidity(!field.value || validMobile(field.value) ? '' : mobileHint);
+            }}
+          />
+        </Field>
+      </div>
+      <h3>Coaching background</h3>
+      <div className="ops-form-grid">
+        <Field label="Fitness certification">
+          <input
+            name="certification"
+            type="text"
+            defaultValue={editStaff?.certification}
+            maxLength={160}
+          />
+        </Field>
+        <Field label="Identity proof (type and last four characters only)">
+          <input
+            name="identityProof"
+            placeholder="Passport 1234"
+            type="text"
+            defaultValue={editStaff?.identityProof}
+            maxLength={160}
+          />
+        </Field>
+        <Field label="Date of joining">
+          <input name="joinedOn" type="date" defaultValue={editStaff?.joinedOn} maxLength={160} />
+        </Field>
+        <Field label="Previous experience (years)">
+          <input
+            name="experienceYears"
+            type="number"
+            defaultValue={editStaff?.experienceYears}
+            min="0"
+            max="99"
+          />
+        </Field>
+      </div>
+      <Field label="Specializations">
+        <input
+          name="specialty"
+          placeholder="Weight loss, Muscle building, Strength, Yoga, HIIT, Functional training"
+          maxLength={160}
+          value={fields.specialty}
+          onChange={(e) => setFields({ ...fields, specialty: e.target.value })}
+        />
+      </Field>
+    </>
   );
 }

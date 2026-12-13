@@ -369,10 +369,26 @@ try {
     note: 'Local integration fixture',
   });
   check(enquiry.status, 200, 'enquiry saved');
+  const profile = (await a.call('/api/studio-operations')).data.profiles[0];
+  const coach = {
+    action: 'staff',
+    name: 'Test Coach',
+    email: '',
+    phone: '',
+    role: 'Trainer',
+    specialty: '',
+    status: 'active',
+  };
+  check(
+    (await post({ ...coach, showcaseKey: 'entry:missing' })).status,
+    400,
+    'missing coach rejected',
+  );
   check(
     (
       await post({
         action: 'staff',
+        showcaseKey: profile.key,
         name: 'Staff Test',
         email: '',
         phone: '',
@@ -381,7 +397,7 @@ try {
         birthDate: '1990-04-12',
         gender: 'Female',
         currentAddress: 'Fixture street',
-        emergencyPhone: '1234567890',
+        emergencyPhone: '8362941750',
         certification: 'Fitness test',
         identityProof: 'Test 1234',
         joinedOn: today,
@@ -393,6 +409,16 @@ try {
     'staff directory saved',
   );
   const directory = (await a.call('/api/studio-operations')).data.staff;
+  check(
+    directory.find((s) => s.name === 'Staff Test').showcaseKey,
+    profile.key,
+    'showcase link saved',
+  );
+  check(
+    (await post({ ...coach, showcaseKey: profile.key })).status,
+    409,
+    'duplicate coach rejected',
+  );
   check(directory.find((s) => s.name === 'Staff Test').experienceYears, '6', 'experience retained');
   check(
     directory.find((s) => s.name === 'Staff Test').identityProof,

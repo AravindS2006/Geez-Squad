@@ -405,6 +405,29 @@ export function missingBuiltInCoaches(entries: Pick<ShowcaseEntry, 'kind' | 'nam
   return builtInCoaches.filter((coach) => !coach.sample && !named.has(coachKey(coach.name)));
 }
 
+export function teamProfiles(
+  entries: Pick<ShowcaseEntry, 'id' | 'name' | 'role' | 'tags' | 'published' | 'kind'>[],
+) {
+  return [
+    ...entries
+      .filter((e) => e.kind === 'coach')
+      .map((e) => ({
+        key: 'entry:' + e.id,
+        name: e.name,
+        role: e.role,
+        specialty: e.tags.join(', '),
+        published: e.published,
+      })),
+    ...missingBuiltInCoaches(entries).map((c) => ({
+      key: 'builtin:' + c.id,
+      name: c.name,
+      role: c.title,
+      specialty: c.specialties.join(', '),
+      published: true,
+    })),
+  ];
+}
+
 /**
  * The public view: published entries only, ordered by the admin, with the built-in content
  * for any section the admin has not configured. Configured coaches are followed by the real

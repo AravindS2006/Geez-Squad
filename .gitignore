@@ -26,6 +26,7 @@ prisma/postgres/schema.prisma
 
 # Local agent packages and generated verification artifacts.
 .agents/
+.codex/
 skills-lock.json
 docs/screenshots/
 docs/accessibility-report.json

@@ -813,38 +813,63 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 23px;
 }
+
+.team-directory-heading,
+.ops-staff-card > footer,
 .ops-staff-top {
   display: flex;
   align-items: center;
+  gap: 12px;
   justify-content: space-between;
-  margin-bottom: 22px;
 }
-.ops-staff-card h2 {
-  font-size: 20px;
-  font-weight: 500;
+.team-directory-heading,
+.ops-staff-card > footer {
+  flex-wrap: wrap;
 }
-.ops-staff-role {
+.team-directory-heading p,
+.ops-staff-role,
+.ops-staff-card > p,
+.ops-staff-contact,
+.ops-staff-card > footer {
+  color: var(--text-2);
   font-size: var(--fs-sm);
-  color: #5c5b59;
-  display: block;
-  margin: 7px 0 15px;
+}
+.ops-staff-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ops-staff-top > div:last-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.ops-staff-top .icon-button {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+}
+.ops-staff-top h2 {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+  margin-bottom: 4px;
 }
 .ops-staff-card > p {
-  font-size: var(--fs-sm);
-  margin-bottom: 24px;
-  color: #575654;
+  margin: 0;
 }
 .ops-staff-contact {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #575654;
-  font-size: var(--fs-xs);
-  margin-bottom: 13px;
-  overflow-wrap: anywhere;
 }
-.ops-staff-card > .ops-badge {
-  margin-top: 12px;
+.ops-staff-contact svg {
+  flex-shrink: 0;
+}
+.ops-staff-card > footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border-1);
+  padding-top: 12px;
 }
 .ops-details {
   display: grid;

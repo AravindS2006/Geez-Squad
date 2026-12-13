@@ -12,6 +12,7 @@ const fx = vi.hoisted(() => {
     studioAttendance: list(),
     studioEnquiry: list(),
     studioStaff: list(),
+    showcaseEntry: list(),
     studioClass: list(),
     membership: list(),
     user: list(),

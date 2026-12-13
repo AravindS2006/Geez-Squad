@@ -5,6 +5,8 @@ import { ApiError, rateLimit, readJson, requireUser, safeError } from '@/lib/sec
 import { requireStudio } from '@/lib/studio-access';
 import { loadShowcaseEntries } from '@/lib/showcase-server';
 import {
+  coachKey,
+  missingBuiltInCoaches,
   builtInGalleryEntries,
   builtInVideoEntries,
   joinTags,
@@ -79,6 +81,16 @@ async function post(request: Request) {
             },
             select: { id: true },
           });
+          if (fields.kind === 'coach') {
+            const original = missingBuiltInCoaches([]).find(
+              (c) => coachKey(c.name) === coachKey(fields.name),
+            );
+            if (original)
+              await tx.studioStaff.updateMany({
+                where: { studioId: studio.id, showcaseKey: 'builtin:' + original.id },
+                data: { showcaseKey: 'entry:' + created.id },
+              });
+          }
           await tx.auditEvent.create({
             data: { actorId: actor.id, targetId: created.id, action: 'showcase.create' },
           });
@@ -112,6 +124,11 @@ async function post(request: Request) {
         }
         const row = await owned(command.id);
         if (command.action === 'remove') {
+          if (row.kind === 'coach')
+            await tx.studioStaff.updateMany({
+              where: { studioId: studio.id, showcaseKey: 'entry:' + row.id },
+              data: { showcaseKey: null },
+            });
           await tx.showcaseEntry.delete({ where: { id: row.id } });
           // An image that no entry uses any more is deleted with its last entry.
           if (row.imageId && !(await tx.showcaseEntry.count({ where: { imageId: row.imageId } })))

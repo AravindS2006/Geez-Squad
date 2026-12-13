@@ -28,7 +28,10 @@ import { mailLink, phoneLink, whatsappLink } from '@/lib/contact';
 import { loadPublicShowcase } from '@/lib/showcase-server';
 import { MomentProvider, MomentRibbon, ThemeToggle } from '@/components/landing/moment';
 import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
-import { HeroSpotlight } from '@/components/landing/hero-spotlight';
+import Image from 'next/image';
+import { TrialButton, MobileMenu } from '@/components/landing/trial';
+import c from '@/components/landing/campaign.module.css';
+import { Play } from 'lucide-react';
 import { StudioGallery } from '@/components/landing/studio-gallery';
 import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
 import { FlagBackdrop } from '@/components/landing/flag-backdrop';
@@ -62,26 +65,17 @@ const OVERRIDES = new Set<string>([
   'night',
 ]);
 
-const MARQUEE = [
-  'Mobility',
-  'Strength',
-  'Transformation',
-  'HIIT',
-  'Yoga & recovery',
-  'Personal training',
-  'Athlete performance',
-  'Nutrition',
-];
-
-const AUDIENCE = [
-  'First-timers',
-  'Professionals',
-  'Women',
-  'Athletes',
-  '50-plus',
-  'Online clients',
-  'Public figures',
-];
+const navigation = (
+  <>
+    <a href="#programs">Programs</a>
+    <a href="#coaches">Coaches</a>
+    <a href="#stories">Results</a>
+    <a href="#online">Online</a>
+    <a href="#scan">Fitness check</a>
+    <a href="#lab">Lab</a>
+    <a href="#visit">Visit</a>
+  </>
+);
 
 const METHOD = [
   {
@@ -157,83 +151,233 @@ export default async function Home({
         <a href="#main" className={s.skip}>
           Skip to content
         </a>
-        <header className={s.header}>
+        <header className={s.header + ' ' + c.header}>
           <Link href="/" className={s.brand} aria-label="Geez Squad home">
             <GeezLogo tone="light" size="md" label="" variant="flags" />
           </Link>
           <nav aria-label="Main navigation" className={s.nav}>
-            <a href="#about">About</a>
-            <a href="#programs">Programs</a>
-            <a href="#scan">Fitness check</a>
-            <a href="#lab">Fitness Lab</a>
-            <a href="#coaches">Coaches</a>
-            <a href="#stories">Results</a>
-            <a href="#online">Online</a>
-            <a href="#visit">Visit</a>
+            {navigation}
           </nav>
           <div className={s.headerActions}>
             <ThemeToggle />
             <Link className={s.loginLink} href="/login">
               Member login
             </Link>
-            <AssistantButton className={s.ctaSmall} preset={{ intent: 'demo' }}>
-              Free trial
-            </AssistantButton>
+            <TrialButton compact>Free trial</TrialButton>
+            <MobileMenu>
+              {navigation}
+              <a href="#about">About</a>
+            </MobileMenu>
           </div>
         </header>
-        <main id="main">
-          <section className={`${s.hero} ${s.heroCine}`} aria-labelledby="hero-title">
-            <HeroSpotlight />
-            <div className={s.heroCopy}>
-              <p className={s.heroEyebrow}>
-                <span className={s.heroFlags} aria-hidden="true">
-                  {COUNTRIES.map(({ id, Flag }) => (
-                    <span key={id}>
-                      <Flag />
-                    </span>
-                  ))}
-                </span>
-                {studioInfo.area} · live online in 5 countries
-              </p>
-              <h1 id="hero-title" className={s.heroTitle}>
-                <span className="sr-only">Geez Squad: </span>
-                <span className={s.heroLine}>Move better.</span>{' '}
-                <span className={s.heroLine}>
-                  Get <em>stronger.</em>
-                </span>{' '}
-                <span className={s.heroLine}>Live unstoppable.</span>
+        <main id="main" className={c.main}>
+          <section className={c.hero} aria-labelledby="hero-title">
+            <Image
+              src="/images/strength-session.webp"
+              alt=""
+              fill
+              sizes="100vw"
+              loading="eager"
+              fetchPriority="high"
+              unoptimized
+              className={c.photo}
+            />
+            <div className={c.copy}>
+              <p className={c.eyebrow}>Personal training · Chennai &amp; online</p>
+              <h1 id="hero-title">
+                <span className="sr-only">Geez Squad </span>Move better.
+                <br />
+                <em>Get stronger.</em>
               </h1>
-              <p className={s.heroLead}>
-                Mobility-first strength coaching for real people: first-timers, busy professionals,
-                parents, athletes and the 50-plus crowd. One-on-one in our Chennai studio or{' '}
-                <em>live online</em>, wherever you are. Film stars train with us too.
+              <p className={c.lead}>
+                Train one-on-one with a coach who adapts every session to how you move. Join us in
+                Saligramam or train live from home.
               </p>
-              <ul className={s.audience} aria-label="Who trains with us">
-                {AUDIENCE.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <div className={s.heroActions}>
-                <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
-                  Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
-                </AssistantButton>
-                <Link className={s.ctaGhostLarge} href="/scan">
-                  <ScanLine size={18} aria-hidden="true" /> Free fitness check
-                </Link>
+              <div className={c.actions}>
+                <TrialButton>Start a free trial</TrialButton>
+                <a href="#inside">
+                  <Play size={16} fill="currentColor" /> Watch the squad
+                </a>
               </div>
-              <ul className={s.proof} aria-label="Why Geez Squad">
-                <li>
-                  <b>{studioInfo.yearsOfExcellence}</b> years coaching
+            </div>
+            <div className={c.figures}>
+              <div>
+                <b>{studioInfo.yearsOfExcellence}</b>Years of coaching
+              </div>
+              <div>
+                <b>1:1</b>Personal attention
+              </div>
+              <div>
+                <b>5</b>Countries online
+              </div>
+            </div>
+          </section>
+          <section className={s.sectionFlush} id="programs" aria-labelledby="programs-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="programs-title" className={s.display}>
+                Find your <em>program</em>
+              </h2>
+              <p>
+                Choose a starting point. Every program is available in the studio and live online.
+              </p>
+            </div>
+            <ol className={s.programs}>
+              {programs.map((program, index) => (
+                <li key={program.id} className={s.program}>
+                  <span className={s.programNumber}>{String(index + 1).padStart(2, '0')}</span>
+                  <span className={s.programTag}>{program.tag}</span>
+                  <h3>{program.name}</h3>
+                  <p>{program.text}</p>
+                  <AssistantButton
+                    className={s.programLink}
+                    preset={{ intent: 'demo', program: program.name }}
+                    ariaLabel={`Explore ${program.name}`}
+                  >
+                    Explore <ArrowUpRight size={15} aria-hidden="true" />
+                  </AssistantButton>
                 </li>
-                <li>
-                  <b>1-on-1</b> every session
-                </li>
-                <li>
-                  <b>5</b> countries online
-                </li>
-              </ul>
+              ))}
+            </ol>
+          </section>
+
+          <section className={s.section} id="coaches" aria-labelledby="coaches-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="coaches-title" className={s.display}>
+                Meet your <em>coaches</em>
+              </h2>
+              <p>
+                Explore each coach’s specialties and choose who you’d like to train with for your
+                first session.
+              </p>
+            </div>
+            <CoachShowcase coaches={showcase.coaches} />
+          </section>
+
+          <section id="inside" className={c.inside}>
+            <div>
+              <span className={c.eyebrow}>Inside Geez Squad</span>
+              <h2>
+                See us <em>in action.</em>
+              </h2>
+              <p>Watch a session, meet the people on the floor and get a feel for training here.</p>
+              <TrialButton>Try a session</TrialButton>
             </div>
             <HeroReelWall videos={heroReels} />
+          </section>
+          <section className={s.section} id="stories" aria-labelledby="stories-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="stories-title" className={s.display}>
+                Real people. <em>Real results.</em>
+              </h2>
+              <p>Members at the studio and online, from Chennai to Auckland, in their own words.</p>
+            </div>
+            <MemberStories videos={showcase.videos.story} />
+            <Testimonials items={showcase.testimonials} />
+          </section>
+
+          <section className={s.section} id="about" aria-labelledby="about-title">
+            <div className={s.aboutGrid}>
+              <StudioGallery
+                shots={showcase.gallery}
+                years={studioInfo.yearsOfExcellence}
+                instagram={studioInfo.instagram}
+                facebook={studioInfo.facebook}
+                maps={maps}
+                reviews={reviews}
+                area={studioInfo.area}
+              />
+              <div className={s.aboutCopy}>
+                <span className={s.kicker}>Who we are</span>
+                <h2 id="about-title" className={s.display}>
+                  A coach <em>in your corner</em>
+                </h2>
+                <p>
+                  Bring a goal, even if it’s just feeling comfortable in a gym. Your coach starts by
+                  watching how you move, then builds a session around what you can do today.
+                </p>
+                <p>
+                  As you progress, the same coach can adjust the weights, pace and exercises with
+                  you, in Chennai or on a live call.
+                </p>
+                <ul className={s.aboutFeatures}>
+                  <li>
+                    <Dumbbell size={20} aria-hidden="true" />
+                    <strong>State-of-the-art equipment</strong>
+                    <span>Machines and free weights for every training style</span>
+                  </li>
+                  <li>
+                    <Users size={20} aria-hidden="true" />
+                    <strong>Expert coaching</strong>
+                    <span>Certified trainers with proven track records</span>
+                  </li>
+                  <li>
+                    <Lock size={20} aria-hidden="true" />
+                    <strong>Private & discreet</strong>
+                    <span>Private one-on-one hours, on request</span>
+                  </li>
+                  <li>
+                    <Utensils size={20} aria-hidden="true" />
+                    <strong>Nutrition support</strong>
+                    <span>Meal plans that fuel your transformation</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section className={s.section} id="method" aria-labelledby="method-title">
+            <div className={s.sectionHead}>
+              <span className={s.kicker}>The Geez method</span>
+              <h2 id="method-title" className={s.display}>
+                Move well. <em>Then move heavy.</em>
+              </h2>
+              <p>
+                Mobility training and strength workouts, in that order. We open up how your body
+                moves, then load it with a coach beside you, with time to practise each movement
+                before adding weight.
+              </p>
+            </div>
+            <ol className={s.methodSteps}>
+              {METHOD.map((step) => (
+                <li key={step.n}>
+                  <span>{step.n}</span>
+                  <strong>{step.title}</strong>
+                  <p>{step.text}</p>
+                </li>
+              ))}
+            </ol>
+            <MovementExplorer />
+          </section>
+
+          <section className={s.sectionLight} id="studio" aria-labelledby="studio-title">
+            <div className={s.studioGrid}>
+              <div>
+                <span className={s.kickerDark}>In the studio</span>
+                <h2 id="studio-title" className={s.displayDark}>
+                  Natural coaching, on the studio floor
+                </h2>
+                <p>
+                  Geez Squad is a studio first. The app quietly supports your coach in the room, so
+                  every visit counts and nothing gets lost between sessions.
+                </p>
+                <TrialButton>Request a studio visit</TrialButton>
+              </div>
+              <ul className={s.studioFeatures}>
+                {STUDIO_FEATURES.map((feature) => (
+                  <li key={feature.title}>
+                    <span>
+                      <feature.icon size={22} aria-hidden="true" />
+                    </span>
+                    <strong>{feature.title}</strong>
+                    <p>{feature.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section id="stars" aria-labelledby="stars-title">
+            <StarSessions videos={showcase.videos.star} celebrities={showcase.celebrities} />
           </section>
 
           <section className={s.flagBand} aria-labelledby="squad-title">
@@ -270,116 +414,21 @@ export default async function Home({
             <MomentRibbon />
           </section>
 
-          <div className={s.marquee} aria-hidden="true">
-            <div className={s.marqueeTrack}>
-              {[...MARQUEE, ...MARQUEE].map((item, i) => (
-                <span key={`${item}-${i}`}>
-                  {item}
-                  <i />
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <section className={s.section} id="about" aria-labelledby="about-title">
-            <div className={s.aboutGrid}>
-              <StudioGallery
-                shots={showcase.gallery}
-                years={studioInfo.yearsOfExcellence}
-                instagram={studioInfo.instagram}
-                facebook={studioInfo.facebook}
-                maps={maps}
-                reviews={reviews}
-                area={studioInfo.area}
-              />
-              <div className={s.aboutCopy}>
-                <span className={s.kicker}>Who we are</span>
-                <h2 id="about-title" className={s.display}>
-                  We are <em>different</em>
-                </h2>
-                <p>
-                  At <b>Geez Squad</b>, we don’t just build bodies. We forge champions. Every person
-                  carries untapped potential, and our job is to unleash it.
-                </p>
-                <p>
-                  Founded on <b>discipline, community and relentless pursuit</b>, we have
-                  transformed hundreds of lives through science-backed training and personal
-                  programming, from first-timers to film stars.
-                </p>
-                <ul className={s.aboutFeatures}>
-                  <li>
-                    <Dumbbell size={20} aria-hidden="true" />
-                    <strong>State-of-the-art equipment</strong>
-                    <span>Machines and free weights for every training style</span>
-                  </li>
-                  <li>
-                    <Users size={20} aria-hidden="true" />
-                    <strong>Expert coaching</strong>
-                    <span>Certified trainers with proven track records</span>
-                  </li>
-                  <li>
-                    <Lock size={20} aria-hidden="true" />
-                    <strong>Private & discreet</strong>
-                    <span>Private one-on-one hours, on request</span>
-                  </li>
-                  <li>
-                    <Utensils size={20} aria-hidden="true" />
-                    <strong>Nutrition support</strong>
-                    <span>Meal plans that fuel your transformation</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </section>
-
-          <section className={s.section} id="method" aria-labelledby="method-title">
-            <div className={s.sectionHead}>
-              <span className={s.kicker}>The Geez method</span>
-              <h2 id="method-title" className={s.display}>
-                Move well. <em>Then move heavy.</em>
+          <section className={s.section} id="online" aria-labelledby="online-title">
+            <div className={s.sectionHeadRow}>
+              <h2 id="online-title" className={s.display}>
+                Train from <em>anywhere</em>
               </h2>
               <p>
-                Mobility training and strength workouts, in that order. We open up how your body
-                moves, then load it with a coach beside you, so you get stronger without getting
-                hurt.
+                Clients in Dubai, London, New York, San Francisco and Sydney train live with the
+                same coaches. Your session times always show in your own time zone.
               </p>
             </div>
-            <ol className={s.methodSteps}>
-              {METHOD.map((step) => (
-                <li key={step.n}>
-                  <span>{step.n}</span>
-                  <strong>{step.title}</strong>
-                  <p>{step.text}</p>
-                </li>
-              ))}
-            </ol>
-            <MovementExplorer />
-          </section>
-
-          <section className={s.sectionFlush} id="programs" aria-labelledby="programs-title">
-            <div className={s.sectionHeadRow}>
-              <h2 id="programs-title" className={s.display}>
-                Our <em>programs</em>
-              </h2>
-              <p>Every program is coached in person at the studio and available online.</p>
-            </div>
-            <ol className={s.programs}>
-              {programs.map((program, index) => (
-                <li key={program.id} className={s.program}>
-                  <span className={s.programNumber}>{String(index + 1).padStart(2, '0')}</span>
-                  <span className={s.programTag}>{program.tag}</span>
-                  <h3>{program.name}</h3>
-                  <p>{program.text}</p>
-                  <AssistantButton
-                    className={s.programLink}
-                    preset={{ intent: 'demo', program: program.name }}
-                    ariaLabel={`Explore ${program.name}`}
-                  >
-                    Explore <ArrowUpRight size={15} aria-hidden="true" />
-                  </AssistantButton>
-                </li>
-              ))}
-            </ol>
+            <WorldClock
+              openHour={studioInfo.openHour}
+              closeHour={studioInfo.closeHour}
+              initialNow={now.toISOString()}
+            />
           </section>
 
           <section
@@ -403,81 +452,6 @@ export default async function Home({
               </p>
             </div>
             <FitnessLab />
-          </section>
-
-          <section className={s.section} id="coaches" aria-labelledby="coaches-title">
-            <div className={s.sectionHeadRow}>
-              <h2 id="coaches-title" className={s.display}>
-                Elite <em>trainers</em>
-              </h2>
-              <p>
-                Our coaches are mentors, scientists and motivators who have dedicated their lives to
-                human performance. Each holds certifications and years of in-the-trenches
-                experience.
-              </p>
-            </div>
-            <CoachShowcase coaches={showcase.coaches} />
-          </section>
-
-          <section className={s.sectionLight} id="studio" aria-labelledby="studio-title">
-            <div className={s.studioGrid}>
-              <div>
-                <span className={s.kickerDark}>In the studio</span>
-                <h2 id="studio-title" className={s.displayDark}>
-                  Natural coaching, on the studio floor
-                </h2>
-                <p>
-                  Geez Squad is a studio first. The app quietly supports your coach in the room, so
-                  every visit counts and nothing gets lost between sessions.
-                </p>
-                <AssistantButton className={s.ctaInk} preset={{ intent: 'demo', place: 'studio' }}>
-                  Book a studio visit <ArrowUpRight size={18} aria-hidden="true" />
-                </AssistantButton>
-              </div>
-              <ul className={s.studioFeatures}>
-                {STUDIO_FEATURES.map((feature) => (
-                  <li key={feature.title}>
-                    <span>
-                      <feature.icon size={22} aria-hidden="true" />
-                    </span>
-                    <strong>{feature.title}</strong>
-                    <p>{feature.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-
-          <section id="stars" aria-labelledby="stars-title">
-            <StarSessions videos={showcase.videos.star} celebrities={showcase.celebrities} />
-          </section>
-
-          <section className={s.section} id="stories" aria-labelledby="stories-title">
-            <div className={s.sectionHeadRow}>
-              <h2 id="stories-title" className={s.display}>
-                Real people. <em>Real results.</em>
-              </h2>
-              <p>Members at the studio and online, from Chennai to Auckland, in their own words.</p>
-            </div>
-            <MemberStories videos={showcase.videos.story} />
-            <Testimonials items={showcase.testimonials} />
-          </section>
-
-          <section className={s.section} id="online" aria-labelledby="online-title">
-            <div className={s.sectionHeadRow}>
-              <h2 id="online-title" className={s.display}>
-                Train from <em>anywhere</em>
-              </h2>
-              <p>
-                Clients in Dubai, London, New York, San Francisco and Sydney train live with the
-                same coaches. Your session times always show in your own time zone.
-              </p>
-            </div>
-            <WorldClock
-              openHour={studioInfo.openHour}
-              closeHour={studioInfo.closeHour}
-              initialNow={now.toISOString()}
-            />
           </section>
 
           <section className={s.sectionFlush} id="plans" aria-labelledby="plans-title">
@@ -703,8 +677,9 @@ export default async function Home({
             </h2>
             <p>Come as you are. Move a little better every week.</p>
             <div className={s.heroActions}>
+              <TrialButton>Book a free trial</TrialButton>
               <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
-                Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
+                Plan a trial with Ask Geez <ArrowUpRight size={20} aria-hidden="true" />
               </AssistantButton>
               <Link className={s.ctaGhostLarge} href="/demo">
                 Explore the app

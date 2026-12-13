@@ -558,19 +558,19 @@ export const programs: Program[] = [
     id: 'strength',
     name: 'Strength & power',
     tag: 'Beginner–advanced',
-    text: 'Build raw strength through progressive overload, compound movements and structured periodisation designed by elite coaches.',
+    text: 'Learn the big lifts with a coach, then build up the weight as your technique improves.',
   },
   {
     id: 'hiit',
     name: 'HIIT & cardio',
     tag: 'High intensity',
-    text: 'Torch fat and lift your cardiovascular performance with metabolic conditioning that pushes your limits every session.',
+    text: 'Alternate short bursts of effort with recovery breaks timed to your fitness level.',
   },
   {
     id: 'transformation',
     name: 'Transformation',
     tag: 'Body recomp',
-    text: 'Comprehensive 12-week programs combining training, nutrition and mindset coaching for total body transformation.',
+    text: 'Work towards a body composition goal over 12 weeks with training and nutrition check-ins.',
   },
   {
     id: 'personal',

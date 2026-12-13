@@ -74,10 +74,16 @@ test('admin invites a coach, assigns a walk-in, and trainee books a studio class
     await expect(admin.getByRole('dialog')).toContainText('In-person member');
     await admin.getByRole('button', { name: 'Save changes', exact: true }).click();
     await admin.goto('/app?view=staff');
+    const assignments = admin.getByRole('region', { name: 'Primary coach assignments' });
+    await assignments.getByRole('button', { name: /Unassigned/ }).click();
+    await assignments.getByLabel('Search trainees').fill('Walk-in');
     await admin.getByLabel('Primary coach for Walk-in Trainee').selectOption(ids[1]);
     await expect(
       admin.getByRole('status').filter({ hasText: 'Team access updated' }),
     ).toBeVisible();
+    await expect(assignments.getByLabel('Primary coach for Walk-in Trainee')).toHaveCount(0);
+    await assignments.getByRole('button', { name: /Role Coach/ }).click();
+    await expect(assignments.getByLabel('Primary coach for Walk-in Trainee')).toHaveValue(ids[1]);
     await coach.goto('/app?view=clients');
     await coach.getByText('Walk-in Trainee', { exact: true }).click();
     await coach.getByLabel('Training goal for Walk-in Trainee').fill('Better mobility');
@@ -141,7 +147,7 @@ test('admin invites a coach, assigns a walk-in, and trainee books a studio class
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
       ).toBe(true);
     }
-    await admin.screenshot({ path: 'docs/screenshots/studio-team-mobile.png', fullPage: true });
+    await assignments.screenshot({ path: 'test-results/assignments-mobile.png' });
   } finally {
     if (studioId) await db.coachAssignmentHistory.deleteMany({ where: { studioId } });
     await db.auditEvent.deleteMany({ where: { actorId: { in: ids } } });

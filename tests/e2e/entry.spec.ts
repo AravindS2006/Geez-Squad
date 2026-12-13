@@ -33,7 +33,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await expect(page.getByRole('heading', { name: 'Jeeva Sundaramoorthy' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Strength & power' })).toBeVisible();
   // The assistant hands visitors to WhatsApp on the studio's number.
-  await page.getByRole('button', { name: 'Book a free trial' }).first().click();
+  await page.getByRole('button', { name: 'Plan a trial with Ask Geez' }).first().click();
   const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
   // The name comes first, is visible while typed, and is used in the message.
   const name = assistant.getByRole('textbox', { name: 'Your name' });

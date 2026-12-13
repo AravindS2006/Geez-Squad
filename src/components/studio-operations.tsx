@@ -24,10 +24,10 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { Avatar, EmptyState, Modal } from './ui';
+import { validMobile } from '@/lib/mobile';
 import { fetchJson } from '@/lib/client';
 import {
   genders,
-  validMobile,
   mobileHint,
   addDays,
   ATTENDANCE_DAYS,
@@ -1443,13 +1443,18 @@ export function StudioOperations({
                   <small>
                     {
                       data.enquiries.filter(
-                        (e) => e.stage === stage && matches(e.name, e.phone, e.interest),
+                        (e) =>
+                          e.stage === stage &&
+                          matches(e.name, e.phone, e.interest, e.source, e.note),
                       ).length
                     }
                   </small>
                 </h2>
                 {data.enquiries
-                  .filter((e) => e.stage === stage && matches(e.name, e.phone, e.interest))
+                  .filter(
+                    (e) =>
+                      e.stage === stage && matches(e.name, e.phone, e.interest, e.source, e.note),
+                  )
                   .map((e) => (
                     <button
                       className="ops-lead-card"

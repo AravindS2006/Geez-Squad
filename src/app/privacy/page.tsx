@@ -16,6 +16,12 @@ export default function PrivacyPage() {
         their legal privacy policy, contact information, and service terms before accepting real
         customers.
       </p>
+      <h2>Free trial requests</h2>
+      <p>
+        When you send the trial form, the studio saves your name, mobile number, preferred training
+        format and goal in its enquiry list. Studio administrators use these details to follow up
+        about your trial. Sending a request does not create a member account.
+      </p>
       <h2>Coach counting assistant</h2>
       <p>
         During a live session, a counting assistant on your device helps your coach count your reps

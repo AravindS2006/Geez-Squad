@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+test('client survey, editing and admin follow-up fit mobile screens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/demo?view=feedback');
+  await page.getByRole('button', { name: 'Give feedback' }).click();
+  const ratings = page.getByRole('radio', { name: /5 out of 5 for/ });
+  await expect(ratings).toHaveCount(7);
+  for (const rating of await ratings.all()) await rating.check();
+  await page.getByRole('radio', { name: 'Very satisfied' }).check();
+  await page.getByRole('checkbox', { name: 'Friendly and supportive' }).check();
+  await page.getByRole('checkbox', { name: 'Anonymous to my coach' }).check();
+  await page.getByPlaceholder('Share your suggestions or experience…').fill('Excellent guidance');
+  await page.getByRole('button', { name: 'Submit feedback' }).click();
+  await page.getByRole('button', { name: 'Edit feedback' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Anonymous to my coach' })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: 'Friendly and supportive' })).toBeChecked();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByRole('button', { name: 'Received feedback' }).click();
+  await page.getByRole('combobox', { name: 'Responses' }).selectOption('low');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.getByLabel('Reply to feedback').fill('Thanks for letting me know.');
+  await page.getByRole('button', { name: 'Send response' }).click();
+  await expect(page.getByText('Thanks for letting me know.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

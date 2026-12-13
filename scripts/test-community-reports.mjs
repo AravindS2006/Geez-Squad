@@ -260,6 +260,85 @@ try {
   assert.ok(read.readAt);
   checks++;
   await request(otherCoach, `/api/messages?with=${member.id}`, undefined, 404);
+  {
+    const feedback = '/api/feedback';
+    const review = {
+      action: 'submit',
+      sessionId: 'live:' + session.id,
+      answers: {
+        coachRating: 4,
+        communicationRating: 5,
+        workoutRating: 3,
+        explanationRating: 4,
+        personalAttentionRating: 5,
+        progressRating: 4,
+        motivationRating: 4,
+        overallRating: 3,
+        recommendCoach: true,
+        positive: ['Tracks my progress'],
+        improve: [],
+        anonymous: true,
+        comments: 'Private comment',
+      },
+    };
+    await request(member, feedback, review, 403);
+    await db.enrollment.updateMany({
+      where: { classId: session.id },
+      data: { consentAt: startedAt },
+    });
+    await request(classmate, feedback, review, 403);
+    await request(member, feedback, review);
+    await request(member, feedback, review, 409);
+    const mine = (await request(member, feedback)).mine[0];
+    assert.equal(mine.sessionId, review.sessionId);
+    await request(member, feedback, {
+      ...review,
+      editId: mine.id,
+      answers: { ...review.answers, coachRating: 5 },
+    });
+    assert.equal((await request(admin, feedback)).reviews[0].clientId, member.id);
+    assert.equal((await request(coach, feedback)).reviews.length, 0);
+    for (const client of [classmate, await account('third')]) {
+      if (client !== classmate) await grantLocalTestTerm(db, studio.id, client.id);
+      const memberRow = await db.studioMember.findFirstOrThrow({
+        where: { studioId: studio.id, userId: client.id },
+      });
+      await db.primaryCoachAssignment.create({
+        data: { memberId: memberRow.id, coachId: coach.id },
+      });
+      const workout = await db.studioSession.create({
+        data: {
+          studioId: studio.id,
+          memberId: memberRow.id,
+          coachId: coach.id,
+          startedAt,
+          endedAt: new Date(),
+          date: '2026-12-10',
+          exercises: [],
+        },
+      });
+      await request(client, feedback, { ...review, sessionId: 'floor:' + workout.id });
+      const own = (await request(client, feedback)).mine[0];
+      await db.clientFeedback.update({
+        where: { id: own.id },
+        data: { createdAt: new Date(Date.now() - 90000000) },
+      });
+      await request(client, feedback, { ...review, sessionId: own.sessionId, editId: own.id }, 409);
+    }
+    const inbox = await request(coach, feedback);
+    assert.equal(inbox.reviews.length, 3);
+    for (const privateDetail of [member.id, session.id, 'Private comment', 'Squad member'])
+      assert.ok(!JSON.stringify(inbox).includes(privateDetail));
+    assert.ok(inbox.reviews.every((r) => !r.date && !r.clientId && !r.sessionId));
+    assert.equal(inbox.reviews.find((r) => r.id === mine.id).coachRating, 5);
+    assert.equal((await request(rivalAdmin, feedback)).reviews.length, 0);
+    const reply = { action: 'reply', id: mine.id, response: 'Thank you' };
+    await request(otherCoach, feedback, reply, 404);
+    await request(coach, feedback, reply);
+    await request(coach, feedback, reply, 404);
+    await request(member, feedback, { ...review, editId: mine.id }, 409);
+    assert.equal((await request(member, feedback)).mine[0].reply, reply.response);
+  }
   // Reassignment ends the old coach's access to the thread.
   await db.primaryCoachAssignment.update({
     where: { memberId: profile.id },

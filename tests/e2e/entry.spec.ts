@@ -54,7 +54,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await assistant.getByRole('button', { name: /Evening/ }).click();
   await expect(assistant.getByRole('link', { name: /Send on WhatsApp/ })).toHaveAttribute(
     'href',
-    /^https:\/\/wa\.me\/919600064354\?text=.*Name%3A%20Asha.*Preferred%20day%3A%20/,
+    /^https:\/\/wa\.me\/919600064354\?text=.*Name%3A%20Asha.*Preferred%20Day%3A%20/,
   );
   await page.keyboard.press('Escape');
   await expect(assistant).toHaveCount(0);

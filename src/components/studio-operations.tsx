@@ -558,6 +558,15 @@ export function StudioOperations({
         phone: str('phone'),
         role: str('role'),
         specialty: str('specialty'),
+        birthDate: str('birthDate'),
+        gender: str('gender'),
+        currentAddress: str('currentAddress'),
+        emergencyPhone: str('emergencyPhone'),
+        certification: str('certification'),
+        identityProof: str('identityProof'),
+        joinedOn: str('joinedOn'),
+        experienceYears: str('experienceYears'),
+
         status: str('status') as 'active',
       });
   }
@@ -1494,6 +1503,16 @@ export function StudioOperations({
                   <h2>{s.name}</h2>
                   <span className="ops-staff-role">{s.role}</span>
                   <p>{s.specialty || 'Part of your studio team'}</p>
+                  {(s.experienceYears || s.certification) && (
+                    <p>
+                      {[
+                        s.experienceYears && s.experienceYears + ' years of prior experience',
+                        s.certification,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                   <div className="ops-staff-contact">
                     <Mail size={14} />
                     {s.email || 'Email not added'}
@@ -2105,7 +2124,7 @@ export function StudioOperations({
               )}
               {editor.kind === 'staff' && (
                 <>
-                  <Field label="Full name">
+                  <Field label="Coach / staff full name">
                     <input
                       name="name"
                       required
@@ -2132,7 +2151,7 @@ export function StudioOperations({
                       />
                     </Field>
                   </div>
-                  <Field label="Role">
+                  <Field label="Coach / staff role">
                     <input
                       name="role"
                       required
@@ -2142,8 +2161,82 @@ export function StudioOperations({
                       placeholder="e.g. Head coach"
                     />
                   </Field>
-                  <Field label="Specialty">
-                    <input name="specialty" maxLength={160} defaultValue={editStaff?.specialty} />
+                  <h3>Coach details</h3>
+                  <div className="ops-form-grid">
+                    <Field label="Date of birth">
+                      <input
+                        name="birthDate"
+                        type="date"
+                        defaultValue={editStaff?.birthDate}
+                        maxLength={160}
+                      />
+                    </Field>
+                    <Field label="Gender">
+                      <input
+                        name="gender"
+                        type="text"
+                        defaultValue={editStaff?.gender}
+                        maxLength={160}
+                      />
+                    </Field>
+                    <Field label="Current address">
+                      <input
+                        name="currentAddress"
+                        type="text"
+                        defaultValue={editStaff?.currentAddress}
+                        maxLength={160}
+                      />
+                    </Field>
+                    <Field label="Emergency contact number">
+                      <input
+                        name="emergencyPhone"
+                        type="tel"
+                        defaultValue={editStaff?.emergencyPhone}
+                        maxLength={30}
+                      />
+                    </Field>
+                    <Field label="Fitness certification">
+                      <input
+                        name="certification"
+                        type="text"
+                        defaultValue={editStaff?.certification}
+                        maxLength={160}
+                      />
+                    </Field>
+                    <Field label="Identity proof (type and last four characters only)">
+                      <input
+                        name="identityProof"
+                        placeholder="Passport 1234"
+                        type="text"
+                        defaultValue={editStaff?.identityProof}
+                        maxLength={160}
+                      />
+                    </Field>
+                    <Field label="Date of joining">
+                      <input
+                        name="joinedOn"
+                        type="date"
+                        defaultValue={editStaff?.joinedOn}
+                        maxLength={160}
+                      />
+                    </Field>
+                    <Field label="Previous experience (years)">
+                      <input
+                        name="experienceYears"
+                        type="number"
+                        defaultValue={editStaff?.experienceYears}
+                        min="0"
+                        max="99"
+                      />
+                    </Field>
+                  </div>
+                  <Field label="Specializations">
+                    <input
+                      name="specialty"
+                      placeholder="Weight loss, Muscle building, Strength, Yoga, HIIT, Functional training"
+                      maxLength={160}
+                      defaultValue={editStaff?.specialty}
+                    />
                   </Field>
                   <Field label="Status">
                     <select name="status" defaultValue={editStaff?.status || 'active'}>

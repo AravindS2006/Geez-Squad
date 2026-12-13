@@ -56,7 +56,7 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: max(16px, env(safe-area-inset-top)) var(--pad) 16px;
+  padding: max(9px, env(safe-area-inset-top)) var(--pad) 9px;
   border-bottom: 1px solid #ffffff21;
 }
 .brand,
@@ -85,16 +85,23 @@
   min-height: 44px;
 }
 .wordmark {
-  gap: 9px;
+  width: max-content;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--bone);
   white-space: nowrap;
   text-transform: uppercase;
-  font: italic 800 29px/0.94 var(--caps);
-  letter-spacing: -0.012em;
+  font: italic 800 32px/0.95 var(--caps);
+  letter-spacing: 0.015em;
 }
-.wordmark svg {
+.wordmark::before {
+  content: '';
+  width: 100%;
+  aspect-ratio: 344 / 64;
+  background: url('/images/squad-flags.svg') center / contain no-repeat;
+}
+.wordmark span span {
   color: var(--volt);
-  width: 1.65em;
-  height: auto;
 }
 .nav {
   margin: auto;
@@ -750,7 +757,7 @@
     padding-inline: 14px;
   }
   .wordmark {
-    font-size: 26px;
+    font-size: 29px;
   }
 }
 @media (max-width: 1060px) {
@@ -938,8 +945,7 @@
     gap: 4px;
   }
   .wordmark {
-    font-size: 22px;
-    gap: 6px;
+    font-size: 26px;
   }
   .scan {
     padding: 0 12px;
@@ -951,8 +957,7 @@
 }
 @media (max-width: 380px) {
   .wordmark {
-    font-size: 20px;
-    gap: 5px;
+    font-size: 23px;
   }
   .scan {
     padding: 0 9px;
@@ -1024,7 +1029,7 @@
     padding-inline: 12px;
   }
   .wordmark {
-    font-size: 19px;
+    font-size: 22px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 64">
+  <title>Geez Squad — India, United States, United Kingdom, United Arab Emirates and New Zealand</title>
+  <defs>
+    <clipPath id="disc"><circle cx="32" cy="32" r="31"/></clipPath>
+    <radialGradient id="glass" cx=".43" cy=".35" r=".65">
+      <stop stop-color="white" stop-opacity=".16"/>
+      <stop offset=".58" stop-color="white" stop-opacity="0"/>
+      <stop offset=".94" stop-color="#000920" stop-opacity=".42"/>
+      <stop offset="1" stop-color="white" stop-opacity=".5"/>
+    </radialGradient>
+    <linearGradient id="glint" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity=".85"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <g id="lens">
+      <circle cx="32" cy="32" r="31" fill="url(#glass)" stroke="white" stroke-opacity=".72" stroke-width="1.5"/>
+      <path fill="url(#glint)" d="M7 26C11 2 44-6 57 22Q31 13 7 26"/>
+    </g>
+    <g id="union">
+      <path fill="#032566" d="M0 0H64V64H0Z"/>
+      <path stroke="white" stroke-width="14" d="M-3 9L67 55M-3 55L67 9"/>
+      <path stroke="#df0027" stroke-width="5" d="M-3 12L31 34M33 30L67 52M-3 52L30 30M34 34L67 12"/>
+      <path stroke="white" stroke-width="20" d="M32 0V64M0 32H64"/>
+      <path stroke="#df0027" stroke-width="11" d="M32 0V64M0 32H64"/>
+    </g>
+    <path id="star" d="M0-5L1.2-1.6H4.8L2 0.6L3 4L0 2L-3 4L-2 .6L-4.8-1.6H-1.2Z"/>
+    <g id="stars" fill="white" transform="scale(.45)">
+      <use href="#star"/><use href="#star" x="13"/><use href="#star" x="26"/>
+      <use href="#star" x="39"/><use href="#star" x="52"/><use href="#star" x="65"/>
+    </g>
+    <path id="spokes" stroke="#000080" stroke-width=".7" d="M-9 0H9M0-9V9M-6.4-6.4L6.4 6.4M-6.4 6.4L6.4-6.4"/>
+  </defs>
+  <g clip-path="url(#disc)">
+    <path fill="#ff9224" d="M0 0H64V22H0Z"/>
+    <path fill="white" d="M0 21H64V44H0Z"/>
+    <path fill="#078516" d="M0 43H64V64H0Z"/>
+    <g transform="translate(32 32)">
+      <circle r="9" stroke="#000080" fill="none" stroke-width="1.7"/>
+      <use href="#spokes"/><use href="#spokes" transform="rotate(15)"/><use href="#spokes" transform="rotate(30)"/>
+      <circle r="2.4" fill="#000080"/>
+    </g>
+  </g>
+  <use href="#lens"/>
+  <g transform="translate(70)" clip-path="url(#disc)">
+    <path fill="white" d="M0 0H64V64H0Z"/>
+    <path stroke="#ce1033" stroke-width="5" d="M0 2H64M0 12H64M0 22H64M0 32H64M0 42H64M0 52H64M0 62H64"/>
+    <path fill="#122861" d="M0 0H34V34.5H0Z"/>
+    <use href="#stars" x="2" y="4"/><use href="#stars" x="-1" y="9"/>
+    <use href="#stars" x="2" y="14"/><use href="#stars" x="-1" y="19"/>
+    <use href="#stars" x="2" y="24"/><use href="#stars" x="-1" y="29"/>
+  </g>
+  <use href="#lens" x="70"/>
+  <g transform="translate(140)" clip-path="url(#disc)"><use href="#union"/></g>
+  <use href="#lens" x="140"/>
+  <g transform="translate(210)" clip-path="url(#disc)">
+    <path fill="#008047" d="M0 0H64V22H0Z"/>
+    <path fill="white" d="M0 21H64V44H0Z"/>
+    <path fill="#08090a" d="M0 43H64V64H0Z"/>
+    <path fill="#ed112b" d="M0 0H16V64H0Z"/>
+  </g>
+  <use href="#lens" x="210"/>
+  <g transform="translate(280)" clip-path="url(#disc)">
+    <path fill="#002373" d="M0 0H64V64H0Z"/>
+    <use href="#union" transform="translate(-12 -2) scale(.72 .52)"/>
+    <g fill="#ef1033" stroke="white" stroke-width="1.3" stroke-linejoin="round">
+      <use href="#star" x="44" y="17"/><use href="#star" x="33" y="32"/>
+      <use href="#star" x="55" y="29"/><use href="#star" x="44" y="49"/>
+    </g>
+  </g>
+  <use href="#lens" x="280"/>
+</svg>

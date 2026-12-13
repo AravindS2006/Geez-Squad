@@ -20,11 +20,13 @@ const MomentContext = createContext<{
 export function MomentProvider({
   initial,
   override,
+  className = '',
   initialTheme = 'light',
   children,
 }: {
   initial: BrandMoment;
   override: string | null;
+  className?: string;
   initialTheme?: LandingTheme;
   children: React.ReactNode;
 }) {
@@ -61,7 +63,7 @@ export function MomentProvider({
   return (
     <MomentContext.Provider value={{ moment, clock, theme, setTheme }}>
       <div
-        className={s.landing}
+        className={s.landing + ' ' + className}
         data-theme={theme}
         data-landing-theme={theme}
         data-daypart={moment.dayPart}

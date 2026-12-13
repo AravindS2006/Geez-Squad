@@ -26,6 +26,7 @@ import type { Celebrity } from '@/lib/showcase';
 import { STORY_OPEN, StoryPlayer } from './story-player';
 import s from './landing.module.css';
 import v from './videos.module.css';
+import c from './campaign.module.css';
 
 type Connection = {
   saveData?: boolean;
@@ -202,6 +203,30 @@ function usePlayer() {
     [],
   );
   return { open, setOpen, close, setIndex };
+}
+
+export function SquadFilm({ video }: { video: LandingVideo }) {
+  const { open, setOpen, close, setIndex } = usePlayer();
+  return (
+    <>
+      <button className={c.film} type="button" onClick={() => setOpen({ list: [video], index: 0 })}>
+        <span>
+          <Play size={15} fill="currentColor" aria-hidden />
+        </span>
+        Watch the squad
+        {video.seconds > 0 && <small>{formatDuration(video.seconds)}</small>}
+      </button>
+      {open && (
+        <StoryPlayer
+          videos={open.list}
+          index={open.index}
+          onIndex={setIndex}
+          onClose={close}
+          label="Inside Geez Squad"
+        />
+      )}
+    </>
+  );
 }
 
 function Rail({

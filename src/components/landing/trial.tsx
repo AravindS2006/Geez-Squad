@@ -1,6 +1,7 @@
 'use client';
 import { useState, type ReactNode, type FormEvent } from 'react';
-import { ArrowUpRight, CheckCircle2, Menu } from 'lucide-react';
+import { ThemeToggle } from './moment';
+import { ArrowUpRight, CheckCircle2, Menu, Dumbbell, Video } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import { fetchJson } from '@/lib/client';
 import { DIAL_CODES } from '@/lib/assistant-flow';
@@ -73,7 +74,11 @@ function TrialDialog({ close }: { close: () => void }) {
     }
   }
   return (
-    <Modal title={sent ? 'Request received' : 'Request a free trial'} onClose={close}>
+    <Modal
+      className={s.dialog}
+      title={sent ? 'Request received' : 'Request a free trial'}
+      onClose={close}
+    >
       {sent ? (
         <div className={s.form} role="status">
           <CheckCircle2 size={40} />
@@ -87,10 +92,17 @@ function TrialDialog({ close }: { close: () => void }) {
         </div>
       ) : (
         <form className={s.form} onSubmit={submit}>
-          <p>Tell us how you want to train. A coach will call to arrange your first session.</p>
+          <p>Choose how you’d like to train. A coach will call to arrange a time.</p>
           <label>
             Your name
-            <input name="name" autoComplete="name" required minLength={2} maxLength={100} />
+            <input
+              name="name"
+              autoComplete="name"
+              placeholder="Full name"
+              required
+              minLength={2}
+              maxLength={100}
+            />
           </label>
           <div className={s.phone}>
             <label>
@@ -105,7 +117,14 @@ function TrialDialog({ close }: { close: () => void }) {
             </label>
             <label>
               Mobile number
-              <input name="phone" type="tel" autoComplete="tel-national" required maxLength={24} />
+              <input
+                name="phone"
+                type="tel"
+                autoComplete="tel-national"
+                placeholder="Phone number"
+                required
+                maxLength={24}
+              />
             </label>
           </div>
           <fieldset>
@@ -113,6 +132,7 @@ function TrialDialog({ close }: { close: () => void }) {
             {['Chennai studio', 'Live online'].map((place, i) => (
               <label key={place}>
                 <input name="place" type="radio" value={place} defaultChecked={!i} />
+                {i === 0 ? <Dumbbell size={18} aria-hidden /> : <Video size={18} aria-hidden />}
                 {place}
               </label>
             ))}
@@ -160,11 +180,19 @@ export function MobileMenu({ children }: { children: ReactNode }) {
         <Menu />
       </button>
       {open && (
-        <Modal title="Explore Geez Squad" onClose={() => setOpen(false)}>
-          <nav className={s.links} onClick={() => setOpen(false)}>
+        <Modal className={s.dialog} title="Explore Geez Squad" onClose={() => setOpen(false)}>
+          <nav
+            className={s.links}
+            onClick={(e) => {
+              if (e.target instanceof HTMLAnchorElement) setOpen(false);
+            }}
+          >
             {children}
             <a href="/login">Member login</a>
           </nav>
+          <div className={s.menuTheme}>
+            Page theme <ThemeToggle />
+          </div>
         </Modal>
       )}
     </div>

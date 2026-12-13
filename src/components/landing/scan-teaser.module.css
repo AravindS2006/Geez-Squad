@@ -7,7 +7,7 @@
   --sc-dim: #bcb6a9;
   --sc-bg: #07080a;
   --sc-line: rgb(255 244 222 / 12%);
-  --sc-glow: #e4be72;
+  --sc-glow: var(--lx-lime);
   --sc-ok: #9be7a8;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
@@ -44,13 +44,9 @@
   text-transform: uppercase;
 }
 .title em {
-  font-family: var(--font-display);
-  font-style: italic;
-  text-transform: none;
-  background: var(--lx-gold);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-family: inherit;
+  font-style: normal;
+  color: var(--lx-lime-ink);
 }
 .lead {
   max-width: 560px;

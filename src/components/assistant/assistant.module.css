@@ -888,7 +888,8 @@
     border-radius: 24px 24px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  /* Only the words hide on phones; the G mark stays (it used to vanish with them). */
+  /* Keep the launcher available without covering the mobile landing page's actions. */
+  :global([data-landing-theme]) .nudge,
   .launcherLabel {
     display: none;
   }

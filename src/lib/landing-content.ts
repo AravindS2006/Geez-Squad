@@ -576,19 +576,19 @@ export const programs: Program[] = [
     id: 'personal',
     name: 'Personal training',
     tag: '1-on-1',
-    text: 'Individual attention from a dedicated coach who programs for your goals, lifestyle and recovery, with private one-on-one hours on request.',
+    text: 'Work one-on-one with a coach who plans around your schedule. Private hours are available.',
   },
   {
     id: 'mobility',
     name: 'Yoga & mobility',
     tag: 'Recovery',
-    text: 'Restore, stretch and improve how you move. Essential for performance, injury prevention and mental clarity.',
+    text: 'Practise controlled stretches and yoga flows to move more freely between workouts.',
   },
   {
     id: 'athlete',
     name: 'Athlete training',
     tag: 'Performance',
-    text: 'Sport-specific programming for athletes who want an edge in speed, agility, strength and explosive power.',
+    text: 'Build speed, agility and power with drills chosen for your sport.',
   },
 ];
 

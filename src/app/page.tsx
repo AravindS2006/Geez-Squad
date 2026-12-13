@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
+  ArrowDown,
   ArrowUpRight,
   CalendarCheck,
   ClipboardCheck,
@@ -31,7 +32,7 @@ import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
 import Image from 'next/image';
 import { TrialButton, MobileMenu } from '@/components/landing/trial';
 import c from '@/components/landing/campaign.module.css';
-import { Play } from 'lucide-react';
+import { Barlow_Condensed } from 'next/font/google';
 import { StudioGallery } from '@/components/landing/studio-gallery';
 import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
 import { FlagBackdrop } from '@/components/landing/flag-backdrop';
@@ -44,6 +45,7 @@ import { WorldClock } from '@/components/landing/world-clock';
 import { InstagramGlyph, WhatsAppGlyph } from '@/components/landing/social-icons';
 import { AssistantButton, AssistantProvider } from '@/components/assistant/assistant';
 import {
+  SquadFilm,
   HeroReelWall,
   MemberStories,
   SquadLife,
@@ -52,10 +54,30 @@ import {
 import { interleaveReels } from '@/lib/landing-videos';
 import { SiteTracker } from '@/components/site-tracker';
 import { MotionGovernor } from '@/components/landing/motion-governor';
-import { GeezLogo } from '@/components/geez-logo';
 import { ScanTeaser } from '@/components/landing/scan-teaser';
 import s from '@/components/landing/landing.module.css';
 
+const headline = Barlow_Condensed({
+  weight: '800',
+  style: ['normal', 'italic'],
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-squad',
+});
+
+function Wordmark() {
+  return (
+    <span className={c.wordmark}>
+      <svg width="52" height="34" viewBox="0 0 56 34" fill="currentColor" aria-hidden>
+        <g transform="translate(10 2) skewX(-16)">
+          <path d="M0 8 8 0H24V7H10L7 10V23H17V18H12V12H24V30H0Z" />
+          <path d="M27 7 34 0H47V7H34V12H47V23L40 30H27V23H40V18H27Z" />
+        </g>
+      </svg>
+      Geez Squad
+    </span>
+  );
+}
 const OVERRIDES = new Set<string>([
   ...BRAND_EVENT_IDS,
   'dawn',
@@ -71,8 +93,7 @@ const navigation = (
     <a href="#coaches">Coaches</a>
     <a href="#stories">Results</a>
     <a href="#online">Online</a>
-    <a href="#scan">Fitness check</a>
-    <a href="#lab">Lab</a>
+    <a href="#lab">Fitness Lab</a>
     <a href="#visit">Visit</a>
   </>
 );
@@ -144,110 +165,139 @@ export default async function Home({
     [showcase.videos.story, showcase.videos.squad, showcase.videos.star],
     12,
   );
+  const film =
+    showcase.videos.squad.find((v) => v.id === 'squad-montage') ??
+    showcase.videos.squad[0] ??
+    heroReels[0];
   const theme = landingTheme((await cookies()).get(LANDING_THEME_COOKIE)?.value);
   return (
-    <MomentProvider initial={initial} override={override} initialTheme={theme}>
+    <MomentProvider
+      className={headline.variable + ' ' + c.site}
+      initial={initial}
+      override={override}
+      initialTheme={theme}
+    >
       <AssistantProvider>
         <a href="#main" className={s.skip}>
           Skip to content
         </a>
-        <header className={s.header + ' ' + c.header}>
-          <Link href="/" className={s.brand} aria-label="Geez Squad home">
-            <GeezLogo tone="light" size="md" label="" variant="flags" />
+        <header className={c.header}>
+          <Link href="/" className={c.brand} aria-label="Geez Squad home">
+            <Wordmark />
           </Link>
-          <nav aria-label="Main navigation" className={s.nav}>
+          <nav aria-label="Main navigation" className={c.nav}>
             {navigation}
           </nav>
-          <div className={s.headerActions}>
+          <div className={c.tools}>
             <ThemeToggle />
-            <Link className={s.loginLink} href="/login">
+            <Link className={c.login} href="/login">
               Member login
+            </Link>
+            <Link className={c.scan} href="/scan" aria-label="Free fitness check">
+              <ScanLine aria-hidden size={18} />
+              Fitness check
             </Link>
             <TrialButton compact>Free trial</TrialButton>
             <MobileMenu>
               {navigation}
               <a href="#about">About</a>
+              <a href="#plans">Coaching plans</a>
             </MobileMenu>
           </div>
         </header>
-        <main id="main" className={c.main}>
+        <main id="main" className={c.main + ' ' + s.home}>
           <section className={c.hero} aria-labelledby="hero-title">
-            <Image
-              src="/images/strength-session.webp"
-              alt=""
-              fill
-              sizes="100vw"
-              loading="eager"
-              fetchPriority="high"
-              unoptimized
-              className={c.photo}
-            />
+            <div className={c.art}>
+              <Image
+                src="/images/squad-sprint.webp"
+                alt=""
+                fill
+                sizes="100vw"
+                loading="eager"
+                fetchPriority="high"
+                unoptimized
+                className={c.photo}
+              />
+            </div>
             <div className={c.copy}>
-              <p className={c.eyebrow}>Personal training · Chennai &amp; online</p>
+              <p className={c.eyebrow}>
+                Personal training <i aria-hidden /> Chennai &amp; online
+              </p>
               <h1 id="hero-title">
-                <span className="sr-only">Geez Squad </span>Move better.
+                <span className="sr-only">Geez Squad </span>Stronger
                 <br />
-                <em>Get stronger.</em>
+                <em>Together.</em>
               </h1>
               <p className={c.lead}>
-                Train one-on-one with a coach who adapts every session to how you move. Join us in
-                Saligramam or train live from home.
+                Train one-on-one in our Chennai studio or live online. Your coach builds each
+                session around your goals.
               </p>
               <div className={c.actions}>
                 <TrialButton>Start a free trial</TrialButton>
-                <a href="#inside">
-                  <Play size={16} fill="currentColor" /> Watch the squad
-                </a>
+                {film && <SquadFilm video={film} />}
               </div>
             </div>
-            <div className={c.figures}>
-              <div>
-                <b>{studioInfo.yearsOfExcellence}</b>Years of coaching
-              </div>
-              <div>
-                <b>1:1</b>Personal attention
-              </div>
-              <div>
-                <b>5</b>Countries online
-              </div>
+            <div className={c.base}>
+              <dl className={c.figures}>
+                <div>
+                  <dt>Years coaching</dt>
+                  <dd>{studioInfo.yearsOfExcellence}</dd>
+                </div>
+                <div>
+                  <dt>Personal training</dt>
+                  <dd>1:1</dd>
+                </div>
+                <div>
+                  <dt>Countries online</dt>
+                  <dd>{COUNTRIES.length}</dd>
+                </div>
+              </dl>
+              <a href="#programs" className={c.discover}>
+                Explore programs <ArrowDown size={17} aria-hidden />
+              </a>
             </div>
           </section>
-          <section className={s.sectionFlush} id="programs" aria-labelledby="programs-title">
+          <section
+            className={s.section + ' ' + c.collection}
+            id="programs"
+            aria-labelledby="programs-title"
+          >
             <div className={s.sectionHeadRow}>
               <h2 id="programs-title" className={s.display}>
-                Find your <em>program</em>
+                Find your <em>program.</em>
               </h2>
-              <p>
-                Choose a starting point. Every program is available in the studio and live online.
-              </p>
+              <p>Six ways to train. Choose a focus and ask a coach about your first session.</p>
             </div>
-            <ol className={s.programs}>
+            <ol className={c.programs}>
               {programs.map((program, index) => (
-                <li key={program.id} className={s.program}>
-                  <span className={s.programNumber}>{String(index + 1).padStart(2, '0')}</span>
-                  <span className={s.programTag}>{program.tag}</span>
+                <li key={program.id} className={c.program} data-program={program.id}>
+                  <div className={c.programImage} aria-hidden="true" />
+                  <div className={c.programMeta}>
+                    <span>
+                      {String(index + 1).padStart(2, '0')} / {program.tag}
+                    </span>
+                    <AssistantButton
+                      className={c.programLink}
+                      preset={{ intent: 'demo', program: program.name }}
+                      ariaLabel={'Explore ' + program.name}
+                    >
+                      <ArrowUpRight size={22} aria-hidden />
+                    </AssistantButton>
+                  </div>
                   <h3>{program.name}</h3>
                   <p>{program.text}</p>
-                  <AssistantButton
-                    className={s.programLink}
-                    preset={{ intent: 'demo', program: program.name }}
-                    ariaLabel={`Explore ${program.name}`}
-                  >
-                    Explore <ArrowUpRight size={15} aria-hidden="true" />
-                  </AssistantButton>
                 </li>
               ))}
             </ol>
           </section>
-
           <section className={s.section} id="coaches" aria-labelledby="coaches-title">
             <div className={s.sectionHeadRow}>
               <h2 id="coaches-title" className={s.display}>
                 Meet your <em>coaches</em>
               </h2>
               <p>
-                Explore each coach’s specialties and choose who you’d like to train with for your
-                first session.
+                Get to know the people who will guide your training, from your first session to your
+                next personal best.
               </p>
             </div>
             <CoachShowcase coaches={showcase.coaches} />
@@ -354,11 +404,11 @@ export default async function Home({
               <div>
                 <span className={s.kickerDark}>In the studio</span>
                 <h2 id="studio-title" className={s.displayDark}>
-                  Natural coaching, on the studio floor
+                  On the <em>studio floor</em>
                 </h2>
                 <p>
-                  Geez Squad is a studio first. The app quietly supports your coach in the room, so
-                  every visit counts and nothing gets lost between sessions.
+                  Your coach checks your mobility, guides each set and records your progress. You
+                  can leave your phone in your bag.
                 </p>
                 <TrialButton>Request a studio visit</TrialButton>
               </div>
@@ -670,15 +720,15 @@ export default async function Home({
             </div>
           </section>
 
-          <section className={s.finalCta} aria-labelledby="cta-title">
-            <GeezLogo tone="light" size="lg" animated label="" variant="flags" />
+          <section className={s.finalCta + ' ' + c.finish} aria-labelledby="cta-title">
+            <span className={c.eyebrow}>Your first session is free</span>
             <h2 id="cta-title" className={s.display}>
-              Your squad <em>is waiting</em>
+              Join the <em>squad.</em>
             </h2>
-            <p>Come as you are. Move a little better every week.</p>
-            <div className={s.heroActions}>
+            <p>Tell us your goal. We’ll call to set up a session in Chennai or online.</p>
+            <div className={c.finalActions}>
               <TrialButton>Book a free trial</TrialButton>
-              <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
+              <AssistantButton className={s.ctaGhostLarge} preset={{ intent: 'demo' }}>
                 Plan a trial with Ask Geez <ArrowUpRight size={20} aria-hidden="true" />
               </AssistantButton>
               <Link className={s.ctaGhostLarge} href="/demo">
@@ -687,8 +737,8 @@ export default async function Home({
             </div>
           </section>
         </main>
-        <footer className={s.footer}>
-          <GeezLogo tone="light" size="sm" variant="flags" />
+        <footer className={s.footer + ' ' + c.footer}>
+          <Wordmark />
           <p>
             Mobility first. Strength for life. {studioInfo.area}.
             <br />

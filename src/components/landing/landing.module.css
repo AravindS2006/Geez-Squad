@@ -610,9 +610,9 @@
 .displayDark {
   font-family: var(--font-athletic);
   font-size: clamp(52px, 8.4vw, 132px);
-  font-weight: 400 !important;
+  font-weight: 400;
   line-height: 0.88;
-  letter-spacing: 0.005em !important;
+  letter-spacing: 0.005em;
   text-transform: uppercase;
 }
 .displayDark {
@@ -878,87 +878,6 @@
   color: var(--lx-ink);
   font-size: 13px;
   font-weight: 800;
-}
-
-/* Programs (numbered grid, as on the studio's earlier site) */
-.programs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--lx-line);
-}
-.program {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  min-height: 330px;
-  padding: clamp(28px, 3vw, 48px);
-  border-right: 1px solid var(--lx-line);
-  border-bottom: 1px solid var(--lx-line);
-  transition: background var(--dur) var(--ease);
-}
-.program:nth-child(3n) {
-  border-right: 0;
-}
-.program:hover {
-  background: var(--lx-bg-2);
-}
-.programNumber {
-  color: var(--lx-faint);
-  font-family: var(--font-athletic);
-  font-size: 68px;
-  line-height: 0.9;
-  transition: color var(--dur) var(--ease);
-}
-.program:hover .programNumber {
-  color: var(--lx-lime-ink);
-}
-.programTag {
-  justify-self: start;
-  padding: 3px 9px;
-  border: 1px solid var(--lx-line-2);
-  color: var(--lx-dim);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-.program h3 {
-  font-family: var(--font-athletic);
-  font-size: clamp(30px, 2.8vw, 40px);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.program p {
-  color: var(--lx-dim);
-  font-size: 15px;
-  line-height: 1.6;
-}
-.programLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  justify-self: start;
-  min-height: 44px;
-  margin-top: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--lx-text);
-  font: 800 13px var(--font-brand);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.programLink svg {
-  transition: transform var(--dur) var(--ease);
-}
-.program:hover .programLink svg {
-  transform: translate(3px, -3px);
 }
 
 /* ---------- Coaches ---------- */
@@ -2335,15 +2254,6 @@
   .visitGrid {
     grid-template-columns: 1fr;
   }
-  .programs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .program:nth-child(3n) {
-    border-right: 1px solid var(--lx-line);
-  }
-  .program:nth-child(2n) {
-    border-right: 0;
-  }
   .plans {
     grid-template-columns: 1fr;
   }
@@ -2401,17 +2311,11 @@
     gap: 8px 18px;
   }
   .methodSteps,
-  .programs,
   .aboutFeatures,
   .studioFeatures,
   .featureList,
   .challengeFacts {
     grid-template-columns: 1fr;
-  }
-  .program,
-  .program:nth-child(3n) {
-    min-height: 0;
-    border-right: 0;
   }
   .carouselNav {
     display: flex;
@@ -3602,13 +3506,13 @@
 }
 
 /* Cards: a thin gold hairline on hover across programs, plans and features. */
-:is(.program, .plan, .studioFeatures li, .methodSteps li) {
+:is(.plan, .studioFeatures li, .methodSteps li) {
   transition:
     border-color var(--dur) var(--ease),
     transform var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
-:is(.program, .plan, .methodSteps li):hover {
+:is(.plan, .methodSteps li):hover {
   border-color: color-mix(in srgb, var(--lx-lime) 55%, transparent);
   box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--lx-lime) 60%, transparent);
 }
@@ -4039,12 +3943,14 @@
   }
 }
 
+:global(html):has(.landing) {
+  scroll-padding-top: calc(84px + env(safe-area-inset-top));
+}
 /* Butter-smooth scrolling: native smooth anchors that land below the sticky header (no
    scroll hijacking). Reduced motion keeps instant jumps. */
 @media (prefers-reduced-motion: no-preference) {
   :global(html):has(.landing) {
     scroll-behavior: smooth;
-    scroll-padding-top: 84px;
   }
 }
 
@@ -4153,75 +4059,106 @@
   animation: none;
 }
 
-/* Carry the campaign palette through the public sections in both themes. */
-.landing main {
-  --lx-lime: #ff824c;
-  --lx-lime-ink: #ff925f;
-  --lx-gold-1: #ffb08a;
-  --lx-gold-2: #ff8044;
-  --lx-gold-3: #ff773b;
-  --lx-gold: linear-gradient(120deg, var(--lx-gold-1), var(--lx-gold-3));
+/* Public home typography. The standalone coaches and scan pages retain their own scale. */
+
+.home .display,
+.home .displayDark {
+  font-family: var(--caps);
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  font-size: clamp(46px, 6.6vw, 116px);
+  line-height: 0.94;
+  text-wrap: balance;
 }
-.landing[data-theme='light'] main {
-  --lx-lime-ink: #9d360b;
-  --lx-gold-1: #b74010;
-  --lx-gold-3: #943008;
-}
-.landing .program {
-  grid-template-rows: auto auto auto 1fr auto;
-  min-height: 0;
-}
-.landing .programNumber {
-  font-size: clamp(34px, 3.6vw, 60px);
-  color: var(--lx-lime-ink);
-}
-.landing .programTag {
-  border: 0;
-  padding: 0;
-  letter-spacing: 0.13em;
-}
-.landing .programLink {
-  color: var(--lx-lime-ink);
-}
-.landing .program:is(:hover, :focus-within) {
-  background: color-mix(in srgb, var(--lx-lime) 9%, var(--lx-bg));
-}
-.landing .program h3 {
-  line-height: 1.12;
-}
-.landing .display em,
-.landing .displayDark em {
-  font-family: var(--font-athletic);
-  font-size: 0.96em;
-  letter-spacing: 0;
+.home .display em,
+.home .displayDark em {
+  font-family: inherit;
+  font-weight: inherit;
+  font-size: inherit;
   text-transform: uppercase;
-  font-style: normal;
-}
-.landing .displayDark em {
+  letter-spacing: inherit;
   background: none;
-  color: #993509;
+  color: var(--lx-lime-ink);
 }
-.landing .header nav a {
-  padding-inline: 8px;
+.home .displayDark em {
+  color: #435c06;
 }
-@media (prefers-reduced-motion: reduce) {
-  :global(html):has(.landing) {
-    scroll-padding-top: 84px;
+.home .sectionHeadRow p {
+  max-width: 40ch;
+}
+.home .sectionHeadRow {
+  margin-bottom: clamp(28px, 3.5vw, 55px);
+}
+.home :is(.section, .sectionFlush, .sectionLight) {
+  padding-block: clamp(56px, 6vw, 108px);
+}
+.home .kicker,
+.home .kickerDark {
+  letter-spacing: 0.16em;
+}
+.home .planBadge {
+  letter-spacing: 0.1em;
+}
+.home .spotlight {
+  border-radius: 18px;
+  min-width: 0;
+}
+.home .spotlightPhoto {
+  border-radius: 12px;
+}
+
+.home :is(.squad, .spotlightCopy, .coachDialogCopy, .plan, .plan ul li) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home :is(.spotlightCopy, .coachDialogCopy) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.home :is(.spotlightCopy, .coachDialogCopy, .plan) h3 {
+  font-family: var(--caps);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 0.99;
+}
+.home .spotlightCopy h3 {
+  font-size: clamp(44px, 5.1vw, 84px);
+}
+.home .coachDialogCopy h3 {
+  font-size: clamp(33px, 4vw, 55px);
+}
+.home .plan ul li:before {
+  background: var(--lx-lime-ink);
+}
+.home .planCta {
+  letter-spacing: 0.12em;
+}
+@media (max-width: 960px) {
+  .home .spotlight,
+  .home .coachDialog,
+  .home .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home .spotlightCopy {
+    padding-right: 0;
+  }
+  .home .spotlightCopy h3 {
+    font-size: clamp(32px, 10vw, 64px);
+  }
+  .home .plan {
+    padding: var(--pad);
   }
 }
-@media (max-width: 680px) {
-  .landing .programs {
-    grid-template-columns: 1fr;
+@media (max-width: 480px) {
+  .home .coachDialogActions > * {
+    width: 100%;
+    justify-content: center;
+    letter-spacing: 0.04em;
+    white-space: normal;
   }
-  .landing .program {
-    gap: 10px;
-    padding: 24px var(--pad);
-    grid-template-columns: 48px 1fr;
+  .home .coachDialogPhoto {
+    min-height: 0;
   }
-  .landing .programNumber {
-    grid-row: 1/5;
-  }
-  .landing .program > *:not(.programNumber) {
-    grid-column: 2;
+  .home .plan h3 {
+    font-size: 36px;
   }
 }

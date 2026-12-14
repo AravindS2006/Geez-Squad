@@ -110,55 +110,57 @@ function CoachDialog({ coach, onClose }: { coach: CoachProfile; onClose: () => v
         aria-labelledby={titleId}
       >
         <button type="button" className={s.dialogClose} aria-label="Close" onClick={onClose}>
-          <X size={20} aria-hidden="true" />
+          <X size={22} strokeWidth={2.5} aria-hidden="true" />
         </button>
-        <div className={s.coachDialogPhoto}>
-          <Portrait coach={coach} sizes="(max-width: 760px) 100vw, 420px" />
-        </div>
-        <div className={s.coachDialogCopy}>
-          <span className={s.kicker}>{coach.title}</span>
-          <h3 id={titleId}>{coach.name}</h3>
-          <p>{coach.bio}</p>
-          {coach.stats.length > 0 && (
-            <dl className={s.coachStats}>
-              {coach.stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt>{stat.label}</dt>
-                  <dd>{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {coach.specialties.length > 0 && (
-            <ul className={s.chips} aria-label="Specialties">
-              {coach.specialties.map((tag) => (
-                <li key={tag}>{tag}</li>
-              ))}
-            </ul>
-          )}
-          <div className={s.coachDialogActions}>
-            {/* The profile closes first: the assistant makes the page behind it inert, so a
-                dialog left open would sit there unusable, with a dead Close button. */}
-            <AssistantButton
-              className={s.ctaPrimary}
-              preset={{ intent: 'demo', coach: coach.name }}
-              onBeforeOpen={() => {
-                onClose();
-                return opener.current;
-              }}
-            >
-              Train with {firstName(coach.name)} <ArrowUpRight size={17} aria-hidden="true" />
-            </AssistantButton>
-            {coach.instagram && (
-              <a
-                className={s.ctaGhost}
-                href={`https://www.instagram.com/${coach.instagram}/`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <InstagramGlyph /> @{coach.instagram}
-              </a>
+        <div className={s.coachDialogBody}>
+          <div className={s.coachDialogPhoto}>
+            <Portrait coach={coach} sizes="(max-width: 960px) 100vw, 420px" priority />
+          </div>
+          <div className={s.coachDialogCopy}>
+            <span className={s.kicker}>{coach.title}</span>
+            <h3 id={titleId}>{coach.name}</h3>
+            <p>{coach.bio}</p>
+            {coach.stats.length > 0 && (
+              <dl className={s.coachStats}>
+                {coach.stats.map((stat) => (
+                  <div key={stat.label}>
+                    <dt>{stat.label}</dt>
+                    <dd>{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
+            {coach.specialties.length > 0 && (
+              <ul className={s.chips} aria-label="Specialties">
+                {coach.specialties.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            )}
+            <div className={s.coachDialogActions}>
+              {/* The profile closes first: the assistant makes the page behind it inert, so a
+                dialog left open would sit there unusable, with a dead Close button. */}
+              <AssistantButton
+                className={s.ctaPrimary}
+                preset={{ intent: 'demo', coach: coach.name }}
+                onBeforeOpen={() => {
+                  onClose();
+                  return opener.current;
+                }}
+              >
+                Train with {firstName(coach.name)} <ArrowUpRight size={17} aria-hidden="true" />
+              </AssistantButton>
+              {coach.instagram && (
+                <a
+                  className={s.ctaGhost}
+                  href={`https://www.instagram.com/${coach.instagram}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <InstagramGlyph /> @{coach.instagram}
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>

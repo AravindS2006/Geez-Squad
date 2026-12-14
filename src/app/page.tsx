@@ -35,7 +35,7 @@ import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
 import { FlagBackdrop } from '@/components/landing/flag-backdrop';
 import { Testimonials } from '@/components/landing/testimonials';
 import { COUNTRIES } from '@/components/country-flags';
-import { MovementExplorer } from '@/components/landing/movement-explorer';
+import { OfferingList } from '@/components/landing/offering-list';
 import { CoachShowcase } from '@/components/landing/coach-showcase';
 import { ChallengeBoard } from '@/components/landing/challenge-board';
 import { WorldClock } from '@/components/landing/world-clock';
@@ -82,24 +82,6 @@ const AUDIENCE = [
   '50-plus',
   'Online clients',
   'Public figures',
-];
-
-const METHOD = [
-  {
-    n: '01',
-    title: 'Mobilise',
-    text: 'Every session opens with guided mobility for ankles, hips, spine and shoulders, so your body is ready to work.',
-  },
-  {
-    n: '02',
-    title: 'Strengthen',
-    text: 'Squat, hinge, push, pull and carry, progressed week by week with a coach watching every rep.',
-  },
-  {
-    n: '03',
-    title: 'Recover & fuel',
-    text: 'Stretching, sleep and practical nutrition tracked alongside training, so results last.',
-  },
 ];
 
 const STUDIO_FEATURES = [
@@ -331,30 +313,6 @@ export default async function Home({
             </div>
           </section>
 
-          <section className={s.section} id="method" aria-labelledby="method-title">
-            <div className={s.sectionHead}>
-              <span className={s.kicker}>The Geez method</span>
-              <h2 id="method-title" className={s.display}>
-                Move well. <em>Then move heavy.</em>
-              </h2>
-              <p>
-                Mobility training and strength workouts, in that order. We open up how your body
-                moves, then load it with a coach beside you, so you get stronger without getting
-                hurt.
-              </p>
-            </div>
-            <ol className={s.methodSteps}>
-              {METHOD.map((step) => (
-                <li key={step.n}>
-                  <span>{step.n}</span>
-                  <strong>{step.title}</strong>
-                  <p>{step.text}</p>
-                </li>
-              ))}
-            </ol>
-            <MovementExplorer />
-          </section>
-
           <section className={s.sectionFlush} id="programs" aria-labelledby="programs-title">
             <div className={s.sectionHeadRow}>
               <h2 id="programs-title" className={s.display}>
@@ -362,7 +320,7 @@ export default async function Home({
               </h2>
               <p>Every program is coached in person at the studio and available online.</p>
             </div>
-            <ol className={s.programs}>
+            <OfferingList kind="programs" count={programs.length}>
               {programs.map((program, index) => (
                 <li key={program.id} className={s.program}>
                   <span className={s.programNumber}>{String(index + 1).padStart(2, '0')}</span>
@@ -378,7 +336,7 @@ export default async function Home({
                   </AssistantButton>
                 </li>
               ))}
-            </ol>
+            </OfferingList>
           </section>
 
           <section
@@ -483,7 +441,7 @@ export default async function Home({
             <h2 id="plans-title" className={s.visuallyHidden}>
               Coaching plans
             </h2>
-            <ol className={s.plans}>
+            <OfferingList kind="plans" count={plans.length}>
               {plans.map((plan) => (
                 <li key={plan.id} className={s.plan} data-highlight={plan.highlight || undefined}>
                   <span className={s.planBadge}>{plan.badge}</span>
@@ -507,7 +465,7 @@ export default async function Home({
                   </AssistantButton>
                 </li>
               ))}
-            </ol>
+            </OfferingList>
           </section>
 
           <section className={s.section} id="challenges" aria-labelledby="challenges-title">

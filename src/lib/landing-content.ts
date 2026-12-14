@@ -51,24 +51,6 @@ export type MonthlyChallenge = {
   month?: string;
 };
 
-export type Movement = {
-  id: string;
-  name: string;
-  kind: 'Mobility' | 'Workout';
-  figure:
-    | 'squathold'
-    | 'wgs'
-    | 'hipflexor'
-    | 'catcow'
-    | 'squat'
-    | 'lunge'
-    | 'deadlift'
-    | 'pushup'
-    | 'press';
-  benefit: string;
-  cues: string[];
-};
-
 export type Program = {
   id: string;
   name: string;
@@ -472,87 +454,7 @@ export const monthlyChallenges: MonthlyChallenge[] = [
   },
 ];
 
-/** The Geez method explorer; the first entry is selected by default. */
-export const movements: Movement[] = [
-  {
-    id: 'worlds-greatest',
-    name: 'World’s greatest stretch',
-    kind: 'Mobility',
-    figure: 'wgs',
-    benefit: 'Hips, hamstrings and thoracic rotation in a single flowing drill.',
-    cues: [
-      'Long lunge, hand inside the foot',
-      'Rotate and reach to the sky',
-      'Eyes follow the hand',
-    ],
-  },
-  {
-    id: 'deep-squat-reach',
-    name: 'Deep squat reach',
-    kind: 'Mobility',
-    figure: 'squathold',
-    benefit: 'Opens ankles, hips and the upper back in one position you will use every day.',
-    cues: ['Heels down, knees wide', 'Chest proud, reach long', 'Breathe into the bottom'],
-  },
-  {
-    id: 'hip-flexor',
-    name: 'Hip flexor opener',
-    kind: 'Mobility',
-    figure: 'hipflexor',
-    benefit: 'Undoes hours of sitting and frees the lower back.',
-    cues: ['Half-kneel, squeeze the back glute', 'Shift hips forward', 'Reach up and tall'],
-  },
-  {
-    id: 'cat-cow',
-    name: 'Cat–cow',
-    kind: 'Mobility',
-    figure: 'catcow',
-    benefit: 'Wakes up the whole spine before any loaded work.',
-    cues: ['Hands under shoulders', 'Round, then arch slowly', 'Move one vertebra at a time'],
-  },
-  {
-    id: 'goblet-squat',
-    name: 'Goblet squat',
-    kind: 'Workout',
-    figure: 'squat',
-    benefit: 'The foundation of leg strength, coached for depth and control.',
-    cues: ['Feet shoulder-width', 'Knees track over toes', 'Drive up through the whole foot'],
-  },
-  {
-    id: 'hip-hinge',
-    name: 'Hip hinge',
-    kind: 'Workout',
-    figure: 'deadlift',
-    benefit: 'A strong back and glutes, and lifting that protects your spine.',
-    cues: ['Soft knees', 'Push hips back', 'Neutral spine all the way'],
-  },
-  {
-    id: 'reverse-lunge',
-    name: 'Reverse lunge',
-    kind: 'Workout',
-    figure: 'lunge',
-    benefit: 'Single-leg strength and balance that carries into daily life.',
-    cues: ['Step back long', 'Front knee stays stacked', 'Push the floor away'],
-  },
-  {
-    id: 'push-up',
-    name: 'Push-up',
-    kind: 'Workout',
-    figure: 'pushup',
-    benefit: 'Upper-body strength you can train anywhere.',
-    cues: ['Body in one line', 'Elbows at 45°', 'Chest to fist height'],
-  },
-  {
-    id: 'overhead-press',
-    name: 'Overhead press',
-    kind: 'Workout',
-    figure: 'press',
-    benefit: 'Strong, healthy shoulders built on the mobility you earned first.',
-    cues: ['Ribs down, glutes on', 'Press straight up', 'Head through at the top'],
-  },
-];
-
-/** The studio's programs, as on its earlier site. */
+/** Coaching programs offered by the studio. */
 export const programs: Program[] = [
   {
     id: 'strength',

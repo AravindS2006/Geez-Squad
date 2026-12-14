@@ -160,8 +160,7 @@
   gap: 24px;
   padding: 14px var(--pad);
   padding-top: max(14px, env(safe-area-inset-top));
-  background: var(--lx-header);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: var(--lx-bg);
   border-bottom: 1px solid var(--lx-line);
 }
 .brand {
@@ -546,7 +545,7 @@
 .section,
 .sectionFlush,
 .sectionLight {
-  padding: clamp(64px, 9vw, 128px) var(--pad);
+  padding: clamp(40px, 4.5vw, 72px) var(--pad);
 }
 .sectionFlush {
   padding-inline: 0;
@@ -560,7 +559,7 @@
   justify-items: center;
   gap: 16px;
   max-width: 820px;
-  margin: 0 auto clamp(36px, 5vw, 64px);
+  margin: 0 auto clamp(22px, 3vw, 40px);
   text-align: center;
 }
 .sectionHead p,
@@ -577,7 +576,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 18px 48px;
-  margin-bottom: clamp(32px, 5vw, 64px);
+  margin-bottom: clamp(22px, 3vw, 40px);
 }
 .sectionFlush .sectionHeadRow {
   padding-inline: var(--pad);
@@ -691,193 +690,6 @@
   color: var(--lx-dim);
   font-size: 14px;
   line-height: 1.5;
-}
-
-/* Method */
-.methodSteps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0 0 clamp(36px, 5vw, 56px);
-  padding: 0;
-  list-style: none;
-  background: var(--lx-line);
-  border: 1px solid var(--lx-line);
-}
-.methodSteps li {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  padding: clamp(24px, 3vw, 40px);
-  background: var(--lx-bg);
-}
-.methodSteps span {
-  color: var(--lx-faint);
-  font-family: var(--font-athletic);
-  font-size: 64px;
-  line-height: 0.9;
-}
-.methodSteps strong {
-  font-family: var(--font-athletic);
-  font-size: 36px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-}
-.methodSteps p {
-  color: var(--lx-muted);
-  line-height: 1.6;
-}
-.explorer {
-  display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 16px;
-}
-.explorerList {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-}
-.explorerItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 16px;
-  border: 1px solid var(--lx-line);
-  border-radius: 12px;
-  background: var(--lx-card);
-  color: var(--lx-text);
-  font: 600 15px var(--font-brand);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--dur) var(--ease),
-    background var(--dur) var(--ease);
-}
-.explorerItem:hover {
-  border-color: var(--lx-line-2);
-}
-.explorerItem[aria-selected='true'] {
-  border-color: var(--lx-text);
-  background: var(--lx-text);
-  color: var(--lx-ink);
-}
-.explorerItem strong {
-  order: -1;
-}
-.explorerKind {
-  padding: 3px 8px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--lx-lime) 16%, transparent);
-  color: var(--lx-lime-ink);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.explorerKind[data-kind='Workout'] {
-  background: rgb(156 207 255 / 16%);
-  color: var(--lx-sky-ink);
-}
-/* The selected tab's chip is always near-black, so it keeps the bright colours in both themes. */
-.explorerItem[aria-selected='true'] .explorerKind {
-  background: var(--lx-ink);
-  color: var(--lx-lime);
-}
-.explorerItem[aria-selected='true'] .explorerKind[data-kind='Workout'] {
-  color: var(--gz-sky);
-}
-.explorerStage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  border: 1px solid var(--lx-line);
-  border-radius: 20px;
-  background: var(--lx-card);
-  overflow: hidden;
-}
-.explorerArt {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 320px;
-  background: radial-gradient(60% 70% at 50% 60%, rgb(255 255 255 / 9%), transparent 70%);
-}
-.figure {
-  width: 92%;
-  max-width: 460px;
-}
-.figureFloor {
-  stroke: rgb(255 255 255 / 25%);
-  stroke-width: 2;
-}
-.figureBody {
-  fill: none;
-  stroke: var(--lx-lime);
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.figureHead {
-  fill: var(--lx-lime);
-}
-.explorerBadge {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  padding: 5px 10px;
-  border: 1px solid var(--lx-line-2);
-  border-radius: var(--radius-full);
-  color: var(--lx-text);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.explorerCopy {
-  display: grid;
-  align-content: center;
-  gap: 14px;
-  padding: clamp(24px, 3vw, 40px);
-  border-left: 1px solid var(--lx-line);
-}
-.explorerCopy h3 {
-  font-family: var(--font-athletic);
-  font-size: clamp(36px, 4vw, 56px);
-  font-weight: 400;
-  line-height: 0.95;
-}
-.explorerCopy p {
-  color: var(--lx-muted);
-  line-height: 1.6;
-}
-.explorerCopy ol {
-  display: grid;
-  gap: 10px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: cue;
-}
-.explorerCopy li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-  counter-increment: cue;
-}
-.explorerCopy li::before {
-  content: counter(cue);
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--lx-text);
-  color: var(--lx-ink);
-  font-size: 13px;
-  font-weight: 800;
 }
 
 /* Programs (numbered grid, as on the studio's earlier site) */
@@ -1371,9 +1183,17 @@
   }
 }
 .coachDialog {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: min(900px, 100%);
+}
+.coachDialogBody {
+  display: grid;
+  overflow: auto;
+  overscroll-behavior: contain;
+  grid-auto-rows: max-content;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
 }
 .coachDialogPhoto {
   position: relative;
@@ -1381,14 +1201,21 @@
   background: var(--lx-card);
 }
 .coachDialogCopy {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   align-content: center;
   gap: 16px;
   padding: clamp(24px, 3vw, 40px);
 }
+@media (min-width: 961px) {
+  .coachDialogCopy {
+    padding-top: 60px;
+  }
+}
 .coachDialogCopy h3 {
   font-family: var(--font-athletic);
-  font-size: clamp(40px, 5vw, 64px);
+  font-size: clamp(32px, 10vw, 50px);
   font-weight: 400;
   line-height: 0.9;
   text-transform: uppercase;
@@ -1396,6 +1223,17 @@
 .coachDialogCopy p {
   color: var(--lx-muted);
   line-height: 1.65;
+}
+.coachDialog .dialogClose {
+  background: #111;
+  color: white;
+  border: 2px solid white;
+  box-shadow:
+    0 0 0 1px #111,
+    0 3px 10px rgb(0 0 0 / 35%);
+}
+.coachDialog .dialogClose:hover {
+  background: #333;
 }
 .dialogClose {
   position: absolute;
@@ -2351,27 +2189,8 @@
     border-right: 0;
     border-bottom: 1px solid var(--lx-line);
   }
-  .explorer,
-  .explorerStage {
-    grid-template-columns: 1fr;
-  }
-  .explorerList {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding-bottom: 4px;
-  }
-  .explorerItem {
-    flex: none;
-    scroll-snap-align: start;
-  }
-  .explorerCopy {
-    border-left: 0;
-    border-top: 1px solid var(--lx-line);
-  }
   .spotlight,
-  .coachDialog {
+  .coachDialogBody {
     grid-template-columns: 1fr;
   }
   .coachDialogPhoto {
@@ -2400,18 +2219,48 @@
   .proof {
     gap: 8px 18px;
   }
-  .methodSteps,
-  .programs,
   .aboutFeatures,
   .studioFeatures,
   .featureList,
   .challengeFacts {
     grid-template-columns: 1fr;
   }
-  .program,
-  .program:nth-child(3n) {
+  .offeringNav {
+    align-items: center;
+    padding: 0 var(--pad) 14px;
+  }
+  .offeringNav span {
+    margin-right: auto;
+    color: var(--lx-lime-ink);
+    font: 700 12px var(--font-brand);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .programs,
+  .plans {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(86vw, 380px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+  .programs .program,
+  .plans .plan {
     min-height: 0;
-    border-right: 0;
+    min-width: 0;
+    scroll-snap-align: start;
+    border-right: 1px solid var(--lx-line);
+    padding: 22px var(--pad);
+    gap: 12px;
+    overflow-wrap: anywhere;
+  }
+  .programNumber {
+    font-size: 44px;
+  }
+  .plan h3 {
+    font-size: 34px;
   }
   .carouselNav {
     display: flex;
@@ -3254,7 +3103,7 @@
 
 /* Sections rise in as they scroll into view (where the browser supports scroll timelines). */
 @supports (animation-timeline: view()) {
-  .section :is(.sectionHead, .sectionHeadRow, .playCard, .methodSteps, .gallery, .aboutCopy),
+  .section :is(.sectionHead, .sectionHeadRow, .playCard, .gallery, .aboutCopy),
   .sectionLight :is(.studioGrid, .visitGrid),
   .labSection .lab {
     animation: reveal linear both;
@@ -3336,14 +3185,10 @@
 .landing[data-theme='light']
   :is(
     .ctaPrimary,
-    .explorerItem[aria-selected='true'],
     .filterChip[aria-pressed='true'],
     .joinSteps li[data-state='done'] span,
     .planCta:hover
   ) {
-  color: var(--lx-bg);
-}
-.landing[data-theme='light'] .explorerCopy li::before {
   color: var(--lx-bg);
 }
 /* Photo cards and the challenge card stay dark islands in the white theme. */
@@ -3557,8 +3402,7 @@
   padding: 6px 14px 6px 6px;
   border: 1px solid var(--lx-line-2);
   border-radius: var(--radius-full);
-  background: rgb(6 6 8 / 45%);
-  backdrop-filter: blur(12px);
+  background: rgb(6 6 8 / 78%);
   text-align: left;
   animation: rise 0.7s calc(0.9s + var(--n, 0) * 80ms) var(--ease) both;
 }
@@ -3602,13 +3446,13 @@
 }
 
 /* Cards: a thin gold hairline on hover across programs, plans and features. */
-:is(.program, .plan, .studioFeatures li, .methodSteps li) {
+:is(.program, .plan, .studioFeatures li) {
   transition:
     border-color var(--dur) var(--ease),
     transform var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);
 }
-:is(.program, .plan, .methodSteps li):hover {
+:is(.program, .plan):hover {
   border-color: color-mix(in srgb, var(--lx-lime) 55%, transparent);
   box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--lx-lime) 60%, transparent);
 }

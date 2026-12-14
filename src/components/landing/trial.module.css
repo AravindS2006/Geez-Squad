@@ -1,0 +1,116 @@
+.dialog.dialog {
+  width: min(480px, calc(100vw - 24px));
+  background: white;
+  color: var(--text-1);
+  max-height: 90dvh;
+  overflow: auto;
+  color-scheme: light;
+}
+.dialog :global(.modal-content) {
+  padding: clamp(16px, 4vw, 28px);
+  max-height: none;
+}
+.dialog :global(.modal-header) h2 {
+  color: var(--text-1);
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.dialog .form {
+  display: grid;
+  gap: 16px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.dialog .form p {
+  margin: 0;
+  color: var(--text-2);
+}
+.form label,
+.form legend {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 600;
+}
+.dialog .form :is(input:not([type='checkbox'], [type='radio']), select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  background: white;
+  color: var(--text-1);
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+}
+.phone,
+.form fieldset {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.phone {
+  grid-template-columns: 34% 1fr;
+}
+.form legend {
+  margin-bottom: 5px;
+}
+.form fieldset label,
+.form .consent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--fs-xs);
+}
+.form fieldset label {
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  justify-content: center;
+  cursor: pointer;
+}
+.form fieldset label:has(:checked) {
+  background: #effcd7;
+  border-color: var(--brand);
+}
+.form input:is([type='radio'], [type='checkbox']) {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--brand);
+  margin: 0;
+}
+.form .consent {
+  font-weight: 400;
+  gap: 10px;
+}
+.form a {
+  color: inherit;
+  text-decoration: underline;
+}
+.dialog .form [role='alert'] {
+  color: #a41d12;
+}
+.form .action {
+  background: var(--brand);
+  color: white;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+@media (max-width: 420px) {
+  .form fieldset svg {
+    display: none;
+  }
+}

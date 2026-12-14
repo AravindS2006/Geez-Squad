@@ -84,3 +84,18 @@ test('on phones back to top clears the workspace quick-access bar', async ({ pag
   const bar = await page.getByRole('navigation', { name: 'Quick access' }).boundingBox();
   expect(own!.y + own!.height).toBeLessThanOrEqual(bar!.y);
 });
+
+test('the hero limits simultaneous previews and stops decoding offscreen', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('geez-motion', 'full'));
+  await page.goto('/');
+  const playing = () =>
+    page
+      .locator('video[data-decor]')
+      .evaluateAll((clips) => clips.filter((clip) => !(clip as HTMLVideoElement).paused).length);
+  await expect.poll(playing).toBeGreaterThan(0);
+  expect(await playing()).toBeLessThanOrEqual(3);
+  await page.evaluate(() => window.scrollTo({ top: innerHeight * 3, behavior: 'instant' }));
+  await expect.poll(playing).toBe(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(playing).toBeGreaterThan(0);
+});

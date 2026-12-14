@@ -1,10 +1,7 @@
 /**
- * Stick-figure poses for the landing page movement explorer. Each movement is a loop
- * of poses; the explorer morphs between them with SVG <animate>, which needs every
- * pose to produce a path with the same command sequence (see `posePath`).
+ * Shared poses for exercise illustrations and the body scan.
  * Coordinates use a 200 × 140 view box with the floor at y = 126, figure facing right.
  */
-import type { Movement } from '@/lib/landing-content';
 
 type P = [number, number];
 export type Pose = {
@@ -47,7 +44,7 @@ const stand: Pose = {
   handB: [94, 74],
 };
 
-export const figurePoses: Record<Movement['figure'], { poses: Pose[]; seconds: number }> = {
+export const figurePoses = {
   squathold: {
     seconds: 3,
     poses: [
@@ -279,4 +276,4 @@ export const figurePoses: Record<Movement['figure'], { poses: Pose[]; seconds: n
       },
     ],
   },
-};
+} satisfies Record<string, { poses: Pose[]; seconds: number }>;

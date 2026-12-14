@@ -6,7 +6,7 @@
  * Google Maps listing and reviews. Hovering or focusing holds the current photo; reduced motion
  * stops the rotation and the drift.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ArrowUpRight, Heart, MapPin, Pause, Play } from 'lucide-react';
 import { GeezMark } from '@/components/geez-mark';
@@ -52,6 +52,20 @@ export function StudioGallery({
   area: string;
 }) {
   const [index, setIndex] = useState(0);
+  const gallery = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [previous, setPrevious] = useState<number | null>(null);
+  function selectPhoto(next: number) {
+    setPrevious(index);
+    setIndex(next);
+  }
+  useEffect(() => {
+    const node = gallery.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shots.length]);
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
   // Once the visitor uses Pause/Play, that choice wins over the hover/focus hold: otherwise
@@ -66,41 +80,48 @@ export function StudioGallery({
     return () => media?.removeEventListener('change', update);
   }, []);
   useEffect(() => {
-    if (paused || reduced || (held && !chosen) || shots.length < 2) return;
-    const timer = setInterval(() => setIndex((value) => (value + 1) % shots.length), ROTATE_MS);
-    return () => clearInterval(timer);
-  }, [held, chosen, paused, reduced, shots.length]);
+    if (!visible || paused || reduced || (held && !chosen) || shots.length < 2) return;
+    const timer = setTimeout(() => {
+      setPrevious(index);
+      setIndex((index + 1) % shots.length);
+    }, ROTATE_MS);
+    return () => clearTimeout(timer);
+  }, [visible, index, held, chosen, paused, reduced, shots.length]);
   const current = shots[index];
   if (!current) return null;
   const source = SOURCE[current.source];
   return (
     <div
+      ref={gallery}
       className={s.gallery}
-      data-paused={paused || undefined}
+      data-paused={paused || !visible || undefined}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
       <figure className={s.galleryStage}>
-        {shots.map((shot, i) => (
-          <span
-            key={`${shot.src}-${i}`}
-            className={s.galleryFrame}
-            data-active={i === index || undefined}
-            aria-hidden={i !== index}
-          >
-            <Image
-              src={shot.src}
-              alt={i === index ? shot.alt : ''}
-              fill
-              sizes="(max-width: 760px) 92vw, 40vw"
-              priority={i === 0}
-              unoptimized={shot.src.endsWith('.svg') || shot.src.startsWith('/api/')}
-              style={focusStyle(shot)}
-            />
-          </span>
-        ))}
+        {/* Keep the outgoing frame for the fade and preload only the next full-size image. */}
+        {shots.map((shot, i) =>
+          i === index || i === previous || (visible && i === (index + 1) % shots.length) ? (
+            <span
+              key={`${shot.src}-${i}`}
+              className={s.galleryFrame}
+              data-active={i === index || undefined}
+              aria-hidden={i !== index}
+            >
+              <Image
+                src={shot.src}
+                alt={i === index ? shot.alt : ''}
+                fill
+                sizes="(max-width: 760px) 92vw, 40vw"
+                priority={i === 0}
+                unoptimized={shot.src.endsWith('.svg') || shot.src.startsWith('/api/')}
+                style={focusStyle(shot)}
+              />
+            </span>
+          ) : null,
+        )}
         <span className={s.galleryShade} aria-hidden="true" />
         <figcaption className={s.galleryCaption} key={current.src} aria-live="polite">
           <span className={s.gallerySource}>
@@ -146,7 +167,7 @@ export function StudioGallery({
               className={s.galleryThumb}
               aria-pressed={i === index}
               aria-label={`Show photo ${i + 1}: ${shot.caption}`}
-              onClick={() => setIndex(i)}
+              onClick={() => selectPhoto(i)}
             >
               <Image
                 src={shot.src}

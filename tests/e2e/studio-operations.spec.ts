@@ -161,7 +161,10 @@ test('Team links a coach and validates mobile numbers on a phone', async ({ page
   expect(name).toBeTruthy();
   await dialog.getByLabel('Gender').selectOption('Female');
   const phone = dialog.getByLabel('Phone', { exact: true });
-  await phone.fill('9999999999');
+  await phone.fill('abc');
+  await expect(phone).toHaveValue('');
+  await phone.pressSequentially('99999999999');
+  await expect(phone).toHaveValue('9999999999');
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(phone).toHaveJSProperty('willValidate', true);
   await expect(dialog).toBeVisible();

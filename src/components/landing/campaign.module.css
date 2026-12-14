@@ -1,5 +1,5 @@
 /* Home only. The header, sprint photograph and film stay on ink in either page theme. */
-.site[data-theme] {
+.site[data-theme][data-landing-theme] {
   --volt: #c4fa38;
   --ink: #0a0c0d;
   --bone: #f7f8f4;
@@ -26,7 +26,7 @@
   font-family: var(--font-brand);
   color: var(--lx-text);
 }
-.site[data-theme='light'] {
+.site[data-theme='light'][data-landing-theme] {
   --lx-bg: var(--bone);
   --lx-bg-2: #edf0e9;
   --lx-card: white;
@@ -1068,5 +1068,49 @@
   .action:enabled:hover,
   .compact:hover {
     transform: none;
+  }
+}
+
+.routeTools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.site :global(.privacy-page) h1 {
+  margin: 12px 0 25px;
+  font: 800 clamp(46px, 6vw, 84px)/0.96 var(--caps);
+  text-transform: uppercase;
+  color: var(--lx-text);
+}
+.site :global(.privacy-page) :is(p, li) {
+  color: var(--lx-muted);
+}
+.site :global(.privacy-page) :is(a, :global(.eyebrow)) {
+  color: var(--lx-lime-ink);
+}
+.site :global(.privacy-page) h2 {
+  margin: 30px 0 12px;
+  color: var(--lx-text);
+}
+@media (max-width: 600px) {
+  .routeTools {
+    gap: 4px;
+  }
+  .routeTools :is(.scan, .compact) {
+    padding-inline: 12px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .routeTools .compact svg {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  .routeTools .scan svg {
+    display: none;
+  }
+  .routeTools :is(.scan, .compact) {
+    padding-inline: 9px;
   }
 }

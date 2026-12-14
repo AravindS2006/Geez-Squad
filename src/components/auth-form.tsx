@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import { mailLink, phoneLink, studioContact } from '@/lib/contact';
-import { GeezLogo } from './geez-logo';
+import { Wordmark, headline } from './landing/wordmark';
 import { InstallAppCard } from './install-app-card';
 import { AssistantButton, AssistantProvider } from './assistant/assistant';
 import { accountDestination, loginDestination } from '@/lib/login-destination';
@@ -165,7 +165,7 @@ export function AuthForm({
   }
   return (
     <AssistantProvider launcher={false}>
-      <main className="auth-page auth-studio">
+      <main className={'auth-page auth-studio ' + headline.variable}>
         <section className="auth-story">
           <span className="auth-rings" aria-hidden="true">
             <i />
@@ -175,7 +175,7 @@ export function AuthForm({
             <i />
           </span>
           <Link href="/" className="auth-logo" aria-label="Geez Squad home">
-            <GeezLogo tone="light" size="md" animated label="" />
+            <Wordmark />
           </Link>
           <div className="auth-story-body">
             <span className="auth-kicker">Mobility &amp; strength studio · Chennai</span>

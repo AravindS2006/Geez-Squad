@@ -345,7 +345,13 @@ export function CoachShowcase({
               aria-label={`${coach.name}, ${coach.title}. Open profile`}
             >
               <span className={s.coachCardPhoto}>
-                <Portrait coach={coach} sizes="(max-width: 760px) 72vw, 24vw" />
+                <Portrait
+                  coach={coach}
+                  priority={directory && index < 2}
+                  sizes={
+                    directory ? '(max-width: 760px) 45vw, 270px' : '(max-width: 760px) 72vw, 24vw'
+                  }
+                />
               </span>
               <span className={s.coachCardShade} aria-hidden="true" />
               <span className={s.coachCardText}>

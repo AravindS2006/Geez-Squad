@@ -6,8 +6,8 @@
  *   stylesheets name each looping element: a rule over every descendant restyled thousands
  *   of elements whenever a zone crossed the margin and hitched the scroll there. (CSS play
  *   state, not the animation API, so the reels' own pause rules keep working.)
- * - Touch screens start in lite motion (no live blur, decorative loops off; the reel wall,
- *   marquees and scroll reveals still move), so scrolling stays smooth under a thumb.
+ * - Touch screens start in lite motion (no live blur, decorative loops off; the reel wall
+ *   and marquees still move), so scrolling stays smooth under a thumb.
  * - Frame budget: elsewhere, a few seconds after load it samples real frame times; if this
  *   device cannot hold a smooth rate it switches to lite motion for the rest of the visit.
  *   Reduced motion never samples: the page already stands still.

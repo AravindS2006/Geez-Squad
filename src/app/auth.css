@@ -11,6 +11,10 @@
   color: var(--text-1);
 }
 .auth-studio .auth-story {
+  --volt: #c4fa38;
+  --bone: #f7f8f4;
+  --caps: var(--font-squad), var(--font-athletic);
+  --accent: var(--volt);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -90,9 +94,9 @@
 .auth-studio .auth-story h2 {
   margin: 0;
   color: var(--text-inverse);
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: clamp(56px, 7vw, 112px);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 0.9;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -102,9 +106,8 @@
   font-family: inherit;
   font-size: inherit;
   font-weight: inherit;
-  color: transparent;
-  font-style: normal;
-  -webkit-text-stroke: 1.5px var(--accent);
+  color: var(--volt);
+  font-style: italic;
 }
 .auth-studio .auth-story p {
   margin: 0;
@@ -214,9 +217,9 @@
 }
 .auth-studio .auth-form h1 {
   margin: 14px 0 10px;
-  font-family: var(--font-athletic);
+  font-family: var(--font-squad), var(--font-athletic);
   font-size: clamp(40px, 4vw, 56px);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 0.95;
   letter-spacing: 0.01em;
   text-transform: uppercase;

@@ -475,8 +475,7 @@ input[type='radio'] {
 .topbar {
   height: 64px;
   padding: 0 32px;
-  background: rgb(255 255 255 / 85%);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--surface-app);
   border-bottom: 1px solid var(--border-1);
   position: sticky;
   top: 0;
@@ -581,8 +580,7 @@ input[type='radio'] {
   }
 }
 .mobile-quick-access {
-  background: rgb(255 255 255 / 92%);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--surface-app);
   border-top: 1px solid var(--border-1);
 }
 

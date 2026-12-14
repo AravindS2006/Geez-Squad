@@ -7071,3 +7071,9 @@ label:has(> input[type='radio']) {
   font-size: 13px;
   line-height: 1.5;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

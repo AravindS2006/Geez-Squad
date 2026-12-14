@@ -31,20 +31,15 @@
 }
 .title {
   margin: 0;
-  font-family: var(--font-athletic);
-  font-size: clamp(44px, 7vw, 96px);
-  font-weight: 400;
-  line-height: 0.92;
+  font: 800 clamp(44px, 6.6vw, 96px)/0.94 var(--caps);
+  letter-spacing: -0.012em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 .title em {
-  font-family: var(--font-display);
+  font: inherit;
   font-style: italic;
-  text-transform: none;
-  background: var(--lx-gold);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--lx-lime-ink);
 }
 .lead {
   max-width: 620px;
@@ -162,9 +157,9 @@
 }
 .sideTitle {
   margin: 0;
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: 30px;
-  font-weight: 400;
+  font-weight: 800;
   text-transform: uppercase;
 }
 .prep {
@@ -245,7 +240,7 @@
 }
 .testList li > span {
   color: var(--lx-lime-ink);
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: 22px;
   line-height: 1;
 }
@@ -479,9 +474,9 @@
   pointer-events: none;
 }
 .countdown b {
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: clamp(120px, 22vw, 240px);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 0.9;
   color: #f8e3ae;
   text-shadow: 0 10px 40px rgb(0 0 0 / 60%);
@@ -525,9 +520,9 @@
 }
 .liveRing b {
   padding: 0 10px;
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: clamp(26px, 3.4vw, 40px);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1;
   text-align: center;
 }
@@ -605,9 +600,9 @@
 }
 .stepTitle {
   margin: 0;
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: clamp(30px, 3vw, 40px);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1;
   text-transform: uppercase;
 }
@@ -724,9 +719,9 @@
   rotate: -90deg;
 }
 .scoreRing b {
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: 64px;
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1;
 }
 .scoreRing small {
@@ -763,9 +758,9 @@
   text-transform: uppercase;
 }
 .category > b {
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: 48px;
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1;
 }
 .bar {
@@ -809,9 +804,9 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: clamp(30px, 3.6vw, 44px);
-  font-weight: 400;
+  font-weight: 800;
   text-transform: uppercase;
 }
 .blockTitle svg {
@@ -835,7 +830,7 @@
 }
 .priorityNumber {
   color: var(--lx-lime-ink);
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: 34px;
   line-height: 1;
 }
@@ -963,9 +958,9 @@
   text-transform: uppercase;
 }
 .plan > li > strong {
-  font-family: var(--font-athletic);
+  font-family: var(--caps);
   font-size: 30px;
-  font-weight: 400;
+  font-weight: 800;
   text-transform: uppercase;
 }
 .plan ul {

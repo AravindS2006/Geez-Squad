@@ -32,7 +32,7 @@ import { LANDING_THEME_COOKIE, landingTheme } from '@/lib/landing-theme';
 import Image from 'next/image';
 import { TrialButton, MobileMenu } from '@/components/landing/trial';
 import c from '@/components/landing/campaign.module.css';
-import { Barlow_Condensed } from 'next/font/google';
+import { headline, Wordmark } from '@/components/landing/wordmark';
 import { StudioGallery } from '@/components/landing/studio-gallery';
 import { FitnessLab } from '@/components/landing/fitness-lab/fitness-lab';
 import { FlagBackdrop } from '@/components/landing/flag-backdrop';
@@ -57,23 +57,6 @@ import { MotionGovernor } from '@/components/landing/motion-governor';
 import { ScanTeaser } from '@/components/landing/scan-teaser';
 import s from '@/components/landing/landing.module.css';
 
-const headline = Barlow_Condensed({
-  weight: '800',
-  style: ['normal', 'italic'],
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-squad',
-});
-
-function Wordmark() {
-  return (
-    <span className={c.wordmark}>
-      <span>
-        Geez <span>Squad</span>
-      </span>
-    </span>
-  );
-}
 const OVERRIDES = new Set<string>([
   ...BRAND_EVENT_IDS,
   'dawn',
@@ -87,9 +70,9 @@ const navigation = (
   <>
     <a href="#programs">Programs</a>
     <a href="#coaches">Coaches</a>
+    <a href="#lab">Fitness Lab</a>
     <a href="#stories">Results</a>
     <a href="#online">Online</a>
-    <a href="#lab">Fitness Lab</a>
     <a href="#visit">Visit</a>
   </>
 );
@@ -299,6 +282,21 @@ export default async function Home({
             <CoachShowcase coaches={showcase.coaches} />
           </section>
 
+          <section className={`${s.section} ${s.labSection}`} id="lab" aria-labelledby="lab-title">
+            <div className={s.sectionHead}>
+              <span className={s.kicker}>Free for every visitor</span>
+              <h2 id="lab-title" className={s.display}>
+                The Geez <em>Fitness Lab</em>
+              </h2>
+              <p>
+                Screen your mobility with the six tests our coaches use, run the numbers on
+                calories, body fat, heart-rate zones and strength, and build a training week or a
+                daily mobility routine you can follow along with right here.
+              </p>
+            </div>
+            <FitnessLab />
+          </section>
+
           <section id="inside" className={c.inside}>
             <div>
               <span className={c.eyebrow}>Inside Geez Squad</span>
@@ -483,21 +481,6 @@ export default async function Home({
             aria-labelledby="scan-title"
           >
             <ScanTeaser />
-          </section>
-
-          <section className={`${s.section} ${s.labSection}`} id="lab" aria-labelledby="lab-title">
-            <div className={s.sectionHead}>
-              <span className={s.kicker}>Free for every visitor</span>
-              <h2 id="lab-title" className={s.display}>
-                The Geez <em>Fitness Lab</em>
-              </h2>
-              <p>
-                Screen your mobility with the six tests our coaches use, run the numbers on
-                calories, body fat, heart-rate zones and strength, and build a training week or a
-                daily mobility routine you can follow along with right here.
-              </p>
-            </div>
-            <FitnessLab />
           </section>
 
           <section className={s.sectionFlush} id="plans" aria-labelledby="plans-title">

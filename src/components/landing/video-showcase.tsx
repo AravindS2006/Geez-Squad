@@ -5,7 +5,7 @@
  * - StarSessions: a cinematic band (a muted loop behind the heading) with the celebrity reels.
  * - MemberStories: a snap rail of member testimonials.
  * - SquadLife: challenges, coach awards and the studio floor, with filter chips.
- * Tiles show a poster, then a silent five-second loop while on screen. Loops never play when
+ * Tiles preview on hover or focus while visible. Loops never play when
  * the visitor asks for reduced motion or data saving, and their files load only near the
  * viewport, so the page stays light.
  */
@@ -122,6 +122,58 @@ function useInViewLoop<T extends HTMLElement>(enabled: boolean, share = 0.6, mar
   return { boxRef, loopRef, load: enabled && near };
 }
 
+// Ignore pointer passes during a scroll. Keyboard focus can remain on an offscreen
+// tile, so visibility still controls playback after the preview mounts.
+function TilePreview({ src }: { src: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const clip = ref.current;
+    if (!clip) return;
+    let timer: number | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        window.clearTimeout(timer);
+        if (!entry || entry.intersectionRatio < 0.5) {
+          clip.pause();
+          return;
+        }
+        timer = window.setTimeout(() => {
+          if (
+            !document.documentElement.hasAttribute(STORY_OPEN) &&
+            !clip.closest('[data-motion="lite"]')
+          )
+            void clip.play().catch(() => {});
+        }, 180);
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(clip);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+      clip.pause();
+    };
+  }, [src]);
+  return (
+    <video
+      ref={ref}
+      className={v.tileLoop}
+      data-live={live || undefined}
+      data-decor=""
+      src={src}
+      muted
+      loop
+      playsInline
+      preload="none"
+      aria-hidden="true"
+      tabIndex={-1}
+      onPlaying={() => setLive(true)}
+      onPause={() => setLive(false)}
+    />
+  );
+}
+
 function VideoTile({
   video,
   onOpen,
@@ -138,11 +190,13 @@ function VideoTile({
 }) {
   const allowed = usePreviewsAllowed();
   const preview = previewSrc(video);
-  const { boxRef, loopRef, load } = useInViewLoop<HTMLButtonElement>(allowed && loops && !!preview);
-  const [live, setLive] = useState(false);
+  const [interested, setInterested] = useState(false);
   return (
     <button
-      ref={boxRef}
+      onMouseEnter={() => setInterested(true)}
+      onMouseLeave={() => setInterested(false)}
+      onFocus={() => setInterested(true)}
+      onBlur={() => setInterested(false)}
       type="button"
       className={v.tile}
       data-kind={video.kind}
@@ -164,22 +218,7 @@ function VideoTile({
         className={v.tilePoster}
         unoptimized={isUploaded(posterSrc(video))}
       />
-      {load && preview && (
-        <video
-          ref={loopRef}
-          className={v.tileLoop}
-          data-live={live || undefined}
-          src={preview}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-          tabIndex={-1}
-          onPlaying={() => setLive(true)}
-          onPause={() => setLive(false)}
-        />
-      )}
+      {interested && allowed && loops && preview && <TilePreview src={preview} />}
       <span className={v.tileShade} aria-hidden="true" />
       {showKind && <span className={v.tileKind}>{KIND_LABEL[video.kind]}</span>}
       {video.seconds > 0 && <span className={v.tileTime}>{formatDuration(video.seconds)}</span>}
@@ -481,12 +520,7 @@ export function SquadLife({ videos: all }: { videos: LandingVideo[] }) {
   );
 }
 
-/**
- * The hero's reel wall: three columns of the studio's own 9:16 clips drifting in opposite
- * directions (CSS transforms only, so it stays smooth). On mouse-driven screens the reels in
- * view play their silent loop (touch screens drift on posters); hovering, focusing or the Pause button stops the drift, and reduced motion or
- * data saving keeps every tile still on its poster. Tap a reel to watch it with sound.
- */
+// Drift on lightweight posters. Only the targeted reel needs a decoder.
 export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
   const allowed = usePreviewsAllowed();
   // Touch screens decode only a few videos at once, so there the wall drifts on posters.
@@ -494,7 +528,7 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
   const loops = allowed && canHover;
   const [paused, setPaused] = useState(false);
   const { open, setOpen, close, setIndex } = usePlayer();
-  const wall = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<string | null>(null);
   // The wall rests while its player is open, so only one video decodes with sound.
   const live = allowed && !paused && !open;
   const per = Math.max(1, Math.ceil(videos.length / 3));
@@ -502,39 +536,10 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
     .map((column) => videos.slice(column * per, column * per + per))
     .filter((column) => column.length > 0);
 
-  useEffect(() => {
-    const root = wall.current;
-    if (!root) return;
-    const clips = [...root.querySelectorAll<HTMLVideoElement>('video[data-src]')];
-    if (!live) {
-      clips.forEach((clip) => clip.pause());
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const clip = entry.target as HTMLVideoElement;
-          // Any open story player keeps the page's loops paused (tiles keep drifting into view).
-          const playerOpen = document.documentElement.hasAttribute(STORY_OPEN);
-          // Lite motion (a slower device) keeps the reels as stills.
-          const lite = !!clip.closest('[data-motion="lite"]');
-          if (entry.isIntersecting && !playerOpen && !lite) {
-            // Files load only once a reel first comes into view.
-            if (!clip.getAttribute('src')) clip.src = clip.dataset.src ?? '';
-            void clip.play().catch(() => undefined);
-          } else clip.pause();
-        }
-      },
-      { root, threshold: 0.3 },
-    );
-    clips.forEach((clip) => observer.observe(clip));
-    return () => observer.disconnect();
-  }, [live, videos]);
-
   if (columns.length === 0) return null;
   return (
     <>
-      <div className={s.reelWall} ref={wall} data-paused={live ? undefined : 'true'}>
+      <div className={s.reelWall} data-paused={live ? undefined : 'true'}>
         <div className={s.reelTilt}>
           {columns.map((column, c) => {
             const offset = c * per;
@@ -544,6 +549,7 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
                   {/* The second copy makes the loop seamless; only the first is announced. */}
                   {[...column, ...column].map((video, i) => {
                     const copy = i >= column.length;
+                    const tile = `${c}-${i}`;
                     const index = offset + (i % column.length);
                     const preview = previewSrc(video);
                     const poster = posterSrc(video);
@@ -552,6 +558,10 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
                         <button
                           type="button"
                           className={s.reelTile}
+                          onMouseEnter={() => setActive(tile)}
+                          onMouseLeave={() => setActive(null)}
+                          onFocus={() => setActive(tile)}
+                          onBlur={() => setActive(null)}
                           tabIndex={copy ? -1 : undefined}
                           aria-label={`Watch ${video.title}, ${KIND_LABEL[video.kind]}`}
                           onClick={() => setOpen({ list: videos, index })}
@@ -562,19 +572,9 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
                             fill
                             sizes="(max-width: 760px) 34vw, 220px"
                             unoptimized={isUploaded(poster)}
-                            priority={i < 2 && c < 2}
                           />
-                          {preview && loops && (
-                            <video
-                              data-src={preview}
-                              poster={poster}
-                              muted
-                              loop
-                              playsInline
-                              preload="none"
-                              aria-hidden="true"
-                              data-decor=""
-                            />
+                          {preview && loops && live && active === tile && (
+                            <TilePreview src={preview} />
                           )}
                           <span className={s.reelMeta} aria-hidden="true">
                             <small>{KIND_LABEL[video.kind]}</small>

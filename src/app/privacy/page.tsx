@@ -16,6 +16,11 @@ export default function PrivacyPage() {
         their legal privacy policy, contact information, and service terms before accepting real
         customers.
       </p>
+      <h2>Free trial enquiries</h2>
+      <p>
+        When you submit a trial request, we save your name, phone number, training preference and
+        goal in the studio’s Enquiries list so staff can contact you to arrange a session.
+      </p>
       <h2>Coach counting assistant</h2>
       <p>
         During a live session, a counting assistant on your device helps your coach count your reps

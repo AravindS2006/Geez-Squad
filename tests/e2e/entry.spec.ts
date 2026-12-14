@@ -33,7 +33,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await expect(page.getByRole('heading', { name: 'Jeeva Sundaramoorthy' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Strength & power' })).toBeVisible();
   // The assistant hands visitors to WhatsApp on the studio's number.
-  await page.getByRole('button', { name: 'Book a free trial' }).first().click();
+  await page.locator('[data-assistant-launcher]').click();
   const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
   // The name comes first, is visible while typed, and is used in the message.
   const name = assistant.getByRole('textbox', { name: 'Your name' });
@@ -45,6 +45,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await assistant.getByRole('textbox', { name: /Contact number/ }).fill('9840012345');
   await assistant.getByRole('button', { name: 'Continue' }).click();
   await expect(assistant.getByText(/Asha! Great to meet you/)).toBeVisible();
+  await assistant.getByRole('button', { name: /Book a free trial session/ }).click();
   await assistant.getByRole('button', { name: /At the studio/ }).click();
   await assistant.getByRole('button', { name: /Build strength/ }).click();
   // Height and weight are optional.

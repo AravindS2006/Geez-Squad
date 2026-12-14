@@ -24,10 +24,10 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { Avatar, EmptyState, Modal } from './ui';
+import { validMobile } from '@/lib/mobile';
 import { fetchJson } from '@/lib/client';
 import {
   genders,
-  validMobile,
   mobileHint,
   addDays,
   ATTENDANCE_DAYS,
@@ -1443,13 +1443,18 @@ export function StudioOperations({
                   <small>
                     {
                       data.enquiries.filter(
-                        (e) => e.stage === stage && matches(e.name, e.phone, e.interest),
+                        (e) =>
+                          e.stage === stage &&
+                          matches(e.name, e.phone, e.interest, e.source, e.note),
                       ).length
                     }
                   </small>
                 </h2>
                 {data.enquiries
-                  .filter((e) => e.stage === stage && matches(e.name, e.phone, e.interest))
+                  .filter(
+                    (e) =>
+                      e.stage === stage && matches(e.name, e.phone, e.interest, e.source, e.note),
+                  )
                   .map((e) => (
                     <button
                       className="ops-lead-card"
@@ -2252,6 +2257,27 @@ function Receipt({ payment, data }: { payment: StudioPayment; data: OperationsDa
   );
 }
 
+const mobileInput = {
+  inputMode: 'numeric',
+  placeholder: '10 digits',
+  pattern: '[6-9][0-9]{9}',
+  title: mobileHint,
+  maxLength: 10,
+  onPaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const field = e.currentTarget;
+    const pasted = e.clipboardData.getData('text');
+    const selected = (field.selectionEnd ?? 0) - (field.selectionStart ?? 0);
+    // Reject the entire paste instead of silently saving a truncated phone number.
+    if (!/^\d+$/.test(pasted) || field.value.length - selected + pasted.length > 10)
+      e.preventDefault();
+  },
+  onChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const field = e.currentTarget;
+    field.value = field.value.replace(/\D/g, '');
+    field.setCustomValidity(!field.value || validMobile(field.value) ? '' : mobileHint);
+  },
+} as const;
+
 function StaffFields({
   staff: editStaff,
   profiles,
@@ -2326,19 +2352,7 @@ function StaffFields({
           <input name="email" type="email" maxLength={254} defaultValue={editStaff?.email} />
         </Field>
         <Field label="Phone">
-          <input
-            name="phone"
-            type="tel"
-            inputMode="numeric"
-            placeholder="10 digits"
-            pattern="[6-9][0-9]{9}"
-            title={mobileHint}
-            onChange={(e) => {
-              const field = e.currentTarget;
-              field.setCustomValidity(!field.value || validMobile(field.value) ? '' : mobileHint);
-            }}
-            defaultValue={editStaff?.phone}
-          />
+          <input name="phone" type="tel" {...mobileInput} defaultValue={editStaff?.phone} />
         </Field>
       </div>
       <Field label="Role">
@@ -2386,14 +2400,7 @@ function StaffFields({
             name="emergencyPhone"
             type="tel"
             defaultValue={editStaff?.emergencyPhone}
-            inputMode="numeric"
-            placeholder="10 digits"
-            pattern="[6-9][0-9]{9}"
-            title={mobileHint}
-            onChange={(e) => {
-              const field = e.currentTarget;
-              field.setCustomValidity(!field.value || validMobile(field.value) ? '' : mobileHint);
-            }}
+            {...mobileInput}
           />
         </Field>
       </div>

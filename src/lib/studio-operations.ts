@@ -1,3 +1,4 @@
+import { validMobile } from './mobile';
 import { teamProfiles } from './showcase';
 import { z } from 'zod';
 
@@ -8,14 +9,6 @@ const phone = z.string().trim().max(30);
 export const genders = ['Female', 'Male', 'Non-binary', 'Other', 'Prefer not to say'] as const;
 export const mobileHint =
   'Enter a 10-digit Indian mobile number starting with 6–9. Avoid repeated digits and sequences.';
-export function validMobile(value: string) {
-  return (
-    /^[6-9]\d{9}$/.test(value) &&
-    !/^(\d{1,2}|\d{5})\1+$/.test(value) &&
-    !'01234567890123456789'.includes(value) &&
-    !'98765432109876543210'.includes(value)
-  );
-}
 const staffPhone = z
   .string()
   .trim()

@@ -86,6 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${serif.variable} ${display.variable} ${barlow.variable} ${anton.variable} ${manrope.variable}`}
     >
       <body>

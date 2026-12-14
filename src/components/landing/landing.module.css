@@ -160,8 +160,7 @@
   gap: 24px;
   padding: 14px var(--pad);
   padding-top: max(14px, env(safe-area-inset-top));
-  background: var(--lx-header);
-  backdrop-filter: blur(16px) saturate(1.4);
+  background: var(--lx-bg);
   border-bottom: 1px solid var(--lx-line);
 }
 .brand {
@@ -3557,8 +3556,7 @@
   padding: 6px 14px 6px 6px;
   border: 1px solid var(--lx-line-2);
   border-radius: var(--radius-full);
-  background: rgb(6 6 8 / 45%);
-  backdrop-filter: blur(12px);
+  background: rgb(6 6 8 / 78%);
   text-align: left;
   animation: rise 0.7s calc(0.9s + var(--n, 0) * 80ms) var(--ease) both;
 }

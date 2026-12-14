@@ -1,3 +1,4 @@
+import { TrialButton } from '@/components/landing/trial';
 import Link from 'next/link';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -176,9 +177,7 @@ export default async function Home({
             <Link className={s.loginLink} href="/login">
               Member login
             </Link>
-            <AssistantButton className={s.ctaSmall} preset={{ intent: 'demo' }}>
-              Free trial
-            </AssistantButton>
+            <TrialButton className={s.ctaSmall}>Free trial</TrialButton>
           </div>
         </header>
         <main id="main">
@@ -214,9 +213,9 @@ export default async function Home({
                 ))}
               </ul>
               <div className={s.heroActions}>
-                <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
+                <TrialButton className={s.ctaLimeLarge}>
                   Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
-                </AssistantButton>
+                </TrialButton>
                 <Link className={s.ctaGhostLarge} href="/scan">
                   <ScanLine size={18} aria-hidden="true" /> Free fitness check
                 </Link>
@@ -703,9 +702,9 @@ export default async function Home({
             </h2>
             <p>Come as you are. Move a little better every week.</p>
             <div className={s.heroActions}>
-              <AssistantButton className={s.ctaLimeLarge} preset={{ intent: 'demo' }}>
+              <TrialButton className={s.ctaLimeLarge}>
                 Book a free trial <ArrowUpRight size={20} aria-hidden="true" />
-              </AssistantButton>
+              </TrialButton>
               <Link className={s.ctaGhostLarge} href="/demo">
                 Explore the app
               </Link>

@@ -56,7 +56,11 @@ export function MotionGovernor() {
       touch: media('(hover: none) and (pointer: coarse)'),
       reduced: media('(prefers-reduced-motion: reduce)'),
     });
-    root.dataset.motion = html.dataset.motion = start.level;
+    const setLevel = (level: MotionLevel) => {
+      root.dataset.motion = html.dataset.motion = level;
+      window.dispatchEvent(new Event('geez-motion-change'));
+    };
+    setLevel(start.level);
     let frame = 0;
     let timer = 0;
     if (start.sample) {
@@ -69,12 +73,7 @@ export function MotionGovernor() {
         if (time < until) frame = requestAnimationFrame(tick);
         else {
           const level = motionVerdict(deltas);
-          root.dataset.motion = html.dataset.motion = level;
-          // Decorative loops already playing stop now; they stay off in lite motion.
-          if (level === 'lite')
-            root.querySelectorAll<HTMLVideoElement>('video[data-decor]').forEach((clip) => {
-              clip.pause();
-            });
+          setLevel(level);
           try {
             sessionStorage.setItem(STORE, level);
           } catch {

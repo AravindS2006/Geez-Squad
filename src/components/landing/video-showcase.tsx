@@ -38,10 +38,12 @@ const connection = () =>
     : (navigator as Navigator & { connection?: Connection }).connection;
 
 function subscribeMotion(update: () => void) {
+  window.addEventListener('geez-motion-change', update);
   const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   media?.addEventListener('change', update);
   connection()?.addEventListener?.('change', update);
   return () => {
+    window.removeEventListener('geez-motion-change', update);
     media?.removeEventListener('change', update);
     connection()?.removeEventListener?.('change', update);
   };
@@ -55,6 +57,14 @@ function motionSnapshot() {
 /** Whether silent loops may play (never during server rendering). */
 function usePreviewsAllowed() {
   return useSyncExternalStore(subscribeMotion, motionSnapshot, () => false);
+}
+
+function useVideoPreviews() {
+  return useSyncExternalStore(
+    subscribeMotion,
+    () => document.documentElement.dataset.motion !== 'lite' && motionSnapshot(),
+    () => false,
+  );
 }
 
 /** Admin uploads are already resized and served by the showcase API. */
@@ -135,7 +145,7 @@ function VideoTile({
   /** False keeps the tile a still poster (with a slow zoom) instead of a silent loop. */
   loops?: boolean;
 }) {
-  const allowed = usePreviewsAllowed();
+  const allowed = useVideoPreviews();
   const preview = previewSrc(video);
   const { boxRef, loopRef, load } = useInViewLoop<HTMLButtonElement>(allowed && loops && !!preview);
   const [live, setLive] = useState(false);
@@ -274,7 +284,7 @@ export function StarSessions({
   const wide = !!cinematic?.landscape;
   const reels = wide ? stars.filter((video) => video !== cinematic) : stars;
   const cinematicPreview = cinematic ? previewSrc(cinematic) : null;
-  const allowed = usePreviewsAllowed();
+  const allowed = useVideoPreviews();
   const canHover = useCanHover();
   // The band sits just below the hero: its loop (a light, silent 960 px copy of the clip)
   // loads only once it scrolls into view.
@@ -466,7 +476,7 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
   const allowed = usePreviewsAllowed();
   // Touch screens decode only a few videos at once, so there the wall drifts on posters.
   const canHover = useCanHover();
-  const loops = allowed && canHover;
+  const loops = useVideoPreviews() && canHover;
   const [paused, setPaused] = useState(false);
   const { open, setOpen, close, setIndex } = usePlayer();
   const wall = useRef<HTMLDivElement>(null);
@@ -485,26 +495,37 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
       clips.forEach((clip) => clip.pause());
       return;
     }
+    // Decode only the most visible reel in each column. Other tiles keep their posters.
+    const visible = new Map<HTMLVideoElement, number>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const clip = entry.target as HTMLVideoElement;
-          // Any open story player keeps the page's loops paused (tiles keep drifting into view).
-          const playerOpen = document.documentElement.hasAttribute(STORY_OPEN);
-          // Lite motion (a slower device) keeps the reels as stills.
-          const lite = !!clip.closest('[data-motion="lite"]');
-          if (entry.isIntersecting && !playerOpen && !lite) {
-            // Files load only once a reel first comes into view.
-            if (!clip.getAttribute('src')) clip.src = clip.dataset.src ?? '';
-            void clip.play().catch(() => undefined);
-          } else clip.pause();
+          if (entry.intersectionRatio >= 0.3) visible.set(clip, entry.intersectionRatio);
+          else visible.delete(clip);
+        }
+        if (document.documentElement.hasAttribute(STORY_OPEN)) return;
+        const selected = new Map<string, HTMLVideoElement>();
+        for (const [clip, ratio] of visible) {
+          const column = clip.dataset.column!;
+          const current = selected.get(column);
+          if (!current || ratio > visible.get(current)!) selected.set(column, clip);
+        }
+        for (const clip of clips) {
+          if (selected.get(clip.dataset.column!) !== clip && !clip.paused) clip.pause();
+        }
+        for (const clip of selected.values()) {
+          if (!clip.paused) continue;
+          if (!clip.getAttribute('src')) clip.src = clip.dataset.src ?? '';
+          void clip.play().catch(() => undefined);
         }
       },
-      { root, threshold: 0.3 },
+      // Observe against the viewport so leaving the wall stops all decoding.
+      { threshold: [0.3, 0.65, 0.95] },
     );
     clips.forEach((clip) => observer.observe(clip));
     return () => observer.disconnect();
-  }, [live, videos]);
+  }, [live, loops, videos]);
 
   if (columns.length === 0) return null;
   return (
@@ -541,6 +562,7 @@ export function HeroReelWall({ videos }: { videos: LandingVideo[] }) {
                           />
                           {preview && loops && (
                             <video
+                              data-column={c}
                               data-src={preview}
                               poster={poster}
                               muted

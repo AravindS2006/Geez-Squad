@@ -2433,7 +2433,6 @@ small {
   font-size: var(--fs-2xs);
   background: #ffffffee;
   border: 0;
-  backdrop-filter: blur(8px);
   color: #4d4d4a;
 }
 .focus-icon {
@@ -2460,7 +2459,6 @@ small {
   font-weight: 500;
   color: #373634;
   background: #ffffffee;
-  backdrop-filter: blur(8px);
   border-radius: 5px;
   padding: 7px 9px;
 }
@@ -7070,4 +7068,10 @@ label:has(> input[type='radio']) {
   color: #bfbebb;
   font-size: 13px;
   line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

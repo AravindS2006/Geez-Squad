@@ -438,6 +438,135 @@ try {
     200,
     'studio profile saved',
   );
+  const deskUser = await agent('Reception test', 'reception');
+  const deskCard = {
+    ...coach,
+    name: 'Reception test',
+    email: deskUser.email,
+    role: 'Receptionist',
+  };
+  const deskStaff = await post(deskCard);
+  check(deskStaff.status, 200, 'desk staff profile');
+  const permission = {
+    action: 'deskAccess',
+    id: deskStaff.data.id,
+    expectedEmail: deskUser.email,
+    level: 'visits',
+  };
+  check((await deskUser.call('/api/reception')).status, 403, 'job title does not grant access');
+  await db.user.update({ where: { email: deskUser.email }, data: { emailVerified: true } });
+  check((await post(permission)).status, 200, 'attendance grant');
+  const deskRoster = await deskUser.call('/api/reception?q=Studio');
+  check(deskRoster.status, 200, 'front desk lookup');
+  check(
+    deskRoster.data.members.some((m) => m.id === first),
+    true,
+    'member found',
+  );
+  check(
+    /email|phone|feePaise|goal|payments|nutrition|identityProof/.test(
+      JSON.stringify(deskRoster.data),
+    ),
+    false,
+    'no private fields',
+  );
+  check(
+    (await deskUser.call('/api/studio-operations')).status,
+    403,
+    'reception cannot read finances',
+  );
+  check(
+    (await deskUser.call('/api/studio-floor')).status,
+    403,
+    'reception cannot read assessments',
+  );
+  const month = today.slice(0, 7),
+    resources = '/api/studio-resources?month=' + month;
+  const shift = {
+    action: 'shift',
+    staffId: deskStaff.data.id,
+    date: today,
+    start: '06:00',
+    finish: '15:00',
+    status: 'Present',
+  };
+  check((await deskUser.call(resources)).status, 403, 'reception cannot view staff or payroll');
+  check((await b.call(resources, shift)).status, 404, 'shift cannot target another studio');
+  check((await a.call(resources, shift)).status, 200, 'shift attendance');
+  check(
+    (await a.call(resources, { ...shift, date: tomorrow })).status,
+    400,
+    'no future attendance',
+  );
+  const pay = {
+    action: 'pay',
+    staffId: deskStaff.data.id,
+    month,
+    salaryPaise: 2100000,
+    commissionPaise: 18000,
+    paid: true,
+  };
+  check((await a.call(resources, pay)).status, 200, 'owner records paid salary');
+  check((await a.call(resources, { ...pay, salaryPaise: 0 })).status, 409, 'paid record locked');
+  const asset = {
+    action: 'asset',
+    tag: 'G-101',
+    label: 'Treadmill',
+    due: today,
+    status: 'Available',
+  };
+  check((await a.call(resources, asset)).status, 200, 'add equipment');
+  check((await a.call(resources, asset)).status, 409, 'duplicate tag blocked');
+  const book = (await a.call(resources)).data;
+  check(
+    book.staff.find((row) => row.id === shift.staffId).pay[0].commissionPaise,
+    18000,
+    'monthly commission saved',
+  );
+  const service = {
+    action: 'service',
+    id: randomUUID(),
+    assetId: book.assets[0].id,
+    date: today,
+    due: tomorrow,
+    status: 'Under repair',
+    note: 'Replace worn belt',
+    costPaise: 50000,
+  };
+  check((await b.call(resources, service)).status, 404, 'asset scoped to studio');
+  check((await a.call(resources, service)).status, 200, 'log repair');
+  check((await a.call(resources)).data.assets[0].services[0].note, service.note, 'service history');
+  const deskBooking = {
+    action: 'booking',
+    classId: studioClass.data.id,
+    memberId: first,
+    status: 'waitlisted',
+  };
+  check((await deskUser.call('/api/reception', deskBooking)).status, 403, 'attendance only grant');
+  for (let n = 0; n < 2; n++)
+    check(
+      (await deskUser.call('/api/reception', { action: 'visit', memberId: first })).status,
+      200,
+      'check-in retry',
+    );
+  check(
+    await db.studioAttendance.count({ where: { memberId: first, date: today } }),
+    1,
+    'one visit per day',
+  );
+  check((await post({ ...permission, level: 'bookings' })).status, 200, 'booking grant');
+  check((await deskUser.call('/api/reception', deskBooking)).status, 200, 'desk waitlist');
+  check(
+    (await deskUser.call('/api/reception', { ...deskBooking, status: 'cancelled' })).status,
+    200,
+    'desk cancel',
+  );
+  check(
+    (await post({ ...deskCard, id: deskStaff.data.id, status: 'inactive' })).status,
+    200,
+    'deactivate staff',
+  );
+  check((await deskUser.call('/api/reception')).status, 403, 'inactive staff access removed');
   const badOrigin = await fetch(origin + '/api/studio-operations', {
     method: 'POST',
     headers: {
@@ -474,6 +603,22 @@ try {
     first,
     'contact email edit preserves account ownership',
   );
+  const waiting = await post({
+    action: 'booking',
+    classId: studioClass.data.id,
+    memberId: first,
+    status: 'waitlisted',
+  });
+  check(waiting.status, 200, 'staff can join the queue for a member');
+  const third = await createMember('Third in line', '');
+  check(
+    (await post({ action: 'term', memberId: third, offerId: plan.data.id, startsOn: today }))
+      .status,
+    200,
+    'membership for next waiting member',
+  );
+  const nextWaiting = await post({ ...deskBooking, memberId: third });
+  check(nextWaiting.status, 200, 'second reservation on waiting list');
   const suspended = await post({
     action: 'member',
     id: second,
@@ -486,6 +631,47 @@ try {
   });
   check(suspended.status, 200, 'pause member');
   check(suspended.data.releasedBookings, 1, 'pause releases future booking capacity');
+  check(
+    (await db.studioBooking.findUniqueOrThrow({ where: { id: waiting.data.id } })).status,
+    'booked',
+    'pause promotes next member',
+  );
+  const nextReservation = () =>
+    db.studioBooking.findUniqueOrThrow({ where: { id: nextWaiting.data.id } });
+  check(
+    (await nextReservation()).status,
+    'waitlisted',
+    'one released place advances only the first member',
+  );
+  const original = await db.memberTerm.findFirstOrThrow({
+    where: { memberId: first, status: 'active', startsOn: { lte: today }, endsOn: { gte: today } },
+  });
+  const transferTo = await createMember('Transfer recipient', '');
+  const adjust = {
+    action: 'adjustTerm',
+    id: original.id,
+    expectedEnd: original.endsOn,
+    effectiveOn: tomorrow,
+    change: { kind: 'transfer', memberId: transferTo },
+  };
+  check(
+    (await b.call('/api/studio-operations', adjust)).status,
+    404,
+    'different studio cannot transfer a term',
+  );
+  check((await post(adjust)).status, 200, 'transfer unused membership days');
+  check((await post(adjust)).status, 409, 'stale adjustment cannot duplicate unused days');
+  check(
+    (await db.memberTerm.findFirstOrThrow({ where: { memberId: transferTo } })).startsOn,
+    tomorrow,
+    'coverage begins on transfer date',
+  );
+  check(
+    (await db.studioBooking.findUniqueOrThrow({ where: { id: waiting.data.id } })).status,
+    'cancelled',
+    'transfer releases ineligible reservations',
+  );
+  check((await nextReservation()).status, 'booked', 'transfer advances the second waiting member');
   const futureEmail = `studio-trainee-${agents.length}-${key}@example.test`;
   const futureMember = await createMember('Future account', futureEmail);
   const futureClient = await agent('Future account', 'trainee');

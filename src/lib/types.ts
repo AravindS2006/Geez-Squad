@@ -154,6 +154,7 @@ export type WorkspaceData = {
   customExercises?: ExerciseDefinition[];
   coaches?: { id: string; name: string }[];
   permissions?: {
+    reception?: boolean;
     admin: boolean;
     coach: boolean;
     trainee: boolean;

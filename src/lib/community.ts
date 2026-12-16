@@ -99,6 +99,8 @@ export type ContactView = {
 };
 
 export type MessageView = {
+  voice?: boolean;
+  localAudio?: string;
   id: string;
   text: string;
   createdAt: string;

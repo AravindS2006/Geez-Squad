@@ -239,10 +239,10 @@ try {
   checks += 2;
   await request(coach, '/api/community', { action: 'deletePost', id: posted.id });
 
-  // Direct messages: trainee ↔ own coach and admins; never another trainee or another studio.
+  // Direct messages: trainee ↔ own coach; never another trainee or another studio.
   const contacts = await request(member, '/api/messages');
   const contactIds = contacts.contacts.map((c) => c.id);
-  assert.ok(contactIds.includes(coach.id) && contactIds.includes(admin.id));
+  assert.ok(contactIds.includes(coach.id) && !contactIds.includes(admin.id));
   assert.ok(!contactIds.includes(otherCoach.id) && !contactIds.includes(classmate.id));
   checks += 2;
   await request(member, '/api/messages', { recipientId: coach.id, text: 'See you at 6!' });
@@ -250,6 +250,8 @@ try {
   await request(member, '/api/messages', { recipientId: otherCoach.id, text: 'hi' }, 404);
   await request(member, '/api/messages', { recipientId: rivalAdmin.id, text: 'hi' }, 404);
   await request(stranger, '/api/messages', { recipientId: coach.id, text: 'hi' }, 403);
+  await request(member, '/api/messages', { recipientId: admin.id, text: 'hi' }, 404);
+  await request(admin, '/api/messages', { recipientId: member.id, text: 'hi' }, 404);
   const coachList = await request(coach, '/api/messages');
   assert.equal(coachList.contacts.find((c) => c.id === member.id).unread, 1);
   checks++;
@@ -260,6 +262,39 @@ try {
   assert.ok(read.readAt);
   checks++;
   await request(otherCoach, `/api/messages?with=${member.id}`, undefined, 404);
+  async function voice(actor, peer, expected = 200, size = 16000) {
+    const response = await fetch(base + '/api/messages/voice?to=' + peer.id, {
+      method: 'POST',
+      headers: { Origin: base, Cookie: actor.cookie, 'Content-Type': 'application/octet-stream' },
+      body: new Uint8Array(size),
+    });
+    assert.equal(response.status, expected);
+    checks++;
+    return response.json();
+  }
+  async function playback(actor, note, expected = 200) {
+    const response = await fetch(base + '/api/messages/voice?id=' + note.id, {
+      headers: { Cookie: actor.cookie },
+    });
+    assert.equal(response.status, expected);
+    checks++;
+    if (expected === 200) {
+      assert.match(response.headers.get('cache-control'), /no-store/);
+      assert.equal(response.headers.get('content-type'), 'audio/wav');
+      assert.equal((await response.arrayBuffer()).byteLength, 16044);
+    }
+  }
+  const note = await voice(coach, member);
+  await playback(member, note);
+  await playback(coach, await voice(member, coach));
+  await playback(admin, note, 404);
+  await playback(classmate, note, 404);
+  await voice(member, classmate, 404);
+  await voice(member, coach, 413, 960002);
+  await voice(member, coach, 400, 15999);
+  const received = await request(member, '/api/messages?with=' + coach.id);
+  assert.equal(received.messages.find((m) => m.id === note.id).voice, true);
+  assert.ok(!JSON.stringify(received).includes('samples'));
   {
     const feedback = '/api/feedback';
     const review = {
@@ -346,6 +381,9 @@ try {
   });
   await request(coach, `/api/messages?with=${member.id}`, undefined, 404);
   await request(otherCoach, `/api/messages?with=${member.id}`);
+  await playback(coach, note, 404);
+  await playback(otherCoach, note, 404);
+  await voice(coach, member, 404);
   console.log(
     `PASS: ${checks} session report, weekly report, community, challenge and direct message checks.`,
   );

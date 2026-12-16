@@ -222,6 +222,16 @@ try {
   await db.showcaseEntry.deleteMany({ where: { studioId: studio.id } });
 
   // ---------- Studio floor ----------
+  await db.studioMember.createMany({
+    data: Array.from({ length: 501 }, (_, i) => ({
+      studioId: studio.id,
+      name: 'ZZ Test ' + String(i).padStart(3, '0'),
+      joinedOn: profile.joinedOn,
+    })),
+  });
+  const allMembers = await json(admin, '/api/studio-floor');
+  assert.ok(allMembers.members.some((m) => m.name === 'ZZ Test 500'));
+  checks++;
   const roster = await json(coach, '/api/studio-floor');
   assert.match(roster.checkInCode, /^\d{4}$/);
   assert.deepEqual(

@@ -18,7 +18,17 @@ export const nutritionEntrySchema = z.object({
   fat: optionalNumber(1000),
   waterMl: z.number().int().min(0).max(20000),
 });
+const mealText = z.string().trim().max(120);
+export const mealWeekSchema = z
+  .array(z.object({ Breakfast: mealText, Lunch: mealText, Snack: mealText, Dinner: mealText }))
+  .length(7);
+export type MealWeek = z.infer<typeof mealWeekSchema>;
 export const nutritionCommandSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('mealPlan'),
+    userId: z.string().min(1).max(100),
+    week: mealWeekSchema,
+  }),
   z.object({ action: z.literal('entry'), entry: nutritionEntrySchema }),
   z.object({ action: z.literal('remove'), id: z.uuid() }),
   z.object({ action: z.literal('sharing'), shareWithCoach: z.boolean() }),
@@ -29,6 +39,7 @@ export const nutritionCommandSchema = z.discriminatedUnion('action', [
   }),
 ]);
 export type NutritionProfile = z.infer<typeof nutritionProfileSchema> & {
+  weeklyMeals?: MealWeek | null;
   shareWithCoach: boolean;
   updatedAt?: string;
   updatedById?: string;
@@ -40,6 +51,7 @@ export type NutritionData = {
   entries: (NutritionEntry & { byCoach?: boolean })[];
   /** Estimated kcal burned in training per day (logbook sessions and saved sets). */
   burned?: Record<string, number>;
+  photoEnabled?: boolean;
   canEditJournal: boolean;
 };
 export const emptyNutritionProfile: NutritionProfile = {

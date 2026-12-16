@@ -193,10 +193,13 @@ evidence and never feed the release gates.
   the trainee's phone only for the trainee, an admin or the current primary coach.
   Weekly reports: the trainee, their primary coach (from the assignment date) or an
   admin; anyone else gets 404. Calories are a labeled MET estimate, never a measurement.
-- Community posts and challenges are studio-scoped. Direct messages: trainee ↔ current
-  primary coach and admins; staff ↔ staff; coach ↔ assigned trainees; admin ↔ connected
-  trainees. Access is rechecked on every read and send, so reassignment ends the thread
-  for the old coach without deleting it.
+- Community posts and challenges are studio-scoped. Private text and voice messages
+  require a current primary coach assignment in either direction. Check access for
+  every read, send and audio playback request. Reassignment ends the old coach's
+  access without deleting the conversation.
+- Reception requires a verified account linked to an active staff record with
+  matching email. Check the separate booking grant for class changes. Only the
+  studio owner can read or change payroll. See `docs/GEEZ_CLIENT_PLAN.md`.
 - Membership expiry, role changes, coach reassignment and session revocation affect
   active room access. Keep HTTP authorization even when LiveKit notifies clients.
 

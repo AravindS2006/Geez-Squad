@@ -1,0 +1,79 @@
+.plan {
+  padding: 12px 20px;
+  margin: 16px 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-sm);
+}
+.plan summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.plan p {
+  line-height: 1.55;
+  color: var(--text-2);
+  margin: 0 0 10px;
+}
+.days,
+.toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.days button {
+  flex: 1;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-weight: 600;
+}
+.days button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--brand);
+}
+.toolbar h3 {
+  margin-right: auto;
+}
+.toolbar label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+.grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+.grid article {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface-app);
+  border-radius: var(--radius-md);
+}
+.grid label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+.grid input,
+.grid select {
+  min-width: 0;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  min-height: 44px;
+  border: 1px solid var(--border-2);
+  background: var(--surface-1);
+  font-weight: 400;
+}

@@ -22,6 +22,8 @@ import {
   type MobilityScores,
 } from '@/lib/studio-floor';
 import type { WorkspaceData } from '@/lib/types';
+import { MobilityComparison } from './mobility-comparison';
+import { compareMobility } from '@/lib/mobility-comparison';
 import { ActivityCalendar } from './activity-calendar';
 import { useToast } from './primitives/toast';
 import s from './trainee-profile.module.css';
@@ -257,8 +259,8 @@ export function TraineeProfile({ workspace }: { workspace: WorkspaceData }) {
       setBusy(false);
     }
   }
-  const latest = profile?.assessments.find((row) => row.scores);
-  const previous = profile?.assessments.filter((row) => row.scores)[1];
+  const comparison = compareMobility(profile?.assessments ?? []);
+  const { latest, previous } = comparison ?? {};
   const band = latest ? mobilityBand(latest.total) : null;
   const memberSince = profile?.joinedOn
     ? new Intl.DateTimeFormat(undefined, {
@@ -391,7 +393,8 @@ export function TraineeProfile({ workspace }: { workspace: WorkspaceData }) {
                   </>
                 )}
               </p>
-              {mobilityFocus(latest.scores).length > 0 && (
+              <MobilityComparison comparison={comparison} />
+              {!comparison?.painful.length && mobilityFocus(latest.scores).length > 0 && (
                 <p className={s.focus}>
                   Focus next:{' '}
                   {mobilityFocus(latest.scores)

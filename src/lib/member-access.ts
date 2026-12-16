@@ -1,4 +1,5 @@
 import 'server-only';
+import { promoteWaitlist } from './studio-bookings';
 import type { Prisma } from '@prisma/client';
 import { db } from './db';
 import { ApiError } from './security';
@@ -300,7 +301,7 @@ export async function revokeStaffVideo(studioId: string, userId: string) {
 export async function reconcileBookings(tx: Prisma.TransactionClient, studioId: string) {
   const bookings = await tx.studioBooking.findMany({
     where: {
-      status: 'booked',
+      status: { in: ['booked', 'waitlisted'] },
       class: { studioId, status: 'scheduled', startsAt: { gt: new Date() } },
     },
     include: { class: true, member: { include: { terms: true } } },
@@ -318,7 +319,7 @@ export async function reconcileBookings(tx: Prisma.TransactionClient, studioId: 
   if (invalid.length)
     await tx.studioBooking.updateMany({
       where: { id: { in: invalid.map((b) => b.id) } },
-      data: { status: 'cancelled' },
+      data: { status: 'cancelled', queueOrder: null },
     });
   for (const booking of invalid)
     await tx.auditEvent.create({
@@ -328,5 +329,7 @@ export async function reconcileBookings(tx: Prisma.TransactionClient, studioId: 
         targetId: booking.id,
       },
     });
+  for (const classId of new Set(invalid.filter((b) => b.status === 'booked').map((b) => b.classId)))
+    await promoteWaitlist(tx, classId);
   return invalid.length;
 }

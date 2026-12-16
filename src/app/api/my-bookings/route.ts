@@ -48,7 +48,13 @@ export const GET = loggedRoute('/api/my-bookings', async () => {
             status: 'scheduled',
             startsAt: { gt: new Date() },
           },
-          include: { _count: { select: { bookings: { where: { status: 'booked' } } } } },
+          include: {
+            bookings: {
+              where: { status: { in: ['booked', 'waitlisted'] } },
+              select: { memberId: true, status: true },
+              orderBy: [{ queueOrder: 'asc' }, { id: 'asc' }],
+            },
+          },
           orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
           take: MAX_CLASSES_PER_STUDIO * traineeStudios.size,
         })
@@ -61,15 +67,18 @@ export const GET = loggedRoute('/api/my-bookings', async () => {
       if (!member || shown >= MAX_CLASSES_PER_STUDIO) continue;
       perStudio.set(item.studioId, shown + 1);
       const date = studioToday(item.startsAt);
+      const queue = item.bookings.filter((b) => b.status === 'waitlisted');
       classes.push({
+        waiting: queue.length,
+        position: queue.findIndex((b) => b.memberId === member.id) + 1,
         id: item.id,
         title: item.title,
         trainer: item.trainer,
         location: item.location,
         startsAt: item.startsAt,
         duration: item.duration,
-        seats: item.capacity - item._count.bookings,
-        bookingStatus: member.bookings.find((b) => b.classId === item.id)?.status ?? null,
+        seats: item.capacity - (item.bookings.length - queue.length),
+        bookingStatus: item.bookings.find((b) => b.memberId === member.id)?.status ?? null,
         eligible:
           member.status === 'active' &&
           member.terms.some((t) => t.status === 'active' && t.startsOn <= date && t.endsOn >= date),
@@ -106,7 +115,10 @@ export const POST = loggedRoute('/api/my-bookings', async (request) => {
   try {
     const user = await requireUser();
     const data = z
-      .object({ classId: z.string().min(1).max(100), action: z.enum(['book', 'cancel']) })
+      .object({
+        classId: z.string().min(1).max(100),
+        action: z.enum(['book', 'cancel', 'waitlist']),
+      })
       .strict()
       .parse(await readJson(request));
     await rateLimit(user.id, 'my-bookings', 20);
@@ -122,7 +134,7 @@ export const POST = loggedRoute('/api/my-bookings', async (request) => {
             if (!member)
               throw new ApiError(404, 'Your member record is not connected to this class.');
             if (
-              data.action === 'book' &&
+              data.action !== 'cancel' &&
               !(await studioAccess(user.id, item.studioId, tx))?.trainee
             )
               throw new ApiError(403, 'Accept your studio request before booking.');
@@ -131,7 +143,11 @@ export const POST = loggedRoute('/api/my-bookings', async (request) => {
               item.studioId,
               member.id,
               item.id,
-              data.action === 'book' ? 'booked' : 'cancelled',
+              data.action === 'waitlist'
+                ? 'waitlisted'
+                : data.action === 'book'
+                  ? 'booked'
+                  : 'cancelled',
               user.id,
             );
           },

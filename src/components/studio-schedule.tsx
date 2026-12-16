@@ -33,9 +33,18 @@ export function StudioSchedule({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [roster, setRoster] = useState<string | null>(null);
+  const [memberSearch, setMemberSearch] = useState('');
   const [filter, setFilter] = useState('upcoming');
   const item = data.studioClasses.find((s) => s.id === editing);
   const rosterClass = data.studioClasses.find((s) => s.id === roster);
+  const queue = (rosterClass?.bookings ?? [])
+    .filter((b) => b.status === 'waitlisted')
+    .sort((a, b) => (a.queueOrder ?? 0) - (b.queueOrder ?? 0));
+  const bookedIds = new Set(
+    rosterClass?.bookings.filter((b) => b.status === 'booked').map((b) => b.memberId),
+  );
+  const positions = new Map(queue.map((row, i) => [row.memberId, i + 1]));
+  const full = rosterClass && bookedIds.size >= rosterClass.capacity;
   // The host is the account whose calendar the class blocks (live sessions included); a new
   // class or one saved without a host starts on the coach named as its trainer, if any.
   const defaultHost =
@@ -112,7 +121,8 @@ export function StudioSchedule({
               </div>
               <div className="ops-class-capacity">
                 <span>
-                  {booked} / {s.capacity} places booked
+                  {booked} / {s.capacity} places booked ·{' '}
+                  {s.bookings.filter((b) => b.status === 'waitlisted').length} waiting
                 </span>
                 <div>
                   <span style={{ width: `${(booked / s.capacity) * 100}%` }} />
@@ -320,28 +330,48 @@ export function StudioSchedule({
         </Modal>
       )}
       {rosterClass && (
-        <Modal title={`${rosterClass.title} · roster`} wide onClose={() => setRoster(null)}>
+        <Modal
+          title={`${rosterClass.title} · roster`}
+          wide
+          onClose={() => {
+            setMemberSearch('');
+            setRoster(null);
+          }}
+        >
           <p className="ops-context-note">
             {dateTime(rosterClass.startsAt)} · {rosterClass.location} ·{' '}
             {rosterClass.bookings.filter((b) => b.status === 'booked').length}/
-            {rosterClass.capacity} booked
+            {rosterClass.capacity} booked · {queue.length} waiting
           </p>
           {error && (
             <p role="alert" className="inline-error">
               {error}
             </p>
           )}
+          <label>
+            Find a member
+            <input
+              type="search"
+              value={memberSearch}
+              onChange={(event) => setMemberSearch(event.target.value)}
+              placeholder="Search by name"
+            />
+          </label>
           <div className="ops-roster-list">
             {data.members
               .filter(
                 (m) =>
-                  m.status !== 'archived' ||
-                  rosterClass.bookings.some((b) => b.memberId === m.id && b.status === 'booked'),
+                  (m.status !== 'archived' || bookedIds.has(m.id) || positions.has(m.id)) &&
+                  m.name.toLowerCase().includes(memberSearch.trim().toLowerCase()),
+              )
+              .sort(
+                (a, b) =>
+                  (positions.get(a.id) ?? (bookedIds.has(a.id) ? 0 : Infinity)) -
+                  (positions.get(b.id) ?? (bookedIds.has(b.id) ? 0 : Infinity)),
               )
               .map((m, i) => {
-                const booked = rosterClass.bookings.some(
-                  (b) => b.memberId === m.id && b.status === 'booked',
-                );
+                const booked = bookedIds.has(m.id);
+                const position = positions.get(m.id);
                 const eligible =
                   m.status === 'active' &&
                   data.terms.some(
@@ -355,7 +385,13 @@ export function StudioSchedule({
                     <span>
                       <strong>{m.name}</strong>
                       <small>
-                        {booked ? 'Booked' : eligible ? 'Membership valid' : 'Membership required'}
+                        {position
+                          ? 'Waitlist #' + position
+                          : booked
+                            ? 'Booked'
+                            : eligible
+                              ? 'Membership valid'
+                              : 'Membership required'}
                       </small>
                     </span>
                     <button
@@ -364,18 +400,24 @@ export function StudioSchedule({
                         busy ||
                         rosterClass.status !== 'scheduled' ||
                         Date.parse(rosterClass.startsAt) <= Date.now() ||
-                        (!booked && !eligible)
+                        (!booked && !position && !eligible)
                       }
                       onClick={() =>
                         save({
                           action: 'booking',
                           classId: rosterClass.id,
                           memberId: m.id,
-                          status: booked ? 'cancelled' : 'booked',
+                          status: booked || position ? 'cancelled' : full ? 'waitlisted' : 'booked',
                         })
                       }
                     >
-                      {booked ? 'Cancel booking' : 'Book place'}
+                      {position
+                        ? 'Remove from waitlist'
+                        : booked
+                          ? 'Cancel booking'
+                          : full
+                            ? 'Add to waitlist'
+                            : 'Book place'}
                     </button>
                   </div>
                 );

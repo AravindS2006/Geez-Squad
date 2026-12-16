@@ -428,3 +428,28 @@
     animation: none;
   }
 }
+
+.voice {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid var(--border-1);
+}
+.voice audio,
+.bubble audio {
+  display: block;
+  width: min(280px, 100%);
+  max-width: 100%;
+}
+.bubble:has(audio) {
+  width: min(78%, 304px);
+}
+.voice small {
+  color: var(--danger);
+}
+.thread,
+.send textarea {
+  min-width: 0;
+}

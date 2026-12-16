@@ -638,7 +638,7 @@ export function AssistantProvider({
   const message = done ? assistantMessage(answers, zone, now) : '';
   const summary = done ? assistantSummary(answers, zone, now) : [];
   const tip = done ? assistantTip(answers) : null;
-  const openNow = isStudioOpen(now, 6, 23);
+  const openNow = isStudioOpen(now);
   const total = steps.length + 3;
   const position = !introDone ? intro : !answers.intent ? 2 : 3 + stepIndex;
   const progress = done ? 1 : Math.max(0.06, position / total);

@@ -45,8 +45,13 @@ const upcoming = (id: string, studioId: string) => ({
   location: 'Floor',
   startsAt: new Date(Date.now() + 86400000),
   duration: 45,
-  capacity: 10,
-  _count: { bookings: 2 },
+  capacity: 2,
+  bookings: [
+    { memberId: 'first', status: 'booked' },
+    { memberId: 'second', status: 'booked' },
+    { memberId: 'third', status: 'waitlisted' },
+    { memberId: 'm-' + studioId, status: 'waitlisted' },
+  ],
 });
 beforeEach(() => {
   vi.clearAllMocks();
@@ -60,6 +65,13 @@ beforeEach(() => {
 });
 it('checks trainee access for every studio in batched queries and bounds the reads', async () => {
   const body = await (await GET(new Request('http://localhost/api/my-bookings'))).json();
+  expect(body.classes[0]).toMatchObject({
+    seats: 0,
+    position: 2,
+    waiting: 2,
+    bookingStatus: 'waitlisted',
+  });
+  expect(JSON.stringify(body)).not.toContain('third');
   expect(fx.studio).not.toHaveBeenCalled();
   expect(fx.memberships).toHaveBeenCalledTimes(1);
   expect(fx.grants).toHaveBeenCalledTimes(1);

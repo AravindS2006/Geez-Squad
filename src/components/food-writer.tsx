@@ -7,6 +7,7 @@
  * trainee's journal and by the coach's food logger.
  */
 import { useId, useMemo, useState } from 'react';
+import { MealPhoto } from './meal-photo';
 import { NotebookPen } from 'lucide-react';
 import { likelyMeal, parseFoodText, type FoodParse } from '@/lib/food-model';
 import { mealForHour, MEAL_ORDER, type Meal } from '@/lib/nutrition-foods';
@@ -16,10 +17,12 @@ import l from './coach-logbook.module.css';
 export type FoodMeal = Exclude<Meal, 'Water'>;
 
 export function FoodWriter({
+  photoEnabled = false,
   label = 'Write what you ate',
   busy,
   onSave,
 }: {
+  photoEnabled?: boolean;
   label?: string;
   busy: boolean;
   /** Resolves true when saved, which clears the box. */
@@ -35,6 +38,13 @@ export function FoodWriter({
   const ready = parsed.items.length > 0 || parsed.waterMl > 0;
   return (
     <section className={l.notebook}>
+      {photoEnabled && (
+        <MealPhoto
+          onResult={(line) =>
+            setText((current) => [current, line].filter(Boolean).join(', ').slice(0, 1000))
+          }
+        />
+      )}
       <label htmlFor={`${id}-text`}>
         <NotebookPen size={16} aria-hidden="true" /> {label}
       </label>

@@ -1,4 +1,5 @@
 'use client';
+import { MealPlanner } from './meal-planner';
 import { FoodWriter } from './food-writer';
 import { journalEntries } from './coach-logbook';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -78,6 +79,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
     setError('');
     setNotice('');
     setEditing(null);
+    setPrefill(null);
     const result = workspace.demo
       ? Promise.resolve({ ...(demo.current[userId] ?? blank()), canEditJournal: own })
       : fetchJson<NutritionData>(url, { signal: controller.signal });
@@ -114,6 +116,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
         if (c.action === 'entry')
           next.entries = [c.entry, ...next.entries.filter((e) => e.id !== c.entry.id)];
         if (c.action === 'remove') next.entries = next.entries.filter((e) => e.id !== c.id);
+        if (c.action === 'mealPlan') next.profile.weeklyMeals = c.week;
         if (c.action === 'sharing') next.profile.shareWithCoach = c.shareWithCoach;
         if (c.action === 'targets') next.profile = { ...next.profile, ...c.profile };
         demo.current[userId] = next;
@@ -411,6 +414,20 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
               </p>
             </div>
           )}
+          <MealPlanner
+            key={userId + date}
+            date={date}
+            busy={busy}
+            own={own && !editing}
+            initial={data.profile.weeklyMeals}
+            save={(week) => save({ action: 'mealPlan', userId, week })}
+            prefill={(food) => {
+              setPrefill({ ...food, key: crypto.randomUUID() });
+              requestAnimationFrame(() =>
+                document.getElementById('journal-entry-description')?.focus(),
+              );
+            }}
+          />
           <div className="nutrition-grid">
             <section className="panel nutrition-journal">
               <h2>{own ? 'Your food & water journal' : 'Shared journal'}</h2>
@@ -468,6 +485,8 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
               )}
               {own && !editing && (
                 <FoodWriter
+                  key={date + userId}
+                  photoEnabled={data.photoEnabled}
                   busy={busy}
                   onSave={async (parsed, meal) => {
                     let saved = true;
@@ -541,6 +560,7 @@ export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
                   <label>
                     Food or drink
                     <input
+                      id="journal-entry-description"
                       name="description"
                       required
                       maxLength={500}

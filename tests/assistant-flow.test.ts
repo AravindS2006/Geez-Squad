@@ -56,28 +56,30 @@ describe('studio time for online clients', () => {
       'Mon 7:30 AM IST',
     );
   });
-  it('knows the studio is closed on Sundays and at night', () => {
-    expect(isStudioOpen(now, 6, 23)).toBe(true);
-    expect(isStudioOpen(new Date('2026-11-29T04:00:00Z'), 6, 23)).toBe(false);
-    expect(isStudioOpen(new Date('2026-11-30T20:00:00Z'), 6, 23)).toBe(false);
+  it('uses Chennai weekend and weekday hours', () => {
+    expect(isStudioOpen(now)).toBe(true);
+    expect(isStudioOpen(new Date('2026-11-29T04:00:00Z'))).toBe(true);
+    expect(isStudioOpen(new Date('2026-11-29T16:30:00Z'))).toBe(false);
+    expect(isStudioOpen(new Date('2026-11-29T23:30:00Z'))).toBe(true);
+    expect(isStudioOpen(new Date('2026-11-30T20:00:00Z'))).toBe(false);
   });
-  it('finds the next opening, skipping Sunday', () => {
-    // Saturday 11:30 PM IST → Monday 6 AM IST.
-    expect(nextStudioOpening(new Date('2026-11-28T18:00:00Z'), 6).toISOString()).toBe(
-      '2026-11-30T00:30:00.000Z',
+  it('finds the next opening, including Sunday', () => {
+    // Saturday 11:30 PM IST → Sunday 6 AM IST.
+    expect(nextStudioOpening(new Date('2026-11-28T18:00:00Z')).toISOString()).toBe(
+      '2026-11-29T00:30:00.000Z',
     );
-    // Tuesday 3 AM IST → the same morning.
-    expect(nextStudioOpening(new Date('2026-12-01T21:30:00Z'), 6).toISOString()).toBe(
-      '2026-12-02T00:30:00.000Z',
+    // Wednesday 3 AM IST → the same morning.
+    expect(nextStudioOpening(new Date('2026-12-01T21:30:00Z')).toISOString()).toBe(
+      '2026-12-01T23:30:00.000Z',
     );
     expect(studioOpensLabel(new Date('2026-11-28T18:00:00Z'), 'Asia/Kolkata', 'en-US')).toBe(
-      'Mon at 6:00 AM',
+      'tomorrow at 6:00 AM',
     );
     expect(studioOpensLabel(new Date('2026-12-01T21:30:00Z'), 'Asia/Kolkata', 'en-US')).toBe(
-      'today at 6:00 AM',
+      'today at 5:00 AM',
     );
     expect(studioOpensLabel(new Date('2026-12-01T18:00:00Z'), 'Asia/Kolkata', 'en-US')).toBe(
-      'tomorrow at 6:00 AM',
+      'tomorrow at 5:00 AM',
     );
   });
 });
@@ -272,7 +274,7 @@ describe('assistant: quick answers', () => {
   });
   it('answers from the studio’s own details, in the visitor’s time when abroad', () => {
     const open = quickAnswer('hours', 'Asia/Kolkata', now, 'en-US');
-    expect(open.text).toContain('Monday to Saturday, 6 AM – 11 PM IST');
+    expect(open.text).toContain('Mon–Fri 5 AM – 11 PM IST · Sat–Sun 6 AM – 10 PM IST');
     expect(open.text).toContain('We’re open right now.');
     const dubaiNight = quickAnswer(
       'hours',
@@ -280,8 +282,8 @@ describe('assistant: quick answers', () => {
       new Date('2026-11-28T18:00:00Z'),
       'en-US',
     );
-    expect(dubaiNight.text).toContain('4:30 AM – 9:30 PM in Dubai');
-    expect(dubaiNight.text).toContain('open again Mon at 4:30 AM your time');
+    expect(dubaiNight.text).toContain('4:30 AM – 8:30 PM in Dubai');
+    expect(dubaiNight.text).toContain('open again tomorrow at 4:30 AM your time');
     expect(quickAnswer('location', 'Asia/Kolkata', now).action).toMatchObject({
       kind: 'link',
       href: expect.stringMatching(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Geez/),

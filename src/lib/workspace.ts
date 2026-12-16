@@ -121,6 +121,18 @@ export async function workspaceData(userId: string, classId?: string): Promise<W
     demo: false,
     user: userView(user, coach),
     permissions: {
+      reception:
+        !classId &&
+        user.emailVerified &&
+        !!(await db.studioStaff.findFirst({
+          where: {
+            receptionId: userId,
+            email: user.email,
+            status: 'active',
+            studio: { status: 'active' },
+          },
+          select: { id: true },
+        })),
       admin: !!access?.admin,
       coach,
       trainee: !!access?.trainee,

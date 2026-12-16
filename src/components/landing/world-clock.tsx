@@ -9,6 +9,7 @@ import {
   CLIENT_CITIES,
   formatTime,
   isStudioOpen,
+  studioHours,
   studioWindowInZone,
   zoneCity,
 } from '@/lib/studio-time';
@@ -16,15 +17,7 @@ import { AssistantButton } from '@/components/assistant/assistant';
 import { useVisitorZone } from '@/components/use-visitor-zone';
 import s from './landing.module.css';
 
-export function WorldClock({
-  openHour,
-  closeHour,
-  initialNow,
-}: {
-  openHour: number;
-  closeHour: number;
-  initialNow: string;
-}) {
+export function WorldClock({ initialNow }: { initialNow: string }) {
   const [now, setNow] = useState(() => new Date(initialNow));
   const zone = useVisitorZone();
   useEffect(() => {
@@ -40,7 +33,8 @@ export function WorldClock({
       : []),
     ...CLIENT_CITIES,
   ];
-  const open = isStudioOpen(now, openHour, closeHour);
+  const { openHour, closeHour } = studioHours(now);
+  const open = isStudioOpen(now);
   return (
     <div className={s.clockWrap}>
       <p className={s.clockStatus} role="status">

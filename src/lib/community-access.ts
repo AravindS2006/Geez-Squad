@@ -5,10 +5,7 @@ import 'server-only';
  * Community: anyone with current studio access (admin, coach or connected trainee) reads and
  * posts in their own studio only. Admins and coaches moderate (pin, delete, challenges).
  *
- * Direct messages, rechecked on every read and send:
- * - a trainee ↔ their current primary coach, and ↔ the studio's admins;
- * - coaches and admins ↔ each other;
- * - a coach ↔ their assigned trainees; an admin ↔ every connected trainee.
+ * Direct messages require a current primary coaching relationship in either direction.
  * A reassigned coach loses the thread with that trainee; nothing is deleted.
  */
 import type { Prisma } from '@prisma/client';
@@ -48,25 +45,20 @@ export async function messageContacts(
   staffRole.set(access.studio.ownerId, 'admin');
   const roles = new Map<string, { role: Contact['role']; label: string }>();
   if (access.coach) {
-    for (const [userId, role] of staffRole)
-      roles.set(userId, { role, label: role === 'admin' ? 'Studio admin' : 'Coach' });
     const trainees = await tx.studioMember.findMany({
-      where: coachTraineeWhere(studioId, actorId, access.admin),
+      where: { ...coachTraineeWhere(studioId, actorId, false), status: 'active' },
       select: { userId: true },
-      take: 500,
     });
     for (const t of trainees)
-      if (t.userId && !roles.has(t.userId))
-        roles.set(t.userId, { role: 'trainee', label: 'Trainee' });
-  } else {
-    for (const [userId, role] of staffRole)
-      if (role === 'admin') roles.set(userId, { role, label: 'Studio admin' });
+      if (t.userId) roles.set(t.userId, { role: 'trainee', label: 'Trainee' });
+  }
+  if (access.trainee) {
     const member = await tx.studioMember.findUnique({
       where: { studioId_userId: { studioId, userId: actorId } },
-      include: { primaryCoach: true },
+      select: { status: true, primaryCoach: { select: { coachId: true } } },
     });
     const coachId = member?.primaryCoach?.coachId;
-    if (coachId && staffRole.has(coachId))
+    if (member?.status === 'active' && coachId && staffRole.has(coachId))
       roles.set(coachId, { role: staffRole.get(coachId)!, label: 'Your coach' });
   }
   roles.delete(actorId);

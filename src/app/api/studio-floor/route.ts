@@ -96,10 +96,25 @@ async function get(request: Request) {
         where: {
           studioId: access.studio.id,
           status: 'active',
+          OR: [
+            { userId: null },
+            {
+              user: {
+                NOT: {
+                  studioRoles: {
+                    some: {
+                      studioId: access.studio.id,
+                      role: 'trainee',
+                      status: { not: 'active' },
+                    },
+                  },
+                },
+              },
+            },
+          ],
           ...(access.admin ? {} : { primaryCoach: { coachId: actor.id } }),
         },
-        orderBy: { name: 'asc' },
-        take: 300,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
         select: { id: true, name: true, goal: true, userId: true },
       });
       const ids = members.map((member) => member.id);
@@ -121,6 +136,11 @@ async function get(request: Request) {
           select: { memberId: true, createdAt: true },
         }),
       ]);
+      const scoresByMember = new Map(latestScores.map((row) => [row.memberId, row]));
+      const sessionsByMember = new Map(latestSessions.map((row) => [row.memberId, row]));
+      const visitsByMember = new Map(
+        todayVisits.map((row) => [row.memberId, row.createdAt.toISOString()]),
+      );
       const secret = process.env.BETTER_AUTH_SECRET;
       return NextResponse.json(
         {
@@ -131,11 +151,9 @@ async function get(request: Request) {
             name: member.name,
             goal: member.goal,
             hasAccount: !!member.userId,
-            mobility: latestScores.find((row) => row.memberId === member.id) ?? null,
-            lastSession: latestSessions.find((row) => row.memberId === member.id) ?? null,
-            checkedInAt:
-              todayVisits.find((row) => row.memberId === member.id)?.createdAt.toISOString() ??
-              null,
+            mobility: scoresByMember.get(member.id) ?? null,
+            lastSession: sessionsByMember.get(member.id) ?? null,
+            checkedInAt: visitsByMember.get(member.id) ?? null,
           })),
         },
         { headers: noStore },

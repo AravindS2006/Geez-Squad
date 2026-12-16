@@ -70,11 +70,7 @@ export type Plan = {
 export const studioInfo = {
   name: 'Geez Squad',
   area: 'Saligramam, Chennai',
-  /** Confirm with the studio before publishing. */
-  hours: 'Mon – Sat · 6 AM – 11 PM',
-  /** Studio opening hours in IST, used by the time zone converter. */
-  openHour: 6,
-  closeHour: 23,
+  hours: 'Mon–Fri 5 AM – 11 PM IST · Sat–Sun 6 AM – 10 PM IST',
   instagram: 'geezsquad2.0',
   whatsapp: studioContact.whatsapp,
   phone: studioContact.phone,

@@ -353,12 +353,30 @@ try {
     { classId: physical.id, action: 'book', memberId: secondMemberId },
     400,
   );
+  const waiting = race.find((r) => r.status === 409).actor;
+  for (let i = 0; i < 2; i++)
+    await call(waiting, '/api/my-bookings', { classId: physical.id, action: 'waitlist' });
+  const waitingClass = (await call(waiting, '/api/my-bookings')).classes.find(
+    (c) => c.id === physical.id,
+  );
+  check(
+    waitingClass.position === 1 && waitingClass.waiting === 1 && waitingClass.seats === 0,
+    'Waitlist retries preserve a single position',
+  );
   const winnerMember = winner.id === trainee.id ? memberId : secondMemberId;
   await db.memberTerm.updateMany({
     where: { memberId: winnerMember },
     data: { startsOn: '2020-01-01', endsOn: '2020-12-31' },
   });
   await call(winner, '/api/my-bookings', { classId: physical.id, action: 'cancel' });
+  const promoted = await call(waiting, '/api/my-bookings');
+  check(
+    promoted.classes.some(
+      (c) => c.id === physical.id && c.bookingStatus === 'booked' && c.position === 0,
+    ) && promoted.history.some((h) => h.action === 'booking.promoted'),
+    'A released seat promotes the next member',
+  );
+  await call(waiting, '/api/my-bookings', { classId: physical.id, action: 'cancel' });
   check(
     (await db.studioBooking.count({ where: { classId: physical.id, status: 'booked' } })) === 0,
     'Expired member can cancel and release capacity',

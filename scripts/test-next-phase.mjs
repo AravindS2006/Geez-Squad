@@ -102,7 +102,20 @@ try {
     userId: member.id,
     profile: targets,
   });
+  const week = Array.from({ length: 7 }, () => ({
+    Breakfast: '2 idli, 1 cup sambar',
+    Lunch: '',
+    Snack: '',
+    Dinner: '',
+  }));
+  const weeklyCommand = { action: 'mealPlan', userId: member.id, week };
+  await request(coach, '/api/nutrition', weeklyCommand, 404);
   await request(member, '/api/nutrition', { action: 'sharing', shareWithCoach: true });
+  await request(coach, '/api/nutrition', weeklyCommand);
+  await request(stranger, '/api/nutrition', weeklyCommand, 404);
+  await request(member, '/api/nutrition', { ...weeklyCommand, week: week.slice(1) }, 400);
+  assert.deepEqual((await request(member, path)).profile.weeklyMeals, week);
+
   assert.equal((await request(coach, path)).entries[0].protein, 12.5);
   checks++;
   await request(admin, path);

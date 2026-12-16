@@ -6,8 +6,9 @@
  * sent anywhere until the visitor chooses to book.
  */
 import { useState } from 'react';
-import { Activity, Calculator, CalendarRange, Compass } from 'lucide-react';
+import { Activity, Calculator, CalendarRange, Compass, BookOpen, Dumbbell } from 'lucide-react';
 import type { MobilityArea } from '@/lib/fitness-tools';
+import { ExerciseGuide, Lessons } from './learn';
 import { ProgramFinder } from '../program-finder';
 import { BurnMeter } from '../burn-meter';
 import { MobilityScreen } from './mobility-screen';
@@ -21,6 +22,8 @@ const TABS = [
   { id: 'screen', label: 'Mobility screen', hint: '6 tests · 5 min', Icon: Activity },
   { id: 'calculators', label: 'Calculators', hint: '7 calculators', Icon: Calculator },
   { id: 'planners', label: 'Planners', hint: 'Week + routine', Icon: CalendarRange },
+  { id: 'guide', label: 'Exercises', hint: 'Muscles & form', Icon: Dumbbell },
+  { id: 'learn', label: 'Learn', hint: 'Lessons & quizzes', Icon: BookOpen },
   { id: 'finder', label: 'Find your program', hint: '30 seconds', Icon: Compass },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -85,6 +88,8 @@ export function FitnessLab() {
         )}
         {tab === 'calculators' && <Calculators profile={profile} onProfile={setProfile} />}
         {tab === 'planners' && <Planners initialAreas={routineAreas} />}
+        {tab === 'guide' && <ExerciseGuide />}
+        {tab === 'learn' && <Lessons />}
         {tab === 'finder' && (
           <div className={s.playGrid}>
             <ProgramFinder />

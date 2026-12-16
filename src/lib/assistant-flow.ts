@@ -14,6 +14,7 @@ import {
   formatTime,
   formatWeekday,
   isStudioOpen,
+  studioHours,
   isStudioZone,
   nextStudioOpening,
   STUDIO_ZONE,
@@ -566,7 +567,7 @@ export function assistantTip(answers: AssistantAnswers): { title: string; text: 
  * "tomorrow at 6:00 AM" or "Mon at 6:00 AM".
  */
 export function studioOpensLabel(now: Date, zone: string, locale?: string) {
-  const next = nextStudioOpening(now, studioInfo.openHour);
+  const next = nextStudioOpening(now);
   const day =
     zoneDay(next, zone) === zoneDay(now, zone)
       ? 'today'
@@ -678,15 +679,15 @@ export function quickAnswer(
 ): { text: string; action?: QuickAction } {
   switch (id) {
     case 'hours': {
-      const { openHour, closeHour } = studioInfo;
+      const { openHour, closeHour } = studioHours(now);
       const local = isStudioZone(zone)
         ? ''
-        : ` That’s ${studioWindowInZone(now, zone, openHour, closeHour, locale)} in ${zoneCity(zone)}.`;
-      const status = isStudioOpen(now, openHour, closeHour)
+        : ` Today in Chennai, that’s ${studioWindowInZone(now, zone, openHour, closeHour, locale)} in ${zoneCity(zone)}.`;
+      const status = isStudioOpen(now)
         ? 'We’re open right now.'
         : `We’re closed right now and open again ${studioOpensLabel(now, zone, locale)}${isStudioZone(zone) ? '' : ' your time'}.`;
       return {
-        text: `The studio is open Monday to Saturday, ${formatHour(openHour)} – ${formatHour(closeHour)} IST, and rests on Sundays.${local} ${status}`,
+        text: `Studio hours are ${studioInfo.hours}.${local} ${status}`,
         action: { kind: 'intent', label: 'Book a free trial', intent: 'demo' },
       };
     }

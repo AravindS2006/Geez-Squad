@@ -32,6 +32,7 @@ async function get(request: Request) {
             ],
           },
           orderBy: { createdAt: 'desc' },
+          include: { voice: { select: { messageId: true } } },
           take: 150,
         });
         await tx.directMessage.updateMany({
@@ -42,6 +43,7 @@ async function get(request: Request) {
           contact,
           messages: rows.reverse().map((m): MessageView => ({
             id: m.id,
+            voice: !!m.voice,
             text: m.text,
             createdAt: m.createdAt.toISOString(),
             mine: m.senderId === actor.id,

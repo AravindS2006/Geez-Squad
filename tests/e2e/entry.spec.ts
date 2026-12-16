@@ -106,7 +106,9 @@ test('quick answers reply instantly and lead into a request', async ({ page }) =
     .getByRole('group', { name: 'Quick answers' })
     .getByRole('button', { name: /Timings/ })
     .click();
-  await expect(assistant.getByText(/Monday to Saturday, 6 AM – 11 PM IST/)).toBeVisible();
+  await expect(
+    assistant.getByText(/Mon–Fri 5 AM – 11 PM IST · Sat–Sun 6 AM – 10 PM IST/),
+  ).toBeVisible();
   // A typed question that a quick answer covers gets it, with the option to ask a coach.
   await assistant.getByRole('textbox', { name: 'Or type your question' }).fill('Where are you?');
   await assistant.getByRole('button', { name: 'Ask the coaches' }).click();

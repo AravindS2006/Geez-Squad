@@ -207,10 +207,10 @@ export default async function Home({
                   <b>{studioInfo.yearsOfExcellence}</b> years coaching
                 </li>
                 <li>
-                  <b>1-on-1</b> every session
+                  <b>20+</b> trainers
                 </li>
                 <li>
-                  <b>5</b> countries online
+                  <b>500+</b> members
                 </li>
               </ul>
             </div>
@@ -430,11 +430,7 @@ export default async function Home({
                 same coaches. Your session times always show in your own time zone.
               </p>
             </div>
-            <WorldClock
-              openHour={studioInfo.openHour}
-              closeHour={studioInfo.closeHour}
-              initialNow={now.toISOString()}
-            />
+            <WorldClock initialNow={now.toISOString()} />
           </section>
 
           <section className={s.sectionFlush} id="plans" aria-labelledby="plans-title">

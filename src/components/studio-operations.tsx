@@ -47,6 +47,7 @@ import {
   managementInsights,
 } from '@/lib/studio-operations';
 import type { WorkspaceData } from '@/lib/types';
+import { MembershipAdjustment } from './membership-adjustment';
 import { StudioSchedule } from './studio-schedule';
 import { StudioTeam } from './studio-team';
 import { OperationsInsights } from './operations-insights';
@@ -1547,6 +1548,38 @@ export function StudioOperations({
                   <Phone size={14} />
                   {s.phone || 'Phone not added'}
                 </div>
+                {!workspace.demo && s.status === 'active' && s.email && (
+                  <label>
+                    Reception access
+                    <select
+                      disabled={busy}
+                      value={!s.receptionId ? 'off' : s.manageBookings ? 'bookings' : 'visits'}
+                      onChange={(e) => {
+                        const level = e.target.value as 'off' | 'bookings' | 'visits';
+                        if (
+                          level === 'off' ||
+                          window.confirm(
+                            'Grant ' +
+                              s.email +
+                              ' access to member names, membership validity and attendance' +
+                              (level === 'bookings' ? ' plus booking management' : '') +
+                              '?',
+                          )
+                        )
+                          void save({
+                            action: 'deskAccess',
+                            id: s.id,
+                            expectedEmail: s.email,
+                            level,
+                          });
+                      }}
+                    >
+                      <option value="off">No desk access</option>
+                      <option value="visits">Attendance only</option>
+                      <option value="bookings">Attendance and bookings</option>
+                    </select>
+                  </label>
+                )}
                 <footer>
                   <Badge tone={s.status === 'active' ? 'green' : 'amber'}>{s.status}</Badge>
                   {s.showcaseKey && (
@@ -1691,6 +1724,23 @@ export function StudioOperations({
               Record payment
             </button>
           </div>
+          {data.terms
+            .filter(
+              (t) =>
+                t.memberId === selectedMember.id &&
+                termStatus(t, today) === 'active' &&
+                t.endsOn > today,
+            )
+            .map((term) => (
+              <MembershipAdjustment
+                key={term.id + term.endsOn}
+                term={term}
+                data={data}
+                today={today}
+                busy={busy}
+                save={save}
+              />
+            ))}
           <h3>Membership history</h3>
           {data.terms
             .filter((t) => t.memberId === selectedMember.id)

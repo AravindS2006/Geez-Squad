@@ -58,11 +58,11 @@ export const POST = loggedRoute('/api/studio-team/classes', async (request) => {
             });
             if (data.action === 'cancel') {
               const bookings = await tx.studioBooking.findMany({
-                where: { classId: item.id, status: 'booked' },
+                where: { classId: item.id, status: { in: ['booked', 'waitlisted'] } },
               });
               await tx.studioBooking.updateMany({
-                where: { classId: item.id, status: 'booked' },
-                data: { status: 'cancelled' },
+                where: { classId: item.id, status: { in: ['booked', 'waitlisted'] } },
+                data: { status: 'cancelled', queueOrder: null },
               });
               for (const b of bookings)
                 await tx.auditEvent.create({

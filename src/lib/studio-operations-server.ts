@@ -1,4 +1,4 @@
-import { changeBooking } from './studio-bookings';
+import { changeBooking, promoteWaitlist } from './studio-bookings';
 import { sendMail } from './mail';
 import { membershipSetupEmail } from './email-templates';
 import { requireStudio } from './studio-access';
@@ -8,6 +8,7 @@ import { db, isSqliteDatabase } from './db';
 import { teamProfiles, splitTags } from './showcase';
 import { ApiError } from './security';
 import {
+  adjustment,
   addDays,
   ATTENDANCE_DAYS,
   studioToday,
@@ -374,13 +375,14 @@ export async function mutateOperations(studioId: string, actorId: string, c: Ope
                 targetId = created[0];
                 seriesIds = created;
               }
+              if (id && fields.status === 'scheduled') await promoteWaitlist(tx, id);
               if (fields.status === 'cancelled') {
                 const bookings = await tx.studioBooking.findMany({
-                  where: { classId: targetId, status: 'booked' },
+                  where: { classId: targetId, status: { in: ['booked', 'waitlisted'] } },
                 });
                 await tx.studioBooking.updateMany({
-                  where: { classId: targetId, status: 'booked' },
-                  data: { status: 'cancelled' },
+                  where: { classId: targetId, status: { in: ['booked', 'waitlisted'] } },
+                  data: { status: 'cancelled', queueOrder: null },
                 });
                 for (const booking of bookings)
                   await tx.auditEvent.create({
@@ -497,6 +499,48 @@ export async function mutateOperations(studioId: string, actorId: string, c: Ope
               ).id;
               break;
             }
+            case 'adjustTerm': {
+              const original = await tx.memberTerm.findFirst({ where: { id: c.id, studioId } });
+              if (!original) throw new ApiError(404, 'Membership not found.');
+              const memberId = c.change.kind === 'transfer' ? c.change.memberId : original.memberId;
+              const members = await tx.studioMember.findMany({
+                where: { studioId, id: memberId },
+                select: { id: true, status: true },
+              });
+              const offers =
+                c.change.kind === 'upgrade'
+                  ? await tx.membershipOffer.findMany({ where: { studioId, id: c.change.offerId } })
+                  : [];
+              const terms = await tx.memberTerm.findMany({
+                where: { studioId, memberId, endsOn: { gte: c.effectiveOn } },
+              });
+              let result;
+              try {
+                result = adjustment(original, c, members, offers, terms, studioToday());
+              } catch (error) {
+                throw new ApiError(
+                  409,
+                  error instanceof Error ? error.message : 'Membership changed.',
+                );
+              }
+              await tx.memberTerm.update({ where: { id: c.id }, data: { endsOn: result.endsOn } });
+              const next = result.next
+                ? await tx.memberTerm.create({ data: { ...result.next, studioId } })
+                : null;
+              await tx.auditEvent.create({
+                data: {
+                  actorId,
+                  action: 'membership.' + c.change.kind,
+                  targetId: c.id,
+                  detailsJson: {
+                    originalEnd: original.endsOn,
+                    effectiveOn: c.effectiveOn,
+                    continuationId: next?.id ?? null,
+                  },
+                },
+              });
+              break;
+            }
             case 'cancelTerm': {
               await assertOwned('memberTerm', c.id);
               if (await tx.studioPayment.count({ where: { termId: c.id } }))
@@ -602,9 +646,53 @@ export async function mutateOperations(studioId: string, actorId: string, c: Ope
               ).id;
               break;
             }
+            case 'deskAccess': {
+              const staff = await tx.studioStaff.findFirst({
+                where: { id: c.id, studioId, email: c.expectedEmail },
+              });
+              if (!staff) throw new ApiError(409, 'Staff details changed. Refresh the directory.');
+              let receptionId: string | null = null;
+              if (c.level !== 'off') {
+                const user = await tx.user.findUnique({
+                  where: { email: staff.email },
+                  select: {
+                    id: true,
+                    emailVerified: true,
+                    receptionStaff: { select: { id: true } },
+                  },
+                });
+                if (!user?.emailVerified || staff.status !== 'active')
+                  throw new ApiError(
+                    409,
+                    'An active employee with a verified account at this email is required.',
+                  );
+                if (user.receptionStaff && user.receptionStaff.id !== staff.id)
+                  throw new ApiError(409, 'This account already has front desk access.');
+                receptionId = user.id;
+              }
+              await tx.studioStaff.update({
+                where: { id: c.id },
+                data: { receptionId, manageBookings: c.level === 'bookings' },
+              });
+              await tx.auditEvent.create({
+                data: { actorId, targetId: c.id, action: 'reception.' + c.level },
+              });
+              break;
+            }
             case 'staff': {
               const { action, id, ...fields } = c;
-              if (id) await assertOwned('studioStaff', id);
+              if (id) {
+                await assertOwned('studioStaff', id);
+                await tx.studioStaff.updateMany({
+                  where: {
+                    id,
+                    studioId,
+                    receptionId: { not: null },
+                    ...(fields.status === 'active' ? { email: { not: fields.email } } : {}),
+                  },
+                  data: { receptionId: null, manageBookings: false },
+                });
+              }
               if (fields.showcaseKey) {
                 if (
                   !(await directoryProfiles(tx, studioId)).some((p) => p.key === fields.showcaseKey)
@@ -634,7 +722,7 @@ export async function mutateOperations(studioId: string, actorId: string, c: Ope
             }
           }
           const releasedBookings =
-            c.action === 'member' || c.action === 'cancelTerm'
+            c.action === 'member' || c.action === 'cancelTerm' || c.action === 'adjustTerm'
               ? await reconcileBookings(tx, studioId)
               : 0;
           await tx.auditEvent.create({
@@ -656,7 +744,7 @@ export async function mutateOperations(studioId: string, actorId: string, c: Ope
       ),
     isSqliteDatabase(),
   );
-  if (c.action === 'member' || c.action === 'cancelTerm')
+  if (c.action === 'member' || c.action === 'cancelTerm' || c.action === 'adjustTerm')
     await revokeIneligibleParticipants(studioId);
   if (c.action === 'memberAccess' && c.operation !== 'withdraw') {
     const request = await db.studioJoinRequest.findUniqueOrThrow({

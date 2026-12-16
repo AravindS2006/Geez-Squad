@@ -106,6 +106,8 @@ import { ShowcaseManager } from './showcase-manager';
 import { SiteTraffic } from './site-traffic';
 import { ExerciseTile, PlanCard } from './plan-library';
 import { StudioFloor } from './studio-floor';
+import { StudioResources } from './studio-resources';
+import { Reception } from './reception';
 import { TraineeProfile } from './trainee-profile';
 const Studio = dynamic(() => import('./studio').then((m) => m.Studio), {
   ssr: false,
@@ -119,6 +121,7 @@ const nav = [
   { id: 'attendance', name: 'Attendance', icon: CalendarCheck },
   { id: 'payments', name: 'Payments', icon: Wallet },
   { id: 'enquiries', name: 'Enquiries', icon: ContactRound },
+  { id: 'resources', name: 'Staff & equipment', icon: ClipboardCheck },
   { id: 'staff', name: 'Team', icon: UserRoundCog },
   { id: 'classes', name: 'Studio classes', icon: CalendarDays },
   { id: 'sessions', name: 'Live sessions', icon: Video },
@@ -138,6 +141,7 @@ const nav = [
   { id: 'showcase', name: 'Showcase', icon: Images },
   { id: 'site-traffic', name: 'Site visitors', icon: Radar },
   { id: 'profile', name: 'My profile', icon: UserRound },
+  { id: 'reception', name: 'Reception', icon: ClipboardCheck },
   { id: 'floor', name: 'Coach logbook', icon: ClipboardPen },
 ];
 type Command = Record<string, unknown>;
@@ -279,7 +283,14 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
         { name: 'Squad', items: ['feedback', 'community', 'messages'] },
         {
           name: 'Administration',
-          items: ['enquiries', 'staff', 'studio-details', 'showcase', 'site-traffic'],
+          items: [
+            'enquiries',
+            'staff',
+            ...(!data.demo ? ['resources'] : []),
+            'studio-details',
+            'showcase',
+            'site-traffic',
+          ],
         },
       ]
     : coach
@@ -301,6 +312,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
         ];
   if (coach && trainee && !data.demo)
     navigationGroups.push({ name: 'Your membership', items: ['benefits'] });
+  if (data.permissions?.reception) navigationGroups[0].items.unshift('reception');
   const allowedViews = navigationGroups.flatMap((group) => group.items);
   const quickAccess = (
     admin
@@ -358,6 +370,8 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'site-traffic',
       'profile',
       'floor',
+      'reception',
+      'resources',
     ].includes(view) &&
     (allowedViews.includes(view) ||
       ['settings', 'studio', 'practice', 'setup', 'benefits', 'weekly', 'profile'].includes(view))
@@ -1600,6 +1614,8 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           {activeView === 'showcase' && admin && <ShowcaseManager demo={data.demo} />}
           {activeView === 'site-traffic' && admin && <SiteTraffic demo={data.demo} />}
           {activeView === 'profile' && <TraineeProfile workspace={data} />}
+          {activeView === 'resources' && admin && !data.demo && <StudioResources />}
+          {activeView === 'reception' && data.permissions?.reception && <Reception />}
           {activeView === 'floor' && coach && <StudioFloor workspace={data} />}
           {activeView === 'messages' && (
             <Messages workspace={data} initialPeerId={query?.get('with') ?? null} />

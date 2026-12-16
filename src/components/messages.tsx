@@ -1,6 +1,6 @@
 'use client';
 /**
- * Private chat between a trainee and their coach (and the studio's staff). Polls the open
+ * Private chat between a trainee and their coach. Polls the open
  * thread every 5 s and the contact list every 20 s while the tab is visible. The sample
  * workspace keeps messages in memory.
  */
@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { ArrowLeft, Send } from 'lucide-react';
 import type { WorkspaceData } from '@/lib/types';
 import { timeAgo, type ContactView, type MessageView } from '@/lib/community';
-import { fetchJson } from '@/lib/client';
+import { ApiClientError, fetchJson } from '@/lib/client';
+import { VoiceComposer } from './voice-composer';
 import { PageHeading } from './ui';
 import s from './community.module.css';
 
@@ -53,6 +54,14 @@ export function Messages({
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const demoAudio = useRef(new Map<string, string>());
+  useEffect(() => {
+    const urls = demoAudio.current;
+    return () => {
+      for (const url of urls.values()) URL.revokeObjectURL(url);
+      urls.clear();
+    };
+  }, []);
   const bubbles = useRef<HTMLDivElement>(null);
   const demoThreads = useRef<Record<string, MessageView[]>>({});
   // The conversation on screen. A thread response for anyone else (a slow request that
@@ -112,10 +121,17 @@ export function Messages({
         setContacts((list) => list?.map((c) => (c.id === id ? { ...c, unread: 0 } : c)) ?? list);
       } catch (err) {
         if (openPeer.current !== id) return;
+        if (err instanceof ApiClientError && [401, 403, 404].includes(err.status)) {
+          setThread([]);
+          setPeer(null);
+          openPeer.current = null;
+          setDraft('');
+          void loadContacts();
+        }
         setError(err instanceof Error ? err.message : 'This conversation is unavailable.');
       }
     },
-    [workspace],
+    [workspace, loadContacts],
   );
 
   useEffect(() => {
@@ -199,8 +215,8 @@ export function Messages({
         title="Messages"
         text={
           (workspace.permissions?.coach ?? workspace.user.role === 'coach')
-            ? 'Talk one-on-one with your trainees and your studio team.'
-            : 'Talk one-on-one with your coach and the studio team.'
+            ? 'Send private messages and voice notes to your assigned members.'
+            : 'Send private messages and voice notes to your coach.'
         }
       />
       {error && (
@@ -274,7 +290,20 @@ export function Messages({
                 )}
                 {thread.map((m) => (
                   <div key={m.id} className={s.bubble} data-mine={m.mine}>
-                    {m.text}
+                    {m.voice ? (
+                      <audio
+                        controls
+                        preload="none"
+                        aria-label="Voice note"
+                        src={
+                          workspace.demo
+                            ? m.localAudio
+                            : '/api/messages/voice?id=' + encodeURIComponent(m.id)
+                        }
+                      />
+                    ) : (
+                      m.text
+                    )}
                     <time dateTime={m.createdAt}>
                       {timeAgo(m.createdAt)}
                       {m.mine && m.readAt ? ' · Seen' : ''}
@@ -282,37 +311,67 @@ export function Messages({
                   </div>
                 ))}
               </div>
-              <form
-                className={s.send}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void send();
-                }}
-              >
-                <label className="sr-only" htmlFor="message-draft">
-                  Message {current.name}
-                </label>
-                <textarea
-                  id="message-draft"
-                  value={draft}
-                  maxLength={2000}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      void send();
+              <div>
+                <VoiceComposer
+                  key={current.id}
+                  peer={current.id}
+                  demo={!!workspace.demo}
+                  onSent={(blob) => {
+                    if (blob) {
+                      const id = crypto.randomUUID();
+                      demoAudio.current.set(id, URL.createObjectURL(blob));
+                      const local = {
+                        id,
+                        localAudio: demoAudio.current.get(id),
+                        text: 'Voice note',
+                        voice: true,
+                        mine: true,
+                        createdAt: new Date().toISOString(),
+                        readAt: null,
+                      };
+                      demoThreads.current[current.id] = [
+                        ...(demoThreads.current[current.id] ?? []),
+                        local,
+                      ];
+                      setThread((t) => [...t, local]);
+                    } else {
+                      void loadThread(current.id);
+                      void loadContacts();
                     }
                   }}
-                  placeholder={`Message ${current.name.split(' ')[0]}…`}
                 />
-                <button
-                  className="button dark"
-                  disabled={sending || !draft.trim()}
-                  aria-label="Send"
+                <form
+                  className={s.send}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void send();
+                  }}
                 >
-                  <Send size={16} />
-                </button>
-              </form>
+                  <label className="sr-only" htmlFor="message-draft">
+                    Message {current.name}
+                  </label>
+                  <textarea
+                    id="message-draft"
+                    value={draft}
+                    maxLength={2000}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        void send();
+                      }
+                    }}
+                    placeholder={`Message ${current.name.split(' ')[0]}…`}
+                  />
+                  <button
+                    className="button dark"
+                    disabled={sending || !draft.trim()}
+                    aria-label="Send"
+                  >
+                    <Send size={16} />
+                  </button>
+                </form>
+              </div>
             </>
           ) : (
             <p className={s.empty}>Choose a conversation to start chatting.</p>

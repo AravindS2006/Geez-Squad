@@ -35,23 +35,23 @@ export function studioHour(now: Date) {
   return ist.getUTCHours() + ist.getUTCMinutes() / 60;
 }
 
-/** The next time the studio opens (Monday to Saturday at `openHour` IST) after `now`. */
-export function nextStudioOpening(now: Date, openHour: number) {
-  const first = studioInstant(now, openHour);
-  for (let offset = 0; offset < 8; offset += 1) {
-    // IST has no daylight saving, so whole days are exactly 24 hours apart.
-    const candidate = new Date(first.getTime() + offset * 86_400_000);
-    const weekday = new Date(candidate.getTime() + IST_OFFSET_MINUTES * 60_000).getUTCDay();
-    if (weekday !== 0 && candidate.getTime() > now.getTime()) return candidate;
-  }
-  return first;
+export function studioHours(now: Date) {
+  const day = new Date(now.getTime() + IST_OFFSET_MINUTES * 60_000).getUTCDay();
+  return day === 0 || day === 6 ? { openHour: 6, closeHour: 22 } : { openHour: 5, closeHour: 23 };
 }
 
-export function isStudioOpen(now: Date, openHour: number, closeHour: number) {
-  const ist = new Date(now.getTime() + IST_OFFSET_MINUTES * 60_000);
+export function nextStudioOpening(now: Date) {
+  const today = studioInstant(now, studioHours(now).openHour);
+  if (today > now) return today;
+  // Chennai has no daylight saving. Re-evaluate the hours across weekend boundaries.
+  const tomorrow = new Date(now.getTime() + 86_400_000);
+  return studioInstant(tomorrow, studioHours(tomorrow).openHour);
+}
+
+export function isStudioOpen(now: Date) {
+  const { openHour, closeHour } = studioHours(now);
   const hour = studioHour(now);
-  // Open Monday to Saturday.
-  return ist.getUTCDay() !== 0 && hour >= openHour && hour < closeHour;
+  return hour >= openHour && hour < closeHour;
 }
 
 export function formatTime(date: Date, zone: string, locale?: string) {

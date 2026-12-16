@@ -35,6 +35,7 @@ async function get(request: Request) {
           profile: profile ?? emptyNutritionProfile,
           entries: entries.map(({ loggedById, ...entry }) => ({ ...entry, byCoach: !!loggedById })),
           burned,
+          photoEnabled: actor.id === userId && !!process.env.GEEZ_MEAL_PHOTO_KEY,
           canEditJournal: actor.id === userId,
         },
         { headers: { 'Cache-Control': 'private, no-store' } },
@@ -51,7 +52,7 @@ async function post(request: Request) {
     await rateLimit(actor.id, 'nutrition', 60);
     await db.$transaction(
       async (tx) => {
-        const userId = c.action === 'targets' ? c.userId : actor.id;
+        const userId = c.action === 'targets' || c.action === 'mealPlan' ? c.userId : actor.id;
         await requireNutritionAccess(actor.id, userId, tx);
         if (c.action === 'entry') {
           if (c.entry.date > studioToday() || c.entry.date < addDays(studioToday(), -366))
@@ -71,6 +72,12 @@ async function post(request: Request) {
           });
         } else if (c.action === 'remove') {
           await tx.nutritionEntry.deleteMany({ where: { id: c.id, userId } });
+        } else if (c.action === 'mealPlan') {
+          await tx.nutritionProfile.upsert({
+            where: { userId },
+            create: { userId, updatedById: actor.id, weeklyMeals: c.week },
+            update: { weeklyMeals: c.week, updatedById: actor.id },
+          });
         } else if (c.action === 'sharing') {
           await tx.nutritionProfile.upsert({
             where: { userId },

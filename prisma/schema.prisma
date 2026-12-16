@@ -6,6 +6,7 @@ datasource db {
   url = env("DATABASE_URL")
 }
 model User {
+  receptionStaff StudioStaff?
   feedbackGiven ClientFeedback[] @relation("feedbackClient")
   feedbackReceived ClientFeedback[] @relation("feedbackCoach")
   id String @id
@@ -43,6 +44,7 @@ model User {
 }
 
 model NutritionProfile {
+  weeklyMeals Json?
   userId String @id
   shareWithCoach Boolean @default(false)
   calories Int?
@@ -118,6 +120,7 @@ model RateLimit {
   lastRequest BigInt
 }
 model Studio {
+  assets StudioAsset[]
   feedback ClientFeedback[]
   coachingFeatures Json?
   id String @id @default(cuid())
@@ -266,6 +269,11 @@ model StudioEnquiry {
 }
 
 model StudioStaff {
+  days StaffDay[]
+  pay StaffPay[]
+  receptionId String? @unique
+  receptionist User? @relation(fields:[receptionId], references:[id], onDelete:SetNull)
+  manageBookings Boolean @default(false)
   showcaseKey String?
   @@unique([studioId, showcaseKey])
   birthDate String @default("")
@@ -306,6 +314,8 @@ model StudioClass {
 }
 
 model StudioBooking {
+  queueOrder Int?
+  @@index([classId, status, queueOrder])
   id String @id @default(cuid())
   classId String
   memberId String
@@ -700,7 +710,13 @@ model ChallengeLog {
 }
 
 // Private one-to-one chat between a trainee and their coach or the studio's staff.
+model VoiceNote {
+  messageId String @id
+  samples Bytes
+  message DirectMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
 model DirectMessage {
+  voice VoiceNote?
   id String @id @default(cuid())
   studioId String
   senderId String
@@ -867,4 +883,48 @@ model CoachFeedbackResponse {
   response String
   respondedAt DateTime @default(now())
   feedback ClientFeedback @relation(fields:[feedbackId],references:[id],onDelete:Cascade)
+}
+
+model StaffDay {
+  id String @id @default(cuid())
+  staffId String
+  date String
+  start String
+  finish String
+  status String
+  staff StudioStaff @relation(fields:[staffId],references:[id],onDelete:Cascade)
+  @@unique([staffId,date])
+}
+
+model StaffPay {
+  id String @id @default(cuid())
+  staffId String
+  month String
+  salaryPaise Int
+  commissionPaise Int
+  paidOn String?
+  staff StudioStaff @relation(fields:[staffId],references:[id],onDelete:Cascade)
+  @@unique([staffId,month])
+}
+
+model StudioAsset {
+  id String @id @default(cuid())
+  studioId String
+  label String
+  tag String
+  status String
+  due String
+  studio Studio @relation(fields:[studioId],references:[id],onDelete:Cascade)
+  services AssetService[]
+  @@unique([studioId,tag])
+}
+
+model AssetService {
+  id String @id
+  assetId String
+  date String
+  note String
+  costPaise Int
+  asset StudioAsset @relation(fields:[assetId],references:[id],onDelete:Cascade)
+  @@index([assetId,date])
 }

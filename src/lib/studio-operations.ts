@@ -51,7 +51,7 @@ export const operationsSchema = z
       action: z.literal('booking'),
       classId: id,
       memberId: id,
-      status: z.enum(['booked', 'cancelled']),
+      status: z.enum(['booked', 'waitlisted', 'cancelled']),
     }),
     z.object({
       action: z.literal('member'),
@@ -75,6 +75,22 @@ export const operationsSchema = z
       active: z.boolean(),
     }),
     z.object({ action: z.literal('term'), memberId: id, offerId: id, startsOn: date }),
+    z.object({
+      action: z.literal('adjustTerm'),
+      id,
+      expectedEnd: date,
+      effectiveOn: date,
+      change: z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('freeze'), days: z.number().int().min(1).max(365) }),
+        z.object({ kind: z.literal('transfer'), memberId: id }),
+        z.object({
+          kind: z.literal('upgrade'),
+          offerId: id,
+          feePaise: z.number().int().min(0).max(100000000),
+        }),
+        z.object({ kind: z.literal('end') }),
+      ]),
+    }),
     z.object({ action: z.literal('cancelTerm'), id }),
     z.object({
       action: z.literal('payment'),
@@ -102,6 +118,12 @@ export const operationsSchema = z
       stage: z.enum(['new', 'contacted', 'trial', 'won', 'lost']),
       followUpOn: date,
       note: z.string().trim().max(1000),
+    }),
+    z.object({
+      action: z.literal('deskAccess'),
+      id,
+      expectedEmail: z.email(),
+      level: z.enum(['off', 'visits', 'bookings']),
     }),
     z.object({
       action: z.literal('staff'),
@@ -196,6 +218,8 @@ export type StudioEnquiry = {
   note: string;
 };
 export type StudioStaff = {
+  receptionId?: string | null;
+  manageBookings?: boolean;
   showcaseKey?: string | null;
   id: string;
   name: string;
@@ -226,7 +250,7 @@ export type OperationsData = {
     duration: number;
     capacity: number;
     status: string;
-    bookings: { id: string; memberId: string; status: string }[];
+    bookings: { id: string; memberId: string; status: string; queueOrder?: number | null }[];
   }[];
   studio: { name: string; address: string; phone: string; hours: string };
   members: StudioMember[];
@@ -367,7 +391,14 @@ export function applyDemoOperation(
           studioClasses: replace(data.studioClasses, {
             ...fields,
             id: c.id,
-            bookings: existing?.bookings || [],
+            bookings:
+              c.status === 'cancelled'
+                ? (existing?.bookings ?? []).map((b) => ({
+                    ...b,
+                    status: 'cancelled',
+                    queueOrder: null,
+                  }))
+                : fillDemoSeats(existing?.bookings ?? [], c.capacity),
           }),
         };
       return {
@@ -391,7 +422,7 @@ export function applyDemoOperation(
         throw new Error('Only upcoming scheduled classes accept booking changes.');
       const date = studioToday(new Date(item.startsAt));
       if (
-        c.status === 'booked' &&
+        c.status !== 'cancelled' &&
         (!data.members.some((m) => m.id === c.memberId && m.status === 'active') ||
           !data.terms.some((t) => t.memberId === c.memberId && termStatus(t, date) === 'active'))
       )
@@ -403,19 +434,28 @@ export function applyDemoOperation(
         item.bookings.filter((b) => b.status === 'booked').length >= item.capacity
       )
         throw new Error('This class is full.');
+      if (previous?.status === c.status) return data;
+      if (
+        c.status === 'waitlisted' &&
+        (previous?.status === 'booked' ||
+          item.bookings.filter((b) => b.status === 'booked').length < item.capacity)
+      )
+        throw new Error('A place is open.');
+      const bookings = item.bookings.filter((b) => b.memberId !== c.memberId);
+      const queueOrder =
+        c.status === 'waitlisted'
+          ? Math.max(0, ...bookings.map((b) => b.queueOrder ?? 0)) + 1
+          : null;
+      bookings.push({
+        id: previous?.id ?? newId,
+        memberId: c.memberId,
+        status: c.status,
+        queueOrder,
+      });
       return {
         ...data,
         studioClasses: data.studioClasses.map((s) =>
-          s.id === c.classId
-            ? {
-                ...s,
-                bookings: previous
-                  ? s.bookings.map((b) =>
-                      b.memberId === c.memberId ? { ...b, status: c.status } : b,
-                    )
-                  : [...s.bookings, { id: newId, memberId: c.memberId, status: c.status }],
-              }
-            : s,
+          s.id === c.classId ? { ...s, bookings: fillDemoSeats(bookings, s.capacity) } : s,
         ),
       };
     }
@@ -447,6 +487,8 @@ export function applyDemoOperation(
     }
     case 'offer':
       return { ...data, offers: replace(data.offers, { ...c, id: c.id || newId }) };
+    case 'deskAccess':
+      throw new Error('Use a verified staff account outside the demo.');
     case 'staff':
       if (c.showcaseKey && data.staff.some((s) => s.id !== c.id && s.showcaseKey === c.showcaseKey))
         throw new Error('That profile is already linked.');
@@ -473,6 +515,37 @@ export function applyDemoOperation(
           ...data.terms,
         ],
       };
+    }
+    case 'adjustTerm': {
+      const term = data.terms.find((t) => t.id === c.id);
+      if (!term) throw new Error('Membership not found.');
+      const { endsOn, next } = adjustment(
+        term,
+        c,
+        data.members,
+        data.offers,
+        data.terms,
+        studioToday(),
+      );
+      const terms = data.terms.map((t) => (t.id === c.id ? { ...t, endsOn } : t));
+      if (next) terms.unshift({ ...next, id: newId });
+      const studioClasses = data.studioClasses.map((item) => {
+        if (item.status !== 'scheduled') return item;
+        const date = studioToday(new Date(item.startsAt));
+        return {
+          ...item,
+          bookings: fillDemoSeats(
+            item.bookings.map((b) =>
+              b.memberId === term.memberId &&
+              !terms.some((t) => t.memberId === b.memberId && termStatus(t, date) === 'active')
+                ? { ...b, status: 'cancelled', queueOrder: null }
+                : b,
+            ),
+            item.capacity,
+          ),
+        };
+      });
+      return { ...data, terms, studioClasses };
     }
     case 'cancelTerm': {
       if (data.payments.some((p) => p.termId === c.id))
@@ -752,4 +825,71 @@ export function demoOperations(): OperationsData {
       },
     ],
   };
+}
+
+function fillDemoSeats(
+  bookings: OperationsData['studioClasses'][number]['bookings'],
+  capacity: number,
+) {
+  let open = capacity - bookings.filter((b) => b.status === 'booked').length;
+  return bookings.map((b) =>
+    b.status === 'waitlisted' && open-- > 0 ? { ...b, status: 'booked', queueOrder: null } : b,
+  );
+}
+
+export type TermAdjustment = Extract<OperationsCommand, { action: 'adjustTerm' }>;
+
+// An adjustment closes the original term before the effective date. Payments stay
+// on that term. A continuation covers only unused days and any explicit new charge.
+export function adjustment(
+  term: MemberTerm,
+  c: TermAdjustment,
+  members: Pick<StudioMember, 'id' | 'status'>[],
+  offers: MembershipOffer[],
+  terms: MemberTerm[],
+  today: string,
+) {
+  if (
+    term.id !== c.id ||
+    term.endsOn !== c.expectedEnd ||
+    term.status !== 'active' ||
+    termStatus(term, today) !== 'active'
+  )
+    throw new Error('Membership changed. Refresh and try again.');
+  if (c.effectiveOn <= today || c.effectiveOn > term.endsOn)
+    throw new Error('Choose a date after today within this membership.');
+  const endsOn = addDays(c.effectiveOn, -1);
+  const change = c.change;
+  if (change.kind === 'end') return { endsOn, next: null };
+  const memberId = change.kind === 'transfer' ? change.memberId : term.memberId;
+  if (change.kind === 'transfer' && memberId === term.memberId)
+    throw new Error('Choose a different member.');
+  if (!members.some((m) => m.id === memberId && m.status === 'active'))
+    throw new Error('Choose an active member.');
+  const offer =
+    change.kind === 'upgrade' ? offers.find((o) => o.id === change.offerId && o.active) : undefined;
+  if (change.kind === 'upgrade' && (!offer || offer.id === term.offerId))
+    throw new Error('Choose a different available plan.');
+  const days = change.kind === 'freeze' ? change.days : 0;
+  const next = {
+    memberId,
+    offerId: offer?.id ?? term.offerId,
+    planName: offer?.name ?? term.planName,
+    startsOn: addDays(c.effectiveOn, days),
+    endsOn: addDays(term.endsOn, days),
+    status: 'active',
+    feePaise: change.kind === 'upgrade' ? change.feePaise : 0,
+  };
+  if (
+    terms.some(
+      (t) =>
+        t.id !== term.id &&
+        t.memberId === memberId &&
+        t.status !== 'cancelled' &&
+        t.startsOn <= next.endsOn &&
+        t.endsOn >= next.startsOn,
+    )
+  )
+    throw new Error('The new dates overlap another membership.');
+  return { endsOn, next };
 }

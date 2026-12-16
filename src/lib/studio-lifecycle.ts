@@ -303,6 +303,10 @@ export async function closeStudio(actor: Actor, password: string) {
       data: { status: 'closed', closedAt: now, closedById: actor.id },
     });
     if (!changed.count) throw new ApiError(409, 'The studio changed. Refresh and retry.');
+    await tx.studioStaff.updateMany({
+      where: { studioId: studio.id },
+      data: { receptionId: null, manageBookings: false },
+    });
     await tx.studioRoleGrant.updateMany({
       where: { studioId: studio.id, status: 'active' },
       data: { status: 'revoked' },
@@ -342,7 +346,10 @@ export async function closeStudio(actor: Actor, password: string) {
       },
     });
     await tx.studioBooking.updateMany({
-      where: { class: { studioId: studio.id, status: 'scheduled' }, status: 'booked' },
+      where: {
+        class: { studioId: studio.id, status: 'scheduled' },
+        status: { in: ['booked', 'waitlisted'] },
+      },
       data: { status: 'cancelled' },
     });
     await tx.studioClass.updateMany({

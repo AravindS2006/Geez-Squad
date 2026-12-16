@@ -12,6 +12,7 @@ const env = {
   BETTER_AUTH_URL: `http://localhost:${port}`,
   BETTER_AUTH_SECRET: 'local-coaching-verification-only-2026-10-24',
   EMAIL_DELIVERY: 'test',
+  GEEZ_MEAL_PHOTO_KEY: '',
   LIVEKIT_URL: '',
   LIVEKIT_API_KEY: '',
   LIVEKIT_API_SECRET: '',

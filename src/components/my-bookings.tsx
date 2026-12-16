@@ -12,6 +12,8 @@ type Bookings = {
     startsAt: string;
     duration: number;
     seats: number;
+    waiting: number;
+    position: number;
     bookingStatus: string | null;
     eligible: boolean;
   }[];
@@ -41,7 +43,7 @@ export function MyBookings() {
       clearInterval(timer);
     };
   }, []);
-  async function book(classId: string, action: 'book' | 'cancel') {
+  async function book(classId: string, action: 'book' | 'cancel' | 'waitlist') {
     setBusy(true);
     setError('');
     setNotice('');
@@ -53,9 +55,11 @@ export function MyBookings() {
       });
       setData(await fetchJson<Bookings>('/api/my-bookings'));
       setNotice(
-        action === 'book'
-          ? 'Your place is booked.'
-          : 'Booking cancelled. Your place has been released.',
+        action === 'waitlist'
+          ? 'You joined the waitlist. Check here for your confirmed place.'
+          : action === 'book'
+            ? 'Your place is booked.'
+            : 'Your reservation has been cancelled.',
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Please retry.');
@@ -98,20 +102,44 @@ export function MyBookings() {
                   <p>
                     {c.location} · {c.trainer} · {c.seats} places available
                   </p>
+                  {c.position > 0 ? (
+                    <strong>
+                      Waitlist · {c.position} of {c.waiting}
+                    </strong>
+                  ) : c.bookingStatus === 'booked' ? (
+                    <strong>Place confirmed</strong>
+                  ) : (
+                    c.seats === 0 && (
+                      <small>
+                        {c.waiting} waiting · The next available place is booked automatically.
+                      </small>
+                    )
+                  )}
                   {!c.eligible && c.bookingStatus !== 'booked' && (
                     <small>A valid membership for this date is required.</small>
                   )}
                 </div>
                 <button
-                  className={`button ${c.bookingStatus === 'booked' ? 'outline' : 'dark'}`}
-                  disabled={busy || (c.bookingStatus !== 'booked' && (!c.eligible || c.seats <= 0))}
-                  onClick={() => void book(c.id, c.bookingStatus === 'booked' ? 'cancel' : 'book')}
+                  className={`button ${c.bookingStatus === 'booked' || c.position ? 'outline' : 'dark'}`}
+                  disabled={busy || (c.bookingStatus !== 'booked' && !c.position && !c.eligible)}
+                  onClick={() =>
+                    void book(
+                      c.id,
+                      c.bookingStatus === 'booked' || c.position
+                        ? 'cancel'
+                        : c.seats <= 0
+                          ? 'waitlist'
+                          : 'book',
+                    )
+                  }
                 >
-                  {c.bookingStatus === 'booked'
-                    ? 'Cancel my booking'
-                    : c.seats <= 0
-                      ? 'Class full'
-                      : 'Book my place'}
+                  {c.position > 0
+                    ? 'Leave waitlist'
+                    : c.bookingStatus === 'booked'
+                      ? 'Cancel my booking'
+                      : c.seats <= 0
+                        ? 'Join waitlist'
+                        : 'Book my place'}
                 </button>
               </article>
             ))}
@@ -136,13 +164,17 @@ export function MyBookings() {
                 {data.history.map((h) => (
                   <li key={h.id}>
                     {h.title} · {dateLabel(h.createdAt)} ·{' '}
-                    {h.action === 'booking.booked'
-                      ? 'Booked'
-                      : h.action === 'booking.cancelled'
-                        ? 'Cancelled by member or admin'
-                        : h.action === 'booking.classCancelled'
-                          ? 'Class cancelled'
-                          : 'Membership changed · place released'}
+                    {h.action === 'booking.waitlisted'
+                      ? 'Joined waitlist'
+                      : h.action === 'booking.promoted'
+                        ? 'Place confirmed from waitlist'
+                        : h.action === 'booking.booked'
+                          ? 'Booked'
+                          : h.action === 'booking.cancelled'
+                            ? 'Cancelled by member or admin'
+                            : h.action === 'booking.classCancelled'
+                              ? 'Class cancelled'
+                              : 'Membership changed · place released'}
                   </li>
                 ))}
               </ul>

@@ -48,6 +48,76 @@ const additions = [
 ] as const;
 /** Coaching cues for the manual and timed drills; others use the generic manual guide. */
 const drillGuides: Partial<Record<string, string[]>> = {
+  laterallunge: [
+    'Stand tall and take a wide step sideways.',
+    'Sit the hips back over the stepping foot while the other leg stays long.',
+    'Push through that foot to stand and repeat on the other side.',
+  ],
+  stepup: [
+    'Use a stable low step. Place the whole foot on top.',
+    'Rise using the leading leg and stand tall.',
+    'Step down under control and alternate sides.',
+  ],
+  calfraise: [
+    'Stand near a support with your feet parallel.',
+    'Lift both heels, keeping weight across the balls of your feet.',
+    'Pause and lower slowly.',
+  ],
+  wallpushup: [
+    'Place palms on a wall at chest height.',
+    'Keep a straight line from head to heels as the elbows bend.',
+    'Press back to the start.',
+  ],
+  floorpress: [
+    'Lie on your back with knees bent and light dumbbells above the chest.',
+    'Lower until the upper arms gently meet the mat.',
+    'Press up with wrists over elbows.',
+  ],
+  birddog: [
+    'Begin on hands and knees with a level back.',
+    'Reach one arm and the opposite leg away from each other.',
+    'Return slowly and switch sides.',
+  ],
+  deadbug: [
+    'Lie face up with knees above hips and arms reaching up.',
+    'Lower one heel and the opposite arm while keeping the torso steady.',
+    'Return and switch sides.',
+  ],
+  mountainclimber: [
+    'Start in a high plank with hands beneath shoulders.',
+    'Bring one knee toward the chest without lifting the hips.',
+    'Step back and alternate sides.',
+  ],
+  catcow: [
+    'Start on hands and knees.',
+    'Breathe out and gently round your back.',
+    'Breathe in and soften the curve, looking slightly forward.',
+  ],
+  childspose: [
+    'Start kneeling on a mat.',
+    'Move hips toward heels only as far as comfortable.',
+    'Support the torso on a cushion and breathe slowly.',
+  ],
+  hamstringstretch: [
+    'Place one heel slightly ahead with toes raised.',
+    'Bend the supporting knee and hinge gently at the hips.',
+    'Hold a mild stretch behind the thigh, then switch sides.',
+  ],
+  skipping: [
+    'Use an open space with enough overhead clearance.',
+    'Turn the rope with small wrist circles.',
+    'Hop just high enough for the rope and land softly.',
+  ],
+  battleropes: [
+    'Check the anchor with your coach and stand with knees soft.',
+    'Alternate small arm movements to create waves.',
+    'Keep the trunk steady and rest before grip or form fails.',
+  ],
+  farmercarry: [
+    'Pick up manageable equal loads with a controlled hip hinge.',
+    'Stand tall and walk a clear path with short steps.',
+    'Stop and lower the loads under control.',
+  ],
   duckwalk: [
     'Sit into a deep squat with your heels down if you can.',
     'Keep your chest tall and eyes forward.',

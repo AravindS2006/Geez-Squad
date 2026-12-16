@@ -23,6 +23,8 @@ import type { WorkspaceData } from '@/lib/types';
 import { describeSets } from '@/lib/coach-logbook';
 import { GeezLogo } from './geez-logo';
 import { LogSession, MealLog } from './coach-logbook';
+import { MobilityComparison } from './mobility-comparison';
+import { compareMobility } from '@/lib/mobility-comparison';
 import { ActivityCalendar } from './activity-calendar';
 import { useToast } from './primitives/toast';
 import { Avatar, EmptyState, Modal, PageHeading } from './ui';
@@ -188,13 +190,20 @@ function MobilityScreen({
             </li>
           ))}
         </ol>
-        {complete && (
-          <p className={s.focusNext}>
-            Focus next:{' '}
-            {mobilityFocus(scores as MobilityScores)
-              .map((test) => `${test.name} (${test.area.toLowerCase()})`)
-              .join(' and ') || 'keep it up, everything scored full marks'}
+        {Object.values(scores).includes(0) ? (
+          <p className="inline-error">
+            Stop any painful movement. Refer the member to a qualified health professional before
+            repeating it.
           </p>
+        ) : (
+          complete && (
+            <p className={s.focusNext}>
+              Focus next:{' '}
+              {mobilityFocus(scores as MobilityScores)
+                .map((test) => `${test.name} (${test.area.toLowerCase()})`)
+                .join(' and ') || 'keep it up, everything scored full marks'}
+            </p>
+          )
         )}
         <label className={s.note}>
           Note
@@ -282,6 +291,7 @@ function History({ member, onClose }: { member: RosterMember; onClose: () => voi
               </ol>
             </section>
           )}
+          <MobilityComparison comparison={compareMobility(detail.assessments)} />
           <section className={s.sessionList} aria-label="Logged sessions">
             <h3>Logged sessions</h3>
             {!detail.sessions.length && <p className={s.hint}>No sessions logged yet.</p>}
@@ -342,6 +352,7 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
   const demo = workspace.demo;
   const [roster, setRoster] = useState<Roster | null>(() => (demo ? demoRoster(workspace) : null));
   const [error, setError] = useState('');
+  const [limit, setLimit] = useState(40);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<{
     kind: 'session' | 'food' | 'screen' | 'history';
@@ -421,7 +432,10 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
               className={s.searchInput}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setLimit(40);
+                setQuery(event.target.value);
+              }}
               placeholder="Search members"
             />
           </div>
@@ -432,8 +446,17 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
             text="Members you are the primary coach for appear here, with or without an app account."
           />
         )}
+        {roster && (
+          <p role="status" className={s.hint}>
+            {members.length
+              ? `Showing ${Math.min(limit, members.length)} of ${members.length} members`
+              : query.trim()
+                ? 'No matching members. Try another name.'
+                : ''}
+          </p>
+        )}
         <ul className={s.list}>
-          {members.map((member, index) => (
+          {members.slice(0, limit).map((member, index) => (
             <li key={member.id} className={s.member}>
               <Avatar name={member.name} index={index} />
               <div className={s.memberText}>
@@ -490,6 +513,11 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
             </li>
           ))}
         </ul>
+        {limit < members.length && (
+          <button className="button outline" type="button" onClick={() => setLimit((n) => n + 40)}>
+            Show more members
+          </button>
+        )}
       </section>
       {mode?.kind === 'session' && (
         <LogSession

@@ -1,0 +1,96 @@
+.study {
+  color: var(--lx-text);
+  line-height: 1.55;
+  font-size: var(--fs-base);
+}
+.study h3 {
+  font-size: clamp(22px, 3vw, 34px);
+  line-height: 1.15;
+  margin: 0 0 16px;
+}
+.study h4 {
+  font-size: var(--fs-lg);
+  margin: 24px 0 12px;
+}
+.study p {
+  margin: 12px 0;
+}
+.study a {
+  color: var(--lx-lime-ink);
+  text-decoration: underline;
+}
+.filters,
+.grid,
+.library {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  align-items: start;
+}
+.grid {
+  grid-template-columns: 1fr 2fr;
+}
+.filters label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+.filters input,
+.filters select {
+  width: 100%;
+  height: 48px;
+  background: var(--surface-1);
+  color: var(--text-1);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  font-size: 16px;
+}
+.study article,
+.library details {
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--lx-line);
+  border-radius: var(--radius-lg);
+  background: var(--lx-card);
+}
+.library summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 700;
+}
+.library span {
+  display: block;
+  color: var(--lx-lime-ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.library ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.library li {
+  margin: 6px 0;
+}
+.study button {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  min-height: 48px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-md);
+  background: var(--lx-glass);
+  color: var(--lx-text);
+  border: 1px solid var(--lx-line);
+}
+.study button[aria-pressed='true'] {
+  color: var(--text-1);
+  background: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -53,3 +53,9 @@ storageState.json
 .claude/launch.json
 .claude/worktrees/
 .claude/settings.local.json
+.opencode/
+
+# OS metadata (never source)
+.DS_Store
+Thumbs.db
+desktop.ini

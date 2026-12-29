@@ -5,6 +5,8 @@ import type { LiveTarget } from './live-target';
 export type ExerciseId = LibraryExerciseId;
 export type Person = { id: string; name: string; email: string; role: string; goal: string };
 export type Block = {
+  cue?: string;
+  targetRpe?: number;
   id?: string;
   exercise: ExerciseId;
   sets: number;

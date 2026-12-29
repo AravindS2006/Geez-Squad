@@ -1,0 +1,101 @@
+/* Keep meeting and camera surfaces on their separately calibrated palette. */
+.app-layout[data-appearance='dark'] {
+  color-scheme: dark;
+  --surface-app: #101614;
+  --surface-1: #19211f;
+  --surface-2: #202b28;
+  --surface-3: #303c38;
+  --surface-inverse: #f0f6f4;
+  --text-1: #eff6f3;
+  --text-2: #c5d1cc;
+  --text-3: #aabcb5;
+  --text-inverse: #111715;
+  --border-1: #34453e;
+  --border-2: #52665e;
+  --brand: #314a40;
+  --brand-hover: #456153;
+  --focus-ring: #bef264;
+  --success: #b6e989;
+  --warning: #ffca80;
+  --danger: #ffaba5;
+  --danger-soft: #502d2c;
+  --accent-soft: #2b4120;
+  --info-soft: #203948;
+  --violet-soft: #383048;
+  --warm-soft: #44392a;
+  --data-green: #b1db78;
+  --data-blue: #9dc6ff;
+  --data-amber: #ffbd86;
+  --data-violet: #d7baff;
+  --ink: var(--text-1);
+  --bg: var(--surface-app);
+  --paper: var(--surface-1);
+  --muted: var(--text-2);
+  --line: var(--border-1);
+  color: var(--text-1);
+  background: var(--surface-app);
+}
+.app-layout[data-appearance='dark']
+  :is(
+    .panel,
+    .modal,
+    .dialog,
+    .studio-selector,
+    .icon-button,
+    .plan-block,
+    .search-wrap,
+    .quick-access,
+    .nav-group,
+    .button.outline,
+    table,
+    td,
+    th,
+    input,
+    select,
+    textarea
+  ) {
+  color: var(--text-1);
+  background: var(--surface-1);
+  border-color: var(--border-2);
+}
+.app-layout[data-appearance='dark'] :is(.icon-button, .button.outline):hover {
+  background: var(--surface-3);
+}
+.app-layout[data-appearance='dark'] :is(.avatar, .goal-pill) {
+  color: #17201c;
+}
+.app-layout[data-appearance='dark'] :is(.mobile-quick-access a, .studio-requests p) {
+  color: var(--text-2);
+}
+.app-layout[data-appearance='dark']
+  :is(.studio-monogram, .mobile-quick-access a:hover, .mobile-quick-access a[aria-current='page']) {
+  background: var(--brand);
+  color: var(--accent);
+}
+.app-layout[data-appearance='dark'] .nav-item.active {
+  color: #fff;
+  background: var(--brand);
+}
+.app-layout[data-appearance='dark']
+  :is(.nav-label, .sidebar-account-action, .button.ghost, .text-action, .eyebrow) {
+  color: var(--text-2);
+}
+.app-layout[data-appearance='dark'] input::placeholder {
+  color: var(--text-3);
+}
+.app-layout .plan-prescription {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.app-layout .plan-prescription label:first-child {
+  flex: 1 1 180px;
+}
+.app-layout .plan-prescription label:nth-child(2) {
+  width: 94px;
+}
+.app-layout .plan-prescription :is(input, button) {
+  min-height: 44px;
+}

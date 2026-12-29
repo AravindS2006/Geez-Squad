@@ -5,6 +5,9 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
   LayoutDashboard,
+  Moon,
+  Sun,
+  Utensils,
   Images,
   Radar,
   UserRound,
@@ -21,7 +24,6 @@ import {
   ArrowRight,
   Plus,
   Video,
-  Clock3,
   Activity,
   Check,
   LogOut,
@@ -29,8 +31,6 @@ import {
   X,
   Copy,
   CheckCircle2,
-  Play,
-  SlidersHorizontal,
   Menu,
   ScanLine,
   Download,
@@ -75,6 +75,8 @@ import {
 } from '@/lib/daily-check-in';
 import { ScheduleForm } from './session-form';
 import { ClientManagement } from './client-management';
+import { FoodLibrary } from './food-library';
+import { CoachDayPanel } from './coach-day';
 import { CoachingFollowUps } from './coaching-follow-ups';
 import { coachingOverview, isUpcomingSession } from '@/lib/coaching-insights';
 import { compareSessions } from '@/lib/session-timing';
@@ -114,6 +116,8 @@ const Studio = dynamic(() => import('./studio').then((m) => m.Studio), {
   loading: () => <div className="page-loading">Opening your studio…</div>,
 });
 const nav = [
+  { id: 'food-library', name: 'Food library', icon: Utensils },
+  { id: 'exercise-library', name: 'Exercise library', icon: Dumbbell },
   { id: 'nutrition', name: 'Nutrition', icon: Activity },
   { id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
   { id: 'members', name: 'Members', icon: Users },
@@ -125,6 +129,8 @@ const nav = [
   { id: 'staff', name: 'Team', icon: UserRoundCog },
   { id: 'classes', name: 'Studio classes', icon: CalendarDays },
   { id: 'sessions', name: 'Live sessions', icon: Video },
+  { id: 'calendar', name: 'Training calendar', icon: CalendarDays },
+  { id: 'follow-ups', name: 'Follow-ups & notes', icon: ClipboardCheck },
   { id: 'coaching', name: 'Coaching overview', icon: Activity },
   { id: 'clients', name: 'Coaching clients', icon: Users },
   { id: 'check-ins', name: 'Check-ins', icon: ClipboardCheck },
@@ -271,12 +277,15 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           name: 'Coaching',
           items: [
             'coaching',
+            ...(!data.demo ? ['calendar', 'follow-ups'] : []),
             'clients',
             'reports',
             'check-ins',
             'plans',
             'analytics',
             'nutrition',
+            'exercise-library',
+            'food-library',
             'practice',
           ],
         },
@@ -297,16 +306,35 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       ? [
           {
             name: 'Daily coaching',
-            items: ['coaching', 'floor', 'clients', 'sessions', 'reports', 'check-ins', 'classes'],
+            items: [
+              'coaching',
+              ...(!data.demo ? ['calendar', 'follow-ups'] : []),
+              'floor',
+              'clients',
+              'sessions',
+              'reports',
+              'check-ins',
+              'classes',
+            ],
           },
-          { name: 'Training & progress', items: ['plans', 'analytics', 'nutrition', 'practice'] },
+          {
+            name: 'Training & progress',
+            items: [
+              'plans',
+              'exercise-library',
+              'analytics',
+              'nutrition',
+              'food-library',
+              'practice',
+            ],
+          },
           { name: 'Squad', items: ['feedback', 'community', 'messages'] },
         ]
       : [
           { name: 'Your studio', items: ['dashboard', 'profile', 'benefits', 'sessions'] },
           {
             name: 'Your training',
-            items: ['weekly', 'plans', 'practice', 'analytics', 'nutrition'],
+            items: ['weekly', 'plans', 'practice', 'analytics', 'nutrition', 'food-library'],
           },
           { name: 'Squad', items: ['feedback', 'community', 'messages'] },
         ];
@@ -350,6 +378,8 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'studio',
       'practice',
       'nutrition',
+      'food-library',
+      'exercise-library',
       'setup',
       'members',
       'memberships',
@@ -359,6 +389,8 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'staff',
       'studio-details',
       'coaching',
+      'calendar',
+      'follow-ups',
       'classes',
       'benefits',
       'reports',
@@ -440,6 +472,31 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     show('schedule');
     setSelectedSession(session);
   }
+  const [night, setNight] = useState(false);
+  useEffect(() => {
+    function preferenceChanged() {
+      try {
+        setNight(localStorage.getItem('geez-squad:appearance') === 'dark');
+      } catch {
+        /* Storage can be blocked in private browsing. */
+      }
+    }
+    const frame = requestAnimationFrame(preferenceChanged);
+    window.addEventListener('storage', preferenceChanged);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('storage', preferenceChanged);
+    };
+  }, []);
+  function switchTheme() {
+    setNight(!night);
+    try {
+      localStorage.setItem('geez-squad:appearance', night ? 'light' : 'dark');
+    } catch {
+      /* The current tab still switches. */
+    }
+  }
+  const [deskRevision, setDeskRevision] = useState(0);
   async function refresh() {
     if (!data.demo) setData(await fetchJson<WorkspaceData>('/api/workspace'));
   }
@@ -452,6 +509,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       if (!data.demo) {
         const result = await apiCommand(payload);
         await refresh();
+        setDeskRevision((v) => v + 1);
         return result;
       }
       const id = `sample-${crypto.randomUUID()}`;
@@ -676,6 +734,26 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     }
     window.location.href = `/studio/${c.id}`;
   }
+  const desk =
+    coach &&
+    !data.demo &&
+    (activeView === 'coaching' || activeView === 'calendar' || activeView === 'follow-ups') ? (
+      <CoachDayPanel
+        key={activeView + query.get('trainee')}
+        revision={deskRevision}
+        mode={activeView === 'coaching' ? 'overview' : activeView}
+        clientId={query.get('trainee') ?? undefined}
+        profile={(id) => {
+          const client = data.clients.find((c) => c.id === id);
+          if (client) {
+            setSelectedClient(client);
+            show('client');
+          } else notify('Refresh to view current client details.');
+        }}
+        go={go}
+        schedule={() => show('schedule')}
+      />
+    ) : null;
   const searchClients = data.clients.filter(
     (c) =>
       (c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -686,7 +764,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
   );
   const searchPlans = data.plans.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()));
   return (
-    <div className="app-layout">
+    <div className="app-layout" data-appearance={night && showQuickAccess ? 'dark' : 'light'}>
       {smallScreen && mobileMenu && (
         <button
           className="navigation-backdrop"
@@ -813,6 +891,16 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             </strong>
           </div>
           <div className="top-actions">
+            {showQuickAccess && (
+              <button
+                type="button"
+                className="icon-button"
+                onClick={switchTheme}
+                aria-label={night ? 'Use light theme' : 'Use dark theme'}
+              >
+                {night ? <Sun size={18} /> : <Moon size={18} />}
+              </button>
+            )}
             <div className="search-wrap">
               <Search size={17} />
               <input
@@ -938,6 +1026,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               <MyBookings />
             </>
           )}
+          {activeView !== 'coaching' && desk}
           {(activeView === 'coaching' || (activeView === 'dashboard' && !coach)) && (
             <>
               <div className="page-heading">
@@ -989,26 +1078,28 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                   </div>
                 </section>
               )}
-              <div className="stats-grid">
-                {overview.cards.map((card, index) => (
-                  <Stat
-                    key={card.label}
-                    {...card}
-                    icon={
-                      index === 0 ? (
-                        <Users size={19} />
-                      ) : index === 1 ? (
-                        <CalendarDays size={19} />
-                      ) : index === 2 ? (
-                        <CheckCircle2 size={19} />
-                      ) : (
-                        <Activity size={19} />
-                      )
-                    }
-                    color={['lime', 'lavender', 'peach', 'sky'][index]}
-                  />
-                ))}
-              </div>
+              {desk ?? (
+                <div className="stats-grid">
+                  {overview.cards.map((card, index) => (
+                    <Stat
+                      key={card.label}
+                      {...card}
+                      icon={
+                        index === 0 ? (
+                          <Users size={19} />
+                        ) : index === 1 ? (
+                          <CalendarDays size={19} />
+                        ) : index === 2 ? (
+                          <CheckCircle2 size={19} />
+                        ) : (
+                          <Activity size={19} />
+                        )
+                      }
+                      color={['lime', 'lavender', 'peach', 'sky'][index]}
+                    />
+                  ))}
+                </div>
+              )}{' '}
               <div className="dashboard-middle">
                 <section className="session-hero">
                   <div className="hero-copy">
@@ -1589,7 +1680,24 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               initialExercise={practiceExercise}
             />
           )}
-          {activeView === 'nutrition' && <NutritionManager workspace={data} />}
+          {activeView === 'food-library' && <FoodLibrary />}
+          {activeView === 'exercise-library' && coach && (
+            <>
+              <PageHeading
+                eyebrow="COACHING"
+                title="Exercise library"
+                text="Search by movement, muscle group or equipment."
+              />
+              <ExerciseLibraryManager data={data} onRefresh={refresh} expanded />
+            </>
+          )}
+          {activeView === 'nutrition' && (
+            <NutritionManager
+              key={query.get('trainee')}
+              workspace={data}
+              initialClient={query.get('trainee')}
+            />
+          )}
           {activeView === 'reports' && (
             <SessionReports
               workspace={data}
@@ -1616,7 +1724,9 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           {activeView === 'profile' && <TraineeProfile workspace={data} />}
           {activeView === 'resources' && admin && !data.demo && <StudioResources />}
           {activeView === 'reception' && data.permissions?.reception && <Reception />}
-          {activeView === 'floor' && coach && <StudioFloor workspace={data} />}
+          {activeView === 'floor' && coach && (
+            <StudioFloor key={query.get('log')} workspace={data} logMember={query.get('log')} />
+          )}
           {activeView === 'messages' && (
             <Messages workspace={data} initialPeerId={query?.get('with') ?? null} />
           )}
@@ -1798,6 +1908,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             <PlanForm
               customExercises={data.customExercises}
               plan={selectedPlan}
+              canCopy={coach}
               editable={coach && selectedPlan?.canEdit !== false}
               busy={busy}
               onSubmit={async (payload) => {
@@ -1846,6 +1957,18 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                 }}
               />
               <div className="client-quick-links">
+                {coach && !data.demo && (
+                  <button
+                    type="button"
+                    className="button outline"
+                    onClick={() => {
+                      setModal(null);
+                      go('follow-ups&trainee=' + encodeURIComponent(currentClient.id));
+                    }}
+                  >
+                    Follow-ups & private notes
+                  </button>
+                )}
                 <button
                   type="button"
                   className="button lime"
@@ -2078,6 +2201,7 @@ function SessionRows({
   );
 }
 function PlanForm({
+  canCopy,
   customExercises = [],
   plan,
   editable,
@@ -2085,6 +2209,7 @@ function PlanForm({
   onSubmit,
   onDelete,
 }: {
+  canCopy: boolean;
   customExercises?: ExerciseDefinition[];
   plan: Plan | null;
   editable: boolean;
@@ -2102,12 +2227,13 @@ function PlanForm({
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
+        const copy = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'copy';
         onSubmit({
           action: 'savePlan',
-          id: plan?.id,
-          name: f.get('name'),
-          description: f.get('description'),
-          blocks,
+          id: copy ? undefined : plan?.id,
+          name: copy ? String(f.get('name') ?? plan?.name).slice(0, 73) + ' (copy)' : f.get('name'),
+          description: f.get('description') ?? plan?.description,
+          blocks: copy ? blocks.map((b) => ({ ...b, id: crypto.randomUUID() })) : blocks,
         });
       }}
     >
@@ -2268,6 +2394,61 @@ function PlanForm({
                 <X size={16} />
               </button>
             )}
+            <div className="plan-prescription">
+              <label>
+                Coaching cue
+                <input
+                  value={b.cue ?? ''}
+                  aria-label={'Coaching cue for exercise ' + (i + 1)}
+                  disabled={!editable}
+                  maxLength={240}
+                  onChange={(e) =>
+                    setBlocks((list) =>
+                      list.map((item, j) => (j === i ? { ...item, cue: e.target.value } : item)),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                RPE (1–10)
+                <input
+                  type="number"
+                  aria-label={'Target exertion for exercise ' + (i + 1)}
+                  value={b.targetRpe ?? ''}
+                  min={1}
+                  max={10}
+                  disabled={!editable}
+                  onChange={(e) =>
+                    setBlocks((list) =>
+                      list.map((item, j) =>
+                        j === i
+                          ? {
+                              ...item,
+                              targetRpe: e.target.value ? Number(e.target.value) : undefined,
+                            }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              {editable && i > 0 && (
+                <button
+                  type="button"
+                  className="button outline"
+                  aria-label={'Move exercise ' + (i + 1) + ' up'}
+                  onClick={() =>
+                    setBlocks((list) => {
+                      const result = [...list];
+                      result.splice(i - 1, 0, ...result.splice(i, 1));
+                      return result;
+                    })
+                  }
+                >
+                  Move up
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -2304,6 +2485,11 @@ function PlanForm({
             )}
           </div>
         </>
+      )}
+      {canCopy && plan && (
+        <button className="button outline" type="submit" value="copy" disabled={busy}>
+          <Copy size={16} /> Save as a new plan
+        </button>
       )}
     </form>
   );

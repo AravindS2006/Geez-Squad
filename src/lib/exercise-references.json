@@ -1,0 +1,86 @@
+{
+  "squat": {
+    "id": "Bodyweight_Squat",
+    "level": "beginner",
+    "primaryMuscles": ["quadriceps"],
+    "secondaryMuscles": ["glutes", "hamstrings"],
+    "category": "strength"
+  },
+  "pushup": {
+    "id": "Pushups",
+    "level": "beginner",
+    "primaryMuscles": ["chest"],
+    "secondaryMuscles": ["shoulders", "triceps"],
+    "category": "strength"
+  },
+  "plank": {
+    "id": "Plank",
+    "level": "beginner",
+    "primaryMuscles": ["abdominals"],
+    "secondaryMuscles": [],
+    "category": "strength"
+  },
+  "shoulderpress": {
+    "id": "Dumbbell_Shoulder_Press",
+    "level": "intermediate",
+    "primaryMuscles": ["shoulders"],
+    "secondaryMuscles": ["triceps"],
+    "category": "strength"
+  },
+  "jumpingjack": {
+    "id": "Jumping_Jacks",
+    "level": "beginner",
+    "primaryMuscles": ["quadriceps"],
+    "secondaryMuscles": ["calves", "shoulders"],
+    "category": "cardio"
+  },
+  "glutebridge": {
+    "id": "Butt_Lift_Bridge",
+    "level": "beginner",
+    "primaryMuscles": ["glutes"],
+    "secondaryMuscles": ["hamstrings"],
+    "category": "strength"
+  },
+  "crunch": {
+    "id": "Crunches",
+    "level": "beginner",
+    "primaryMuscles": ["abdominals"],
+    "secondaryMuscles": [],
+    "category": "strength"
+  },
+  "hammercurl": {
+    "id": "Hammer_Curls",
+    "level": "beginner",
+    "primaryMuscles": ["biceps"],
+    "secondaryMuscles": [],
+    "category": "strength"
+  },
+  "gobletsquat": {
+    "id": "Goblet_Squat",
+    "level": "beginner",
+    "primaryMuscles": ["quadriceps"],
+    "secondaryMuscles": ["calves", "glutes", "hamstrings", "shoulders"],
+    "category": "strength"
+  },
+  "inclinepushup": {
+    "id": "Incline_Push-Up",
+    "level": "beginner",
+    "primaryMuscles": ["chest"],
+    "secondaryMuscles": ["shoulders", "triceps"],
+    "category": "strength"
+  },
+  "mountainclimber": {
+    "id": "Mountain_Climbers",
+    "level": "beginner",
+    "primaryMuscles": ["quadriceps"],
+    "secondaryMuscles": ["chest", "hamstrings", "shoulders"],
+    "category": "plyometrics"
+  },
+  "curl": {
+    "id": "Dumbbell_Bicep_Curl",
+    "level": "beginner",
+    "primaryMuscles": ["biceps"],
+    "secondaryMuscles": ["forearms"],
+    "category": "strength"
+  }
+}

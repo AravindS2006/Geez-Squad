@@ -19,3 +19,11 @@ The npm audit initially identified a deepmerge-ts build-tool advisory inherited 
 ## Body scan voice clips
 
 `public/coach-voice/*.mp3` are the body scan coach's lines, pre-recorded so the scan does not depend on a phone's own text-to-speech. They were synthesised offline with the [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) model (Apache-2.0, voice `af_heart` at 0.95 speed) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 2.0.3 (Apache-2.0, `kokoro-multi-lang-v1_0` export) and encoded with ffmpeg. No model or runtime ships with the app; only the MP3s do. To change a line, edit `src/lib/scan-coach.ts`, then run `node scripts/coach-voice.mjs | python scripts/coach-voice.py <kokoro model dir>`: it writes the missing clips and removes stale ones. `tests/scan-coach.test.ts` fails if any line lacks a clip.
+
+## Trainer libraries
+
+The files `public/library/1F3CB.svg` and `public/library/1F957.svg` are unchanged [OpenMoji](https://openmoji.org/) weightlifting and salad illustrations from the [color SVG collection](https://github.com/hfg-gmuend/openmoji/tree/master/color/svg). Graphics by OpenMoji are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The decorative images have fixed dimensions and empty alt text beside equivalent headings.
+
+The local exercise reference file contains difficulty, category and muscle metadata for 12 matched movements extracted from [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/blob/main/dist/exercises.json), released under [The Unlicense](https://github.com/yuhonas/free-exercise-db/blob/main/LICENSE). The upstream photographs have unclear rights and are excluded. Native exercise guidance and measurement capabilities remain authoritative for the app.
+
+The food library scales existing approximate portions. Its estimates do not claim USDA or ICMR-NIN verification. Wger, USDA, ICMR-NIN and Wikimedia were unavailable through the Cloud network. No external key or remote image fetch is required at runtime.

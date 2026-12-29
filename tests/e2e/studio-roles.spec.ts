@@ -8,7 +8,7 @@ process.loadEnvFile('.env');
 test('admin invites a coach, assigns a walk-in, and trainee books a studio class on mobile', async ({
   browser,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   const db = new PrismaClient(),
     key = randomUUID(),
     ids: string[] = [],
@@ -115,6 +115,28 @@ test('admin invites a coach, assigns a walk-in, and trainee books a studio class
         endsOn: '2099-12-31',
       },
     });
+    await db.primaryCoachAssignment.create({ data: { memberId: member.id, coachId: ids[1] } });
+    await coach.goto('/app?view=coaching');
+    await expect(coach.getByText('Today’s schedule', { exact: true })).toBeVisible();
+    for (const width of [390, 768, 1280, 1536]) {
+      await coach.setViewportSize({ width, height: 900 });
+      expect(await coach.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    await coach.setViewportSize({ width: 390, height: 844 });
+    await coach.goto('/app?view=calendar');
+    await coach.getByLabel('Calendar range').selectOption('month');
+    await coach.getByRole('button', { name: 'Next period' }).click();
+    await coach.goto('/app?view=follow-ups');
+    await coach.locator('select[name="userId"]').selectOption(ids[2]);
+    await coach.getByLabel('Title', { exact: true }).fill('Review strength goals');
+    await coach.getByRole('button', { name: 'Save follow-up' }).click();
+    await expect(coach.getByText('Review strength goals', { exact: true })).toBeVisible();
+    await coach.reload();
+    await coach.getByRole('button', { name: 'Complete', exact: true }).click();
+    await coach.getByLabel('Record status').selectOption('done');
+    await expect(coach.getByRole('button', { name: 'Reopen' })).toBeVisible();
     await db.studioClass.create({
       data: {
         studioId,

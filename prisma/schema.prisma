@@ -6,6 +6,7 @@ datasource db {
   url = env("DATABASE_URL")
 }
 model User {
+  privateCoaching CoachRecord[]
   receptionStaff StudioStaff?
   feedbackGiven ClientFeedback[] @relation("feedbackClient")
   feedbackReceived ClientFeedback[] @relation("feedbackCoach")
@@ -161,6 +162,7 @@ model Studio {
 }
 
 model StudioMember {
+  coachRecords CoachRecord[]
   id String @id @default(cuid())
   studioId String
   userId String?
@@ -927,4 +929,22 @@ model AssetService {
   costPaise Int
   asset StudioAsset @relation(fields:[assetId],references:[id],onDelete:Cascade)
   @@index([assetId,date])
+}
+
+/// Author-only notes and follow-ups. Studio scope comes from the member relation.
+model CoachRecord {
+  id String @id @default(cuid())
+  memberId String
+  coachId String
+  kind String
+  title String
+  notes String
+  priority String
+  dueOn String?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  member StudioMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  coach User @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  @@index([coachId, completedAt, dueOn])
+  @@index([memberId, createdAt])
 }

@@ -19,6 +19,8 @@ export const exerciseSchema = z
   .transform((id) => id as LibraryExerciseId);
 const identifier = z.string().min(1).max(100);
 const block = z.object({
+  cue: z.string().trim().max(240).optional(),
+  targetRpe: z.number().int().min(1).max(10).optional(),
   id: identifier.optional(),
   exercise: exerciseSchema,
   sets: z.number().int().min(1).max(10),

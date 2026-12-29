@@ -7,6 +7,7 @@ import './operations.css';
 import './meeting.css';
 import './next-phase.css';
 import './theme.css';
+import './workspace-night.css';
 import { TimeProvider } from '@/components/time-provider';
 import { AppInstall } from '@/components/app-install';
 import { ClientErrorReporter } from '@/components/client-error-reporter';

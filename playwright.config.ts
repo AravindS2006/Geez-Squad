@@ -13,6 +13,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'msedge' } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.GEEZ_CHROMIUM_PATH
+          ? { launchOptions: { executablePath: process.env.GEEZ_CHROMIUM_PATH } }
+          : { channel: 'msedge' }),
+      },
+    },
+  ],
   reporter: 'list',
 });

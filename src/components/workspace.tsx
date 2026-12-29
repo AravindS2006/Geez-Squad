@@ -75,6 +75,7 @@ import {
 } from '@/lib/daily-check-in';
 import { ScheduleForm } from './session-form';
 import { ClientManagement } from './client-management';
+import { CoachDayPanel } from './coach-day';
 import { CoachingFollowUps } from './coaching-follow-ups';
 import { coachingOverview, isUpcomingSession } from '@/lib/coaching-insights';
 import { compareSessions } from '@/lib/session-timing';
@@ -125,6 +126,8 @@ const nav = [
   { id: 'staff', name: 'Team', icon: UserRoundCog },
   { id: 'classes', name: 'Studio classes', icon: CalendarDays },
   { id: 'sessions', name: 'Live sessions', icon: Video },
+  { id: 'calendar', name: 'Training calendar', icon: CalendarDays },
+  { id: 'follow-ups', name: 'Follow-ups & notes', icon: ClipboardCheck },
   { id: 'coaching', name: 'Coaching overview', icon: Activity },
   { id: 'clients', name: 'Coaching clients', icon: Users },
   { id: 'check-ins', name: 'Check-ins', icon: ClipboardCheck },
@@ -271,6 +274,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
           name: 'Coaching',
           items: [
             'coaching',
+            ...(!data.demo ? ['calendar', 'follow-ups'] : []),
             'clients',
             'reports',
             'check-ins',
@@ -297,7 +301,16 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       ? [
           {
             name: 'Daily coaching',
-            items: ['coaching', 'floor', 'clients', 'sessions', 'reports', 'check-ins', 'classes'],
+            items: [
+              'coaching',
+              ...(!data.demo ? ['calendar', 'follow-ups'] : []),
+              'floor',
+              'clients',
+              'sessions',
+              'reports',
+              'check-ins',
+              'classes',
+            ],
           },
           { name: 'Training & progress', items: ['plans', 'analytics', 'nutrition', 'practice'] },
           { name: 'Squad', items: ['feedback', 'community', 'messages'] },
@@ -359,6 +372,8 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       'staff',
       'studio-details',
       'coaching',
+      'calendar',
+      'follow-ups',
       'classes',
       'benefits',
       'reports',
@@ -440,6 +455,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     show('schedule');
     setSelectedSession(session);
   }
+  const [deskRevision, setDeskRevision] = useState(0);
   async function refresh() {
     if (!data.demo) setData(await fetchJson<WorkspaceData>('/api/workspace'));
   }
@@ -452,6 +468,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
       if (!data.demo) {
         const result = await apiCommand(payload);
         await refresh();
+        setDeskRevision((v) => v + 1);
         return result;
       }
       const id = `sample-${crypto.randomUUID()}`;
@@ -676,6 +693,26 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     }
     window.location.href = `/studio/${c.id}`;
   }
+  const desk =
+    coach &&
+    !data.demo &&
+    (activeView === 'coaching' || activeView === 'calendar' || activeView === 'follow-ups') ? (
+      <CoachDayPanel
+        key={activeView + query.get('trainee')}
+        revision={deskRevision}
+        mode={activeView === 'coaching' ? 'overview' : activeView}
+        clientId={query.get('trainee') ?? undefined}
+        profile={(id) => {
+          const client = data.clients.find((c) => c.id === id);
+          if (client) {
+            setSelectedClient(client);
+            show('client');
+          } else notify('Refresh to view current client details.');
+        }}
+        go={go}
+        schedule={() => show('schedule')}
+      />
+    ) : null;
   const searchClients = data.clients.filter(
     (c) =>
       (c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -938,6 +975,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               <MyBookings />
             </>
           )}
+          {activeView !== 'coaching' && desk}
           {(activeView === 'coaching' || (activeView === 'dashboard' && !coach)) && (
             <>
               <div className="page-heading">
@@ -989,26 +1027,28 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                   </div>
                 </section>
               )}
-              <div className="stats-grid">
-                {overview.cards.map((card, index) => (
-                  <Stat
-                    key={card.label}
-                    {...card}
-                    icon={
-                      index === 0 ? (
-                        <Users size={19} />
-                      ) : index === 1 ? (
-                        <CalendarDays size={19} />
-                      ) : index === 2 ? (
-                        <CheckCircle2 size={19} />
-                      ) : (
-                        <Activity size={19} />
-                      )
-                    }
-                    color={['lime', 'lavender', 'peach', 'sky'][index]}
-                  />
-                ))}
-              </div>
+              {desk ?? (
+                <div className="stats-grid">
+                  {overview.cards.map((card, index) => (
+                    <Stat
+                      key={card.label}
+                      {...card}
+                      icon={
+                        index === 0 ? (
+                          <Users size={19} />
+                        ) : index === 1 ? (
+                          <CalendarDays size={19} />
+                        ) : index === 2 ? (
+                          <CheckCircle2 size={19} />
+                        ) : (
+                          <Activity size={19} />
+                        )
+                      }
+                      color={['lime', 'lavender', 'peach', 'sky'][index]}
+                    />
+                  ))}
+                </div>
+              )}{' '}
               <div className="dashboard-middle">
                 <section className="session-hero">
                   <div className="hero-copy">
@@ -1589,7 +1629,13 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               initialExercise={practiceExercise}
             />
           )}
-          {activeView === 'nutrition' && <NutritionManager workspace={data} />}
+          {activeView === 'nutrition' && (
+            <NutritionManager
+              key={query.get('trainee')}
+              workspace={data}
+              initialClient={query.get('trainee')}
+            />
+          )}
           {activeView === 'reports' && (
             <SessionReports
               workspace={data}
@@ -1846,6 +1892,18 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                 }}
               />
               <div className="client-quick-links">
+                {coach && !data.demo && (
+                  <button
+                    type="button"
+                    className="button outline"
+                    onClick={() => {
+                      setModal(null);
+                      go('follow-ups&trainee=' + encodeURIComponent(currentClient.id));
+                    }}
+                  >
+                    Follow-ups & private notes
+                  </button>
+                )}
                 <button
                   type="button"
                   className="button lime"

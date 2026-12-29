@@ -99,7 +99,10 @@ describe('silent log paths', () => {
       type: 'Error',
       code: 'EENVELOPE',
     });
-    expect(line).not.toMatch(/550|mailbox|Recipient Person|workplace/);
+    // The millisecond part of an ISO timestamp can itself be 550.
+    expect(JSON.stringify({ ...JSON.parse(line), timestamp: undefined })).not.toMatch(
+      /550|mailbox|Recipient Person|workplace/,
+    );
   });
   it('logs an unhandled route error with its type and message', async () => {
     const output = vi.spyOn(console, 'error').mockImplementation(() => undefined);

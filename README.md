@@ -88,3 +88,5 @@ Live sessions are 1-on-1 by default and never exceed five trainees. Trainees see
 - [Dependency and asset provenance](docs/THIRD_PARTY.md)
 
 Secrets stay in ignored environment files or the hosting provider. Never put LiveKit, auth, Stripe, or database secrets in browser-exposed variables. Vercel uses PostgreSQL, not the local SQLite file; its build command validates required configuration and generates the PostgreSQL client. Database migration is a separate release step.
+
+See [Daily coaching](docs/TRAINER_WORKSPACE.md) for the trainer workspace, database update, privacy rules and verification, and the [implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md) for delivery status.

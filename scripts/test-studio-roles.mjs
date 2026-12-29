@@ -193,6 +193,38 @@ try {
     'Walk-in membership never fabricates an account',
   );
   await call(admin, '/api/studio-team', { action: 'assign', memberId, coachId: coach.id });
+  const desk = '/api/coach-day';
+  const followUp = {
+    action: 'task',
+    userId: trainee.id,
+    title: 'Check in',
+    notes: 'Private review',
+    dueOn: today,
+    priority: 'high',
+  };
+  await call(trainee, desk, undefined, 403);
+  await call(coach, desk, { ...followUp, userId: otherTrainee.id }, 404);
+  const task = await call(coach, desk, followUp);
+  const memo = await call(coach, desk, {
+    action: 'note',
+    userId: trainee.id,
+    title: 'Private',
+    notes: 'Keep private',
+  });
+  check((await call(coach, desk)).records.length === 2, 'Coach can read own records');
+  check(
+    !(await call(admin, desk)).records.length,
+    'Private records hidden from other coaches including owners',
+  );
+  await call(admin, desk, { action: 'delete', id: task.id }, 404);
+  await call(coach, desk, { action: 'complete', id: task.id, done: true });
+  check(
+    (await call(coach, desk)).records.some((r) => r.id === task.id && r.completedAt),
+    'Task completion persisted',
+  );
+  await call(coach, desk, { action: 'complete', id: task.id, done: false });
+  await call(coach, desk, { action: 'delete', id: memo.id });
+
   await call(
     coach,
     '/api/command',
@@ -300,6 +332,10 @@ try {
   await call(coach, '/api/command', { action: 'consent', id: group.id, consent: true });
   await call(coach, '/api/video/token', { classId: group.id }, 503);
   await call(admin, '/api/studio-team', { action: 'assign', memberId, coachId: secondCoach.id });
+  check(!(await call(coach, desk)).records.length, 'Reassignment immediately revokes notes access');
+  check(!(await call(secondCoach, desk)).records.length, 'Private coaching notes do not transfer');
+  await call(coach, desk, { action: 'delete', id: task.id }, 404);
+
   check(
     !(await call(coach, '/api/workspace')).clients.length,
     'Previous coach immediately loses profile access',

@@ -51,8 +51,16 @@ const blank = (): NutritionData => ({
   entries: [],
   canEditJournal: true,
 });
-export function NutritionManager({ workspace }: { workspace: WorkspaceData }) {
-  const [userId, setUserId] = useState(workspace.user.id);
+export function NutritionManager({
+  workspace,
+  initialClient,
+}: {
+  workspace: WorkspaceData;
+  initialClient?: string | null;
+}) {
+  const [userId, setUserId] = useState(
+    workspace.clients.find((c) => c.id === initialClient)?.id ?? workspace.user.id,
+  );
   const [date, setDate] = useState(studioToday);
   const [data, setData] = useState<NutritionData | null>(null);
   const [draft, setDraft] = useState<NutritionProfile>({ ...emptyNutritionProfile });

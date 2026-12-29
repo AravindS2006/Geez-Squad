@@ -132,7 +132,7 @@ test('admin invites a coach, assigns a walk-in, and trainee books a studio class
     await expect(trainee.getByRole('button', { name: 'Cancel my booking' })).toBeVisible();
     await trainee.getByRole('button', { name: 'Cancel my booking' }).click();
     await expect(
-      trainee.getByRole('status').filter({ hasText: 'Booking cancelled' }),
+      trainee.getByRole('status').filter({ hasText: 'Your reservation has been cancelled.' }),
     ).toBeVisible();
     for (const page of [admin, coach, trainee]) {
       const result = await new AxeBuilder({ page })

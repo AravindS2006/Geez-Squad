@@ -57,17 +57,49 @@ function prepare() {
     writeFileSync(dir + '/' + name + '/migration.sql', sql, { flag: 'wx' });
   }
 }
+// Prisma accepts the same SQL checked out with LF or CRLF. Never normalize
+// arbitrary whitespace, comments, or changes to the statements themselves.
+function checksumMatches(sql, checksum) {
+  const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  if (digest(sql) === checksum) return true;
+  const text = sql.toString('utf8');
+  if (!Buffer.from(text).equals(sql)) return false;
+  const lf = text.replaceAll('\r\n', '\n');
+  return digest(lf) === checksum || digest(lf.replaceAll('\n', '\r\n')) === checksum;
+}
+
+function publicName(name) {
+  return /^\d{14}_[a-zA-Z0-9_]{1,180}$/.test(name) ? name : '[unrecognized migration name]';
+}
+
 export function pending(files, rows) {
-  if (
-    rows.some(
-      (row, i) =>
-        !row.finished_at ||
-        files[i]?.name !== row.migration_name ||
-        createHash('sha256').update(files[i].sql).digest('hex') !== row.checksum,
-    )
-  )
-    throw Error('Failed, changed or divergent migration history. Reconcile before proceeding.');
-  return files.slice(rows.length).map((f) => f.name);
+  // started_at is not a migration identity. Match the ledger by name, but
+  // still require the complete applied prefix before allowing new SQL.
+  const byName = new Map(files.map((file) => [file.name, file]));
+  const applied = new Set();
+  const issues = [];
+  for (const row of rows) {
+    const name = row.migration_name;
+    const label = publicName(name);
+    const file = byName.get(name);
+    if (!row.finished_at) issues.push('Unfinished migration: ' + label);
+    if (applied.has(name)) issues.push('Duplicate ledger entry: ' + label);
+    if (!file) issues.push('Applied migration missing from selected branch: ' + label);
+    else if (!checksumMatches(file.sql, row.checksum))
+      issues.push('SQL checksum mismatch: ' + label);
+    applied.add(name);
+  }
+  const gap = files.slice(0, applied.size).find((file) => !applied.has(file.name));
+  if (gap && !issues.length)
+    issues.push('Missing earlier migration in database: ' + publicName(gap.name));
+  if (issues.length) {
+    throw Error(
+      'Migration preflight stopped before deploy. ' +
+        issues.join('; ') +
+        '. Compare the selected branch and staging or production ledger securely. See docs/DEPLOYMENT.md.',
+    );
+  }
+  return files.slice(applied.size).map((f) => f.name);
 }
 async function release() {
   if (!process.env.DIRECT_URL || !process.env.DATABASE_URL)
@@ -79,7 +111,7 @@ async function release() {
     const [table] =
       await db.$queryRaw`SELECT to_regclass('"_prisma_migrations"') IS NOT NULL AS present`;
     rows = table.present
-      ? await db.$queryRaw`SELECT migration_name,checksum,finished_at FROM "_prisma_migrations" WHERE rolled_back_at IS NULL ORDER BY started_at, migration_name`
+      ? await db.$queryRaw`SELECT migration_name,checksum,finished_at FROM "_prisma_migrations" WHERE rolled_back_at IS NULL`
       : [];
   } catch {
     throw Error('Could not read migration history. Check the environment connection.');
@@ -87,7 +119,17 @@ async function release() {
     await db.$disconnect();
   }
   const migrations = files();
-  const names = pending(migrations, rows);
+  let names;
+  try {
+    names = pending(migrations, rows);
+  } catch (error) {
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        '### Migration preflight failed\n\n' + error.message + '\n',
+      );
+    throw error;
+  }
   const report = (message) => {
     console.log(message);
     if (process.env.GITHUB_STEP_SUMMARY)

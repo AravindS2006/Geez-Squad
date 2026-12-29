@@ -22,6 +22,7 @@ await withDisposablePostgres(async (url) => {
   const env = {
     ...process.env,
     DATABASE_PROVIDER: 'postgresql',
+    APPLY: 'false',
     DATABASE_URL: url.href,
     DIRECT_URL: url.href,
     // Lets the fixture guards (scripts/disposable-database.mjs) accept this loopback database.
@@ -56,6 +57,7 @@ await withDisposablePostgres(async (url) => {
   run(['scripts/postgres.mjs', 'migrate'], 'PostgreSQL migrate deploy');
   prisma('migrate', 'status');
   run(['scripts/postgres.mjs', 'generate'], 'PostgreSQL client generation');
+  run(['scripts/release-history.mjs', 'release'], 'Read-only release history preflight');
   run(['scripts/prepare-assets.mjs'], 'Asset preparation');
   run(['node_modules/next/dist/bin/next', 'build'], 'Production build');
 

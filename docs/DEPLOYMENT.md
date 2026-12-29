@@ -31,18 +31,18 @@ This document does not record which migrations production has applied, because a
 
 Migrations are applied by a manual GitHub Actions workflow instead of from a laptop with production values pulled to disk. The workflow:
 
-1. Runs only from `master` and only on manual dispatch (Actions, then **Release database migrations**, then **Run workflow**). You choose `staging` or `production`, and whether to apply.
-2. Binds the job to the chosen GitHub Environment. Its secrets `DATABASE_URL` (pooled) and `DIRECT_URL` (direct or unpooled, used by Prisma Migrate) are released only after that environment's protection rules pass.
-3. Prints `prisma migrate status` before. If `apply` is checked, it runs `prisma migrate deploy` with the PostgreSQL schema (`scripts/postgres.mjs migrate`), then prints `migrate status` again (the run fails unless it reports "up to date"), and finally runs `scripts/postgres.mjs check`.
-4. Takes a concurrency lock per environment and never cancels a migration that is in progress.
+1. Once this workflow is on the default branch, open **Actions → Release database migrations → Run workflow**. Always leave **Use workflow from** on `master`. Select `staging`, enter a same-repository branch such as `feat/trainer-workspace` in **source_branch**, and leave **apply** unchecked for a read-only report. Production accepts only `master`.
+2. The first job resolves the branch to an immutable commit before environment review. Inspect that commit's complete SQL diff against master on each run, including when repeating a status run with **apply** checked. Reject unexpected changes. A branch can move between runs. The SQL filter is conservative and cannot replace review.
+3. The trusted master runner uses master dependencies and Prisma datasource configuration. Only migration SQL blobs are imported from the pinned revision. The branch must include the entire master migration history unchanged. Only additive table, column, constraint and index statements are accepted from branches. Use paired migrations and run schema parity checks in PR CI.
+4. The release job reads the direct database's migration ledger and verifies the ordered prefix and checksums before applying. It reports names only. Apply uses Prisma migrate deploy and verifies readiness afterward. A per-environment lock prevents concurrent deployments. For failed or divergent history, stop, inspect the ledger securely and reconcile branches before retrying. Never reset shared staging or edit applied files. A migration on shared staging must remain in all subsequent releases in the same order, so coordinate branch testing.
 
 One-time setup, done by a repository admin in GitHub (Settings, then Environments):
 
 - Create the environment `production`. Under **Required reviewers**, add at least one person other than the usual release author, enable **Prevent self-review**, and limit **Deployment branches** to `master`. Add the environment secrets `DATABASE_URL` and `DIRECT_URL` with the Neon production pooled and direct URLs (Neon's `DATABASE_URL_UNPOOLED` is the direct URL).
-- Create the environment `staging` in the same way, with the staging branch's URLs (see below). Reviewers are optional there.
+- Create the environment `staging` in the same way, with the staging branch's URLs (see below). Require reviewers and restrict deployment branches to `master` here too. Use a dedicated staging role without production access. The selected source branch never needs environment access.
 - Do not add these URLs as repository-level secrets. CI never needs them: its PostgreSQL jobs use a throwaway database.
 
-Release order: merge to `master`, run the workflow against `staging` with `apply`, deploy and verify the preview, run it against `production` with `apply` (a reviewer approves), then deploy or promote the production build (section 5). `migrate deploy` only applies committed, not-yet-applied migrations in order. It never resets or rewrites data. Every migration must be additive (`.claude/rules/prisma-schema.md`).
+Release order: migrate staging from the reviewed feature branch, deploy and verify its preview, merge to `master`, confirm staging status from master, then run the workflow against `production` with `apply` (a reviewer approves), then deploy or promote the production build (section 5). `migrate deploy` only applies committed, not-yet-applied migrations in order. It never resets or rewrites data. Every migration must be additive (`.claude/rules/prisma-schema.md`).
 
 The previous workstation procedure is still the emergency fallback when GitHub Actions is unavailable. Use it only from an authorized release environment, and delete the pulled file afterwards:
 

@@ -1,4 +1,6 @@
 'use client';
+import Image from 'next/image';
+import references from '@/lib/exercise-references.json';
 import { useState } from 'react';
 import type { WorkspaceData } from '@/lib/types';
 import { fetchJson } from '@/lib/client';
@@ -8,11 +10,28 @@ import { coachingFeatures } from '@/lib/coaching-features';
 export function ExerciseLibraryManager({
   data,
   onRefresh,
+  expanded = false,
 }: {
   data: WorkspaceData;
   onRefresh: () => Promise<void>;
+  expanded?: boolean;
 }) {
-  const [open, setOpen] = useState(false),
+  const [search, setSearch] = useState(''),
+    [group, setGroup] = useState(''),
+    [equipment, setEquipment] = useState('');
+  const metadata: Record<string, typeof references.squat> = references;
+  const library = [...exerciseLibrary, ...(data.customExercises ?? [])];
+  const filtered = library.filter(
+    (e) =>
+      (!group || group === e.group) &&
+      (!equipment || equipment === e.equipment) &&
+      [
+        e.name,
+        ...(metadata[e.id]?.primaryMuscles ?? []),
+        ...(metadata[e.id]?.secondaryMuscles ?? []),
+      ].some((label) => label.toLowerCase().includes(search.trim().toLowerCase())),
+  );
+  const [open, setOpen] = useState(expanded),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState('');
   const flags = data.features ?? coachingFeatures();
@@ -21,7 +40,11 @@ export function ExerciseLibraryManager({
       <div className="section-title">
         <div>
           <h2>Exercise library</h2>
-          <p>36 curated movements · {data.customExercises?.length ?? 0} studio exercises</p>
+          <Image src="/library/1F3CB.svg" alt="" width={56} height={56} unoptimized />
+          <p>
+            {exerciseLibrary.length} curated movements · {data.customExercises?.length ?? 0} studio
+            exercises
+          </p>
         </div>
         <button className="button outline" onClick={() => setOpen(!open)}>
           {open ? 'Close library' : 'Browse and customize'}
@@ -29,14 +52,74 @@ export function ExerciseLibraryManager({
       </div>
       {open && (
         <>
+          <div className="form-actions">
+            <label>
+              Find exercise
+              <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+            <label>
+              Muscle group
+              <select value={group} onChange={(e) => setGroup(e.target.value)}>
+                <option value="">All groups</option>
+                {[...new Set(library.map((e) => e.group))].sort().map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Equipment filter
+              <select value={equipment} onChange={(e) => setEquipment(e.target.value)}>
+                <option value="">All equipment</option>
+                {[...new Set(library.map((e) => e.equipment).filter(Boolean))]
+                  .sort()
+                  .map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          {!filtered.length && <p>No exercises match these filters.</p>}
           <div className="exercise-library-grid">
-            {[...exerciseLibrary, ...(data.customExercises ?? [])].map((e) => (
+            {filtered.map((e) => (
               <article key={e.id}>
                 <strong>{e.name}</strong>
                 <span>
                   {e.group} · {e.equipment}
                 </span>
                 <small>{capabilityLabels[e.capability]}</small>
+                {metadata[e.id] && (
+                  <details>
+                    <summary>Muscles & difficulty</summary>
+                    <p>
+                      {metadata[e.id].level} · {metadata[e.id].category}
+                    </p>
+                    <p>Primary: {metadata[e.id].primaryMuscles.join(', ')}</p>
+                    {!!metadata[e.id].secondaryMuscles.length && (
+                      <p>Secondary: {metadata[e.id].secondaryMuscles.join(', ')}</p>
+                    )}
+                    <a
+                      href={
+                        'https://github.com/yuhonas/free-exercise-db/blob/main/exercises/' +
+                        encodeURIComponent(metadata[e.id].id) +
+                        '.json'
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Free Exercise DB
+                    </a>
+                  </details>
+                )}
+                {e.instructions.length > 0 && (
+                  <details>
+                    <summary>Instructions</summary>
+                    <ol>
+                      {e.instructions.map((step, i) => (
+                        <li key={i}>{step}</li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
               </article>
             ))}
           </div>

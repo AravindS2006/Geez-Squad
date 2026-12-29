@@ -17,3 +17,13 @@ POST accepts JSON with action `task` or `note`, userId, title and notes. Tasks a
 ## Verification
 
 Use Node 22.22, install dependencies with `npm ci`, and follow the existing local environment instructions. No new runtime secret is required. Run `node scripts/local-coaching-check.mjs build` and then `node scripts/local-coaching-check.mjs serve`. In a second terminal run the same runner with `roles`, `unit` and `e2e studio-roles.spec.ts`. Set optional GEEZ_CHROMIUM_PATH to a local Chromium executable on Linux. The default browser remains Edge. These runners use the isolated SQLite test database. Never point test fixtures at a shared deployment.
+
+## Training tools
+
+The trainer can open the exercise library directly at `/app?view=exercise-library`. It shares the plan editor's movement registry and custom exercises. Search matches exercise names and the matched muscle metadata listed in the credits. Filters cover group and equipment. Studio exercises still use the existing authorized creation endpoint.
+
+Editing a plan supports optional instructions per exercise, perceived exertion targets on a 1–10 scale, and changing the exercise order. Saving a copy creates a new plan with fresh block identifiers and preserves the original. Existing blocks remain valid. An exertion target describes the prescription, never measured performance. Existing live class snapshots continue to capture the plan at session start.
+
+The food library at `/app?view=food-library` is available to trainers, administrators and members. It reads the same serving estimates as the coaching journal. Serving adjustments affect only the calculator. Journal entries require an explicit save in Nutrition.
+
+The workspace appearance toggle stores the choice in this browser. Light is the default. Practice and live rooms keep their camera-specific appearance. No theme preference is sent to the server.

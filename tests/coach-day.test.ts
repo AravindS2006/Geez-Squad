@@ -37,7 +37,9 @@ it('excludes private journals and distinguishes unstarted sessions from confirme
       {
         today: '2026-04-01',
         records: [],
-        clients: [{ id: 'a', name: 'A', goal: '', plan: null, nutrition: 'private' }],
+        clients: [
+          { memberId: 'member', id: 'a', name: 'A', goal: '', plan: null, nutrition: 'private' },
+        ],
         sessions: ['scheduled', 'completed', 'live'].map((status) => ({ ...session, status })),
       },
       Date.parse('2026-04-01T11:00:00Z'),
@@ -46,4 +48,21 @@ it('excludes private journals and distinguishes unstarted sessions from confirme
   expect(stats['Shared journals without plan']).toBe(0);
   expect(stats['Unstarted past end']).toBe(1);
   expect(stats.Completed).toBe(1);
+});
+it('validates optional workout cues and target effort without changing older plans', async () => {
+  const { commandSchema } = await import('../src/lib/validation');
+  const plan = {
+    action: 'savePlan',
+    name: 'Leg day',
+    description: '',
+    blocks: [{ exercise: 'squat', sets: 2, reps: 8, rest: 60 }],
+  };
+  expect(commandSchema.safeParse(plan).success).toBe(true);
+  const update = (targetRpe: number) =>
+    commandSchema.safeParse({
+      ...plan,
+      blocks: [{ ...plan.blocks[0], cue: 'Smooth tempo', targetRpe }],
+    });
+  expect(update(6).success).toBe(true);
+  expect(update(11).success).toBe(false);
 });

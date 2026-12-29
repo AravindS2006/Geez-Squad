@@ -10,6 +10,7 @@ process.loadEnvFile('.env');
 const testAddress = () =>
   `2001:db8:${randomBytes(2).toString('hex')}:${randomBytes(2).toString('hex')}::1`;
 test('a real coach account can onboard and persist a workout plan', async ({ page }) => {
+  test.setTimeout(120000);
   await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': testAddress() });
   const email = `browser-coach-${Date.now()}@example.test`;
   const db = new PrismaClient();
@@ -36,6 +37,9 @@ test('a real coach account can onboard and persist a workout plan', async ({ pag
     await page.getByRole('link', { name: 'Workout plans' }).click();
     await page.getByRole('button', { name: 'Create plan', exact: true }).first().click();
     await page.getByLabel('Plan name').fill('Persisted foundations');
+    await page.getByLabel('Coaching cue for exercise 1').fill('Smooth tempo');
+    await page.getByLabel('Target exertion for exercise 1').fill('6');
+    await page.getByLabel('Move exercise 2 up').click();
     await page
       .getByLabel('A little context')
       .fill('A real database record in the local test environment.');
@@ -43,6 +47,22 @@ test('a real coach account can onboard and persist a workout plan', async ({ pag
     await expect(page.getByRole('heading', { name: 'Persisted foundations' })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Persisted foundations' })).toBeVisible();
+    await page.getByRole('heading', { name: 'Persisted foundations' }).click();
+    await expect(page.getByLabel('Coaching cue for exercise 2')).toHaveValue('Smooth tempo');
+    await expect(page.getByLabel('Target exertion for exercise 2')).toHaveValue('6');
+    await page.getByRole('button', { name: 'Save as a new plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Persisted foundations (copy)' })).toBeVisible();
+    await page.goto('/app?view=exercise-library');
+    await page.getByLabel('Find exercise').fill('Bodyweight squat');
+    await page.getByText('Muscles & difficulty', { exact: true }).first().click();
+    await expect(page.getByText('Free Exercise DB').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Use dark theme' }).click();
+    await page.goto('/app?view=food-library');
+    await expect(page.getByRole('button', { name: 'Use light theme' })).toBeVisible();
+    await page.getByLabel('Search foods').fill('idli');
+    await page.getByLabel('Servings').fill('2');
+    await expect(page.getByText(/kcal for 2 servings/).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Use light theme' }).click();
   } finally {
     const user = await db.user.findUnique({ where: { email } });
     if (user) {

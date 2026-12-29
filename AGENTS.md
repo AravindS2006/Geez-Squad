@@ -45,7 +45,7 @@ session. Open deeper docs only for the area you touch.
 - Authorization: preserve studio, membership, assignment and private-cue checks in every
   API path. Job titles never grant permissions. Nutrition is private by default.
 - Layout: camera/meeting geometry lives in CSS modules; keep `contain` sizing, safe
-  areas and 44px controls. Light only. New UI uses `src/app/tokens.css` tokens and the
+  areas and 44px controls. Light by default, with an optional dark workspace theme. New UI uses `src/app/tokens.css` tokens and the
   primitives in `src/components/primitives/` and `src/components/ui.tsx`.
 - Schema: additive, paired SQLite + PostgreSQL migrations.
 - Before publishing: `npm run security:scan`; never bypass the pre-push guard. In a

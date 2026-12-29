@@ -100,7 +100,11 @@ export function CoachDayPanel({ mode, clientId, profile, go, schedule, revision 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      form?.reset();
+      if (form) {
+        setFilter(kind === 'note' ? 'notes' : 'open');
+        setPerson(String(new FormData(form).get('userId') ?? ''));
+        form.reset();
+      }
       setConfirmId('');
       setVersion((v) => v + 1);
       setNotice('Changes saved.');
@@ -272,7 +276,10 @@ export function CoachDayPanel({ mode, clientId, profile, go, schedule, revision 
                               Nutrition
                             </button>
                           )}
-                          <button className={styles.link} onClick={() => go('floor')}>
+                          <button
+                            className={styles.link}
+                            onClick={() => go('floor&log=' + encodeURIComponent(c.memberId))}
+                          >
                             Log workout
                           </button>
                         </div>

@@ -95,6 +95,7 @@ async function get(request: Request) {
             const planned = week.success && week.data.some((d) => Object.values(d).some(Boolean));
             return {
               id,
+              memberId: m.id,
               name: m.name,
               goal: m.goal,
               plan: byUser.get(id) ?? null,

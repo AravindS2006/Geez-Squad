@@ -8,10 +8,15 @@
 ## Trainer workspace
 - [x] Daily live schedule, dated calendar, private notes, follow-ups and plan coverage counts for active linked clients.
 - [x] SQLite build, PostgreSQL feature migration rehearsal and 147 authenticated role checks.
-- [ ] Theme and layout verification across roles.
-- [ ] Exercise and food discovery, workout prescription and nutrition improvements.
+- [x] Desktop, laptop, tablet and mobile coach overview width assertions. Mobile role flow and accessibility checks passed.
+- [x] Optional browser-local dark appearance for the workspace shell. Live and practice surfaces retain their own appearance.
+- [ ] Verify all legacy screens and overlays in dark mode and real-device Safari.
+- [x] Exercise search and equipment filters, 12 Free Exercise DB references and two OpenMoji illustrations.
+- [x] Workout duplication, ordering, cue and target RPE fields. Food search and portion calculator.
+- [ ] Weekly workout programming, individual plan version history and substitutions.
+- [ ] Verified nutrition imports, allergy safeguards, meal templates and adherence reports.
 - [ ] Trainer availability, leave, appointment conflicts and attendance.
-- [ ] Verify API privacy, migrations, build and responsive UI.
+- [x] Verify author isolation, reassignment, task completion and private note removal in the role suite.
 
 ## Subsequent work
 - [ ] Complete client and admin workflows including branch management, invoicing and expenses.

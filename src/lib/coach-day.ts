@@ -22,6 +22,7 @@ export const recordCommand = z.discriminatedUnion('action', [
 export type CoachDay = {
   today: string;
   clients: {
+    memberId: string;
     id: string;
     name: string;
     goal: string;

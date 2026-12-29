@@ -5,7 +5,7 @@
  * reception tablet), who is in the studio today, and for each member the session logger
  * (`coach-logbook.tsx`), the food logger, the six-test Geez mobility screen and their history.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ClipboardPen, Gauge, Maximize2, Search, Utensils, X } from 'lucide-react';
 import { fetchJson } from '@/lib/client';
 import {
@@ -348,7 +348,14 @@ function FrontDesk({ code, onClose }: { code: string; onClose: () => void }) {
   );
 }
 
-export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
+export function StudioFloor({
+  workspace,
+  logMember,
+}: {
+  workspace: WorkspaceData;
+  logMember?: string | null;
+}) {
+  const requested = useRef(logMember);
   const demo = workspace.demo;
   const [roster, setRoster] = useState<Roster | null>(() => (demo ? demoRoster(workspace) : null));
   const [error, setError] = useState('');
@@ -362,7 +369,13 @@ export function StudioFloor({ workspace }: { workspace: WorkspaceData }) {
   const load = useCallback(async () => {
     if (demo) return;
     try {
-      setRoster(await fetchJson<Roster>('/api/studio-floor'));
+      const next = await fetchJson<Roster>('/api/studio-floor');
+      setRoster(next);
+      const match = next.members.find((m) => m.id === requested.current);
+      if (match) {
+        requested.current = null;
+        setMode({ kind: 'session', member: match });
+      }
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The studio floor could not be loaded.');

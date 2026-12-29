@@ -61,12 +61,16 @@
 .app-layout[data-appearance='dark'] :is(.icon-button, .button.outline):hover {
   background: var(--surface-3);
 }
-.app-layout[data-appearance='dark']
-  :is(.stat-card, .session-hero, .avatar, .pill, .goal-pill, .studio-monogram, .status-badge) {
+.app-layout[data-appearance='dark'] :is(.avatar, .goal-pill) {
   color: #17201c;
 }
-.app-layout[data-appearance='dark'] :is(.session-hero, .stat-card) :is(p, h2, h3, small, strong) {
-  color: #17201c;
+.app-layout[data-appearance='dark'] :is(.mobile-quick-access a, .studio-requests p) {
+  color: var(--text-2);
+}
+.app-layout[data-appearance='dark']
+  :is(.studio-monogram, .mobile-quick-access a:hover, .mobile-quick-access a[aria-current='page']) {
+  background: var(--brand);
+  color: var(--accent);
 }
 .app-layout[data-appearance='dark'] .nav-item.active {
   color: #fff;

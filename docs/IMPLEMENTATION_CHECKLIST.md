@@ -25,3 +25,12 @@
 
 ## Blocked
 - [ ] Wger, USDA, ICMR-NIN and Wikimedia API access. Cloud network returned HTTP 403 at the proxy. Do not promote unsourced estimates to verified records.
+
+## Milestone verification
+
+- [x] Production build and type checks, formatting and ESLint (64 warnings, zero errors). The starting checkout had 67 warnings.
+- [x] Vitest passed 1,143 tests with two skipped on the trainer branch. Authenticated suites passed 180 API checks, 147 role checks and 49 coaching checks.
+- [x] Chromium verified saved plan cues, effort, reordering, duplication, library search, theme persistence, private follow-ups, role layouts and member booking. These are two focused browser scenarios.
+- [x] Database comparison reported no drift on the disposable SQLite and PostgreSQL databases. No hosted migrations were executed.
+- [x] semver 7.8.6 cleared the production audit. The development audit still reports a low-severity minimatch advisory under ESLint.
+- [ ] Review the full GitHub Actions matrix on both PRs and verify protected environment configuration before an operator runs the staging workflow.

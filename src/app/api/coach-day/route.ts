@@ -82,7 +82,7 @@ async function get(request: Request) {
               dueOn: true,
               member: { select: { userId: true } },
             },
-            orderBy: [{ dueOn: 'asc' }, { createdAt: 'desc' }],
+            orderBy: [{ dueOn: 'asc' }, { priority: 'asc' }, { createdAt: 'desc' }],
           }),
         ]);
         const byUser = new Map(plans.map((p) => [p.userId, p.plan.name]));

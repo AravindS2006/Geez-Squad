@@ -34,7 +34,18 @@ Migrations are applied by a manual GitHub Actions workflow instead of from a lap
 1. Once this workflow is on the default branch, open **Actions → Release database migrations → Run workflow**. Always leave **Use workflow from** on `master`. Select `staging`, enter a same-repository branch such as `feat/trainer-workspace` in **source_branch**, and leave **apply** unchecked for a read-only report. Production accepts only `master`.
 2. The first job resolves the branch to an immutable commit before environment review. Inspect that commit's complete SQL diff against master on each run, including when repeating a status run with **apply** checked. Reject unexpected changes. A branch can move between runs. The SQL filter is conservative and cannot replace review.
 3. The trusted master runner uses master dependencies and Prisma datasource configuration. Only migration SQL blobs are imported from the pinned revision. The branch must include the entire master migration history unchanged. Only additive table, column, constraint and index statements are accepted from branches. Use paired migrations and run schema parity checks in PR CI.
-4. The release job reads the direct database's migration ledger and verifies the ordered prefix and checksums before applying. It reports names only. Apply uses Prisma migrate deploy and verifies readiness afterward. A per-environment lock prevents concurrent deployments. For failed or divergent history, stop, inspect the ledger securely and reconcile branches before retrying. Never reset shared staging or edit applied files. A migration on shared staging must remain in all subsequent releases in the same order, so coordinate branch testing.
+4. The release job reads the direct database's migration ledger and matches completed rows by migration name. Applied migrations must form a complete prefix of the selected branch. SQL checksums must match with LF or CRLF line endings. The run summary identifies any blocking migration by name without printing SQL, checksums or credentials. Apply uses Prisma migrate deploy and verifies readiness afterward. A per-environment lock prevents concurrent deployments. For failed or divergent history, stop, inspect the ledger securely and reconcile branches before retrying. Never reset shared staging or edit applied files. A migration on shared staging must remain in all subsequent releases in the same order, so coordinate branch testing.
+
+If the preflight stops, run a **new** status-only dispatch on the current master with the same source branch. Re-running an older job uses the old workflow commit. Check the Actions summary before applying.
+
+| Report | Next step |
+| --- | --- |
+| Unfinished migration | Inspect the failed operation privately and verify the actual schema before deciding how to recover it. |
+| Applied migration missing from selected branch | Check the target database and select a branch containing the exact previously deployed migration files. |
+| SQL checksum mismatch | Recover the original SQL from the deployed commit. Put later edits in a new migration. |
+| Duplicate ledger entry or missing earlier migration | Compare the target ledger with the deployment history and reconcile with the database owner. |
+
+Do not clear the ledger, change stored checksums or mark migrations applied to bypass this check. After reconciliation, confirm the status report shows only expected pending migrations, apply to staging and retry the Vercel preview using the same staging database.
 
 One-time setup, done by a repository admin in GitHub (Settings, then Environments):
 

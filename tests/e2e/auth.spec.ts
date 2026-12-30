@@ -232,7 +232,14 @@ test('a trainee follows an invitation through signup, onboarding, enrollment, an
       .getByRole('dialog')
       .getByRole('button', { name: 'Schedule session', exact: true })
       .click();
-    await coach.getByRole('button', { name: /^(Open studio|Join session)$/ }).click();
+    // The weekly agenda and the session list can both show the same class.
+    const journey = (page: typeof coach) =>
+      page
+        .locator('.session-row')
+        .filter({ has: page.getByText('A shared journey', { exact: true }) });
+    await journey(coach)
+      .getByRole('button', { name: /^(Open studio|Join session)$/ })
+      .click();
     const startResponsePromise = coach.waitForResponse(
       (response) => {
         if (!response.url().endsWith('/api/command') || response.request().method() !== 'POST')
@@ -247,8 +254,10 @@ test('a trainee follows an invitation through signup, onboarding, enrollment, an
     expect(startResponse.status(), JSON.stringify(await startResponse.json())).toBe(200);
     await expect(coach.getByRole('button', { name: 'End session', exact: true })).toBeVisible();
     await trainee.getByRole('link', { name: 'Live sessions', exact: true }).click();
-    await expect(trainee.getByText('A shared journey', { exact: true })).toBeVisible();
-    await trainee.getByRole('button', { name: /^(Open studio|Join session)$/ }).click();
+    await expect(journey(trainee)).toBeVisible();
+    await journey(trainee)
+      .getByRole('button', { name: /^(Open studio|Join session)$/ })
+      .click();
     await expect(
       trainee.getByRole('button', { name: /Enable camera|Turn on session camera/ }),
     ).toBeVisible();

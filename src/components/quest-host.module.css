@@ -1,0 +1,162 @@
+.dialog {
+  width: min(540px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+}
+.content,
+.list,
+.list li,
+.summary {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.content p,
+.list {
+  margin: 0;
+  line-height: 1.5;
+}
+.summary {
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+.meter {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--brand);
+  transition: width var(--dur) var(--ease);
+}
+.list {
+  list-style: none;
+  padding: 0;
+}
+.list li {
+  padding: 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  gap: 8px;
+}
+.list li[data-next] {
+  background: var(--accent-soft);
+  border-color: var(--brand);
+}
+.list li[data-done] {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface-1));
+}
+.list li[data-deferred] {
+  background: var(--surface-2);
+  border-style: dashed;
+}
+.list li > div,
+.numbers,
+.confirmRow,
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.guestHead {
+  justify-content: space-between;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.list li[data-next] .badge {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-contrast);
+}
+.list li[data-done] .badge {
+  background: var(--accent);
+  border-color: var(--success);
+  color: var(--text-1);
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.dots span {
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--border-1);
+}
+.dots span[data-filled] {
+  background: var(--brand);
+}
+.list li[data-done] .dots span[data-filled] {
+  background: var(--success);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.confirmRow > button,
+.footerActions > button {
+  flex: 1 1 160px;
+  min-height: 44px;
+}
+.note {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.inviteInput {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-2);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font:
+    600 var(--fs-xs) / 1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+.content .list button,
+.content .numbers button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: var(--fs-sm);
+}
+.content > button:global(.button),
+button.launch:global(.button) {
+  min-height: 44px;
+}
+@media (max-width: 390px) {
+  .list li [role='group'] > button {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter span {
+    transition: none;
+  }
+}

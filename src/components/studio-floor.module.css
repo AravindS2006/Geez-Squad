@@ -11,7 +11,22 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.desk > summary {
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  background: var(--surface-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+.desk > summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 .top {
+  margin-top: 10px;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 14px;
@@ -112,8 +127,9 @@
   border-radius: var(--radius-sm);
   background: var(--surface-1);
 }
-.search .searchInput {
-  min-height: 40px;
+.roster .search input.searchInput[type='search'] {
+  min-height: 44px;
+  min-width: 0;
   padding: 0;
   border: 0;
   outline: 0;
@@ -176,6 +192,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.roster .actions :global(.button) {
+  min-height: 44px;
 }
 .actions :global(.icon-button) {
   width: 44px;

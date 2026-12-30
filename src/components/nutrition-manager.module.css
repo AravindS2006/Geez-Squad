@@ -1,0 +1,627 @@
+/* Scoped styles for upgraded nutrition workspace sections (tokens only, light + dark safe). */
+
+.roleBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+}
+.roleBannerText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.roleBannerText strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+}
+.roleBannerText span {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-2);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sharingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+.sharingLabel {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  cursor: pointer;
+}
+.sharingLabel input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+.privacyPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-1);
+  border: 1px solid var(--border-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.privacyPill[data-shared='true'] {
+  background: var(--accent-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+
+/* ---------- Prioritized insights strip ---------- */
+.insights {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 2.2vw, 22px);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  min-width: 0;
+}
+.insightsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.insightsHead h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--text-1);
+}
+.insightsHead span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.insightsEmpty {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.insightsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+.insightCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border-1);
+  border-left: 4px solid var(--data-blue);
+  border-radius: var(--radius-md);
+  background: var(--surface-app);
+  min-width: 0;
+}
+.insightCard[data-tone='good'] {
+  border-left-color: var(--success);
+  background: var(--accent-soft);
+}
+.insightCard[data-tone='warn'] {
+  border-left-color: var(--warning);
+  background: var(--warm-soft);
+}
+.insightCard[data-tone='info'] {
+  border-left-color: var(--data-blue);
+  background: var(--info-soft);
+}
+.insightTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+.insightTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-1);
+  line-height: 1.3;
+}
+.insightMetric {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  color: var(--text-1);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.insightDetail {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-1);
+  line-height: 1.5;
+}
+.insightAction {
+  align-self: flex-start;
+  margin-top: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.insightAction:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.insightAction:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Water glass helper & quick actions ---------- */
+.waterMeta {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- Meal filter pills (selected day) ---------- */
+.mealFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.mealFilterBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mealFilterBtn small {
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+.mealFilterBtn[aria-pressed='true'] {
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  border-color: var(--surface-inverse);
+}
+.mealFilterBtn[aria-pressed='true'] small {
+  color: var(--text-inverse);
+  opacity: 0.82;
+}
+.mealFilterBtn[data-incomplete='true']:not([aria-pressed='true']) {
+  border-color: var(--warning);
+}
+
+/* ---------- Quick repeat & portion controls ---------- */
+.repeatPanel {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-app);
+}
+.repeatHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.repeatHead h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-base);
+  color: var(--text-1);
+}
+.repeatButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.repeatButton:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.repeatButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.repeatList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.repeatItem {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.repeatPrefill {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+}
+.repeatPrefill:hover:not(:disabled) {
+  border-color: var(--border-2);
+}
+.repeatPrefill strong {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.repeatPrefill small {
+  font-size: var(--fs-2xs);
+  color: var(--text-2);
+}
+.quickAddLog {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+.quickAddLog:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--success);
+}
+.quickAddLog:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.portionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.portionLabel {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.portionGroup {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+}
+.portionBtn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.portionBtn[aria-pressed='true'] {
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+}
+
+.quickItemWrap {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.workspace :global(.nutrition-quick-list) {
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+}
+
+/* ---------- Targets dirty badge ---------- */
+.dirtyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--warm-soft);
+  border: 1px solid var(--warning);
+  color: var(--text-1);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+
+/* ---------- 7-day consistency & insights panel ---------- */
+.weekHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.weekHead h2 {
+  margin: 0;
+}
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpiCard {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-app);
+  min-width: 0;
+}
+.kpiCard span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.kpiCard strong {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.kpiCard small {
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  line-height: 1.35;
+}
+.metricTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.metricTab {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.metricTab[aria-pressed='true'] {
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  border-color: var(--surface-inverse);
+}
+.chartWrap {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-app);
+}
+.weekGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.weekDayBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 10px 4px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-1);
+  cursor: pointer;
+  text-align: center;
+  min-width: 0;
+}
+.weekDayBtn:hover:not(:disabled) {
+  border-color: var(--border-2);
+}
+.weekDayBtn span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.weekDayBtn strong {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.weekDayBtn small {
+  font-size: var(--fs-2xs);
+  color: var(--text-2);
+  line-height: 1.2;
+}
+.weekDayBtn[data-hit='true'] {
+  border-color: var(--success);
+  background: var(--accent-soft);
+}
+.weekDayBtn[aria-pressed='true'] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.weekDayBtn[aria-pressed='true'][data-hit='true'] {
+  border-color: var(--success);
+  box-shadow: inset 0 0 0 1px var(--success);
+}
+.coachNote {
+  margin: 12px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.insights :is(button):focus-visible,
+.mealFilters :is(button):focus-visible,
+.repeatPanel :is(button):focus-visible,
+.portionGroup :is(button):focus-visible,
+.metricTabs :is(button):focus-visible,
+.weekGrid :is(button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Dark theme overrides for legacy hardcoded surfaces in next-phase.css */
+.workspace :global(.nutrition-workspace) {
+  min-width: 0;
+}
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-workspace p),
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-workspace small),
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-stats article > span) {
+  color: var(--text-2);
+}
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-stats article) {
+  background: var(--surface-1);
+  border-color: var(--border-1);
+}
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-sharing) {
+  background: var(--surface-2);
+  border-color: var(--border-1);
+}
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-week article) {
+  background: var(--surface-2);
+}
+:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-ring) {
+  background:
+    radial-gradient(closest-side, var(--surface-1) 76%, transparent 78%),
+    conic-gradient(var(--ring) calc(var(--share) * 360deg), var(--surface-3) 0);
+}
+
+@media (max-width: 760px) {
+  .weekGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sharingRow {
+    padding: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .weekGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .weekDayBtn {
+    min-height: 68px;
+    padding: 8px 2px;
+  }
+  .weekDayBtn strong {
+    font-size: var(--fs-md);
+  }
+  .repeatItem {
+    gap: 4px;
+  }
+  .quickAddLog {
+    min-width: 52px;
+    padding: 0 8px;
+  }
+}

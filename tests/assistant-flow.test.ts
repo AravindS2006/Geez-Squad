@@ -177,7 +177,15 @@ describe('assistant flow', () => {
   });
   it('labels time slots in the visitor’s own time when abroad', () => {
     expect(slotOptions('Asia/Kolkata', now)[0].hint).toBe('6 AM – 9 AM');
-    expect(slotOptions('Asia/Dubai', now)[3].hint).toBe('3:30 PM – 7:30 PM your time');
+    // 17:00–21:00 IST is 15:30–19:30 in Dubai, displayed in the visitor's locale.
+    const clock = new Intl.DateTimeFormat(undefined, {
+      timeZone: 'UTC',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    const start = clock.format(Date.UTC(2026, 10, 30, 15, 30));
+    const end = clock.format(Date.UTC(2026, 10, 30, 19, 30));
+    expect(slotOptions('Asia/Dubai', now)[3].hint).toBe(`${start} – ${end} your time`);
   });
   it('builds a WhatsApp message with the answers and the client’s time zone', () => {
     const message = assistantMessage(

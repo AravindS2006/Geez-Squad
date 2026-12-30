@@ -1,0 +1,647 @@
+/* Visual enhancements for TrainingProgress & ClientCoaching (tokens.css palette). */
+
+/* ---------- Hero insight callout ---------- */
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+
+.callout[data-tone='attention'] {
+  border-color: #f3c7c3;
+  background: var(--danger-soft);
+}
+
+.callout[data-tone='accent'] {
+  border-color: #d9f99d;
+  background: linear-gradient(110deg, var(--accent-soft), var(--surface-1) 68%);
+}
+
+.calloutBody {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.calloutIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-1);
+  flex-shrink: 0;
+}
+
+.callout[data-tone='attention'] .calloutIcon {
+  background: #fff;
+  color: var(--danger);
+}
+
+.callout[data-tone='accent'] .calloutIcon {
+  background: var(--brand);
+  color: var(--accent);
+}
+
+.calloutText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.calloutText strong {
+  font-size: var(--fs-md);
+  font-weight: 650;
+  color: var(--text-1);
+}
+
+.calloutText span {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.calloutActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- KPI enhancements ---------- */
+.metricTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.metricValueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.metricDelta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.metricDelta[data-tone='up'] {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.metricDelta[data-tone='down'] {
+  background: var(--warm-soft);
+  color: #7c4d00;
+}
+
+/* ---------- Activity summary chips ---------- */
+.activityStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.activityStats strong {
+  color: var(--text-1);
+  font-weight: 650;
+}
+
+/* ---------- Two-column overview band ---------- */
+.overviewGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.overviewCard {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ---------- Source badge ---------- */
+.sourceTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.sourceTag[data-source='camera'] {
+  background: var(--brand);
+  color: var(--text-inverse);
+}
+
+.sourceTag[data-source='manual'] {
+  background: var(--info-soft);
+  color: #1d4ed8;
+}
+
+.sourceTag[data-source='legacy'] {
+  background: var(--surface-2);
+  border: 1px dashed var(--text-3);
+  color: var(--text-2);
+}
+
+.correctedTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--violet-soft);
+  color: #5b21b6;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recordMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.recordPills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ---------- Filter chips ---------- */
+.chipBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.chipGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.chip:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--text-inverse);
+}
+
+.chipCount {
+  font-variant-numeric: tabular-nums;
+}
+
+.cohortSearch {
+  width: min(260px, 100%);
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+/* ---------- Coach attention matrix ---------- */
+.cohortRow {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.4fr) minmax(130px, 1fr) minmax(90px, 0.75fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border-1);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.cohortRow:hover {
+  background: var(--surface-2);
+}
+
+.cohortRow:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.cohortPerson {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cohortNameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.cohortNameLine strong {
+  font-size: var(--fs-md);
+  color: var(--text-1);
+}
+
+.cohortSub {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.statusBadge[data-status='attention'] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.statusBadge[data-status='watch'] {
+  background: var(--warm-soft);
+  color: #7c4d00;
+}
+
+.statusBadge[data-status='new'] {
+  background: var(--info-soft);
+  color: #1d4ed8;
+}
+
+.statusBadge[data-status='steady'] {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.cohortProgress {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cohortProgress strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.cohortActivity {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cohortActivity strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+
+/* ---------- Exercise breakdown cards ---------- */
+.exerciseHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.exerciseHead h3 {
+  margin: 0 !important;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.exerciseMeter {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0 14px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sparkStack {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-1);
+}
+
+.cameraDetails {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-1);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.cameraDetails summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+/* ---------- Check-in log ---------- */
+.checkInDisclosure summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.checkInList {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.checkInRowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.checkInDots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.checkInMetricPair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Quick cohort snapshot inside Overview ---------- */
+.quickList {
+  display: grid;
+  gap: 6px;
+}
+
+.quickItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.quickItem:hover {
+  border-color: var(--border-2);
+}
+
+.quickItem > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quickItem strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+
+.quickItem small {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+/* ---------- Client coaching compact metrics ---------- */
+.coachingCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.coachingCard {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.coachingCard strong {
+  font-size: var(--fs-md);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.coachingCardHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.coachMetricGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.coachMetricBox {
+  display: grid;
+  gap: 3px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.coachMetricBox span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.coachMetricBox strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.coachMetricBox small {
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+}
+
+.miniBarList {
+  display: grid;
+  gap: 8px;
+}
+
+.miniBarRow {
+  display: grid;
+  grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.miniBarRow:hover {
+  background: var(--surface-2);
+}
+
+.miniBarRow > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.miniBarTrack {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.miniBarFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+
+.miniBarRow > b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+@media (max-width: 960px) {
+  .overviewGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .cohortRow {
+    grid-template-columns: 1fr auto;
+    padding: 12px 6px;
+  }
+  .cohortPerson {
+    grid-column: 1 / -1;
+  }
+  .coachingCards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .recordPills {
+    justify-content: flex-start;
+  }
+  .callout {
+    padding: 12px 14px;
+  }
+}

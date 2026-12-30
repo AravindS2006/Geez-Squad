@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CalendarDays, User, Users } from 'lucide-react';
 import { MAX_CLASS_CLIENTS } from '@/lib/class-policy';
 import { localDateTime, parseSessionTime } from '@/lib/session-timing';
+import { MAX_REPEAT_WEEKS, weeklyOccurrences } from '@/lib/studio-operations';
 import type { ClassView, WorkspaceData } from '@/lib/types';
 import { Avatar } from './ui';
 import { useTimeFormat } from './time-provider';
@@ -37,7 +38,11 @@ export function ScheduleForm({
   const next = session ? new Date(session.startsAt) : new Date(Date.now() + 3600000);
   const [local, setLocal] = useState(() => localDateTime(next));
   const [duration, setDuration] = useState(session?.duration ?? 30);
+  const [repeatWeeks, setRepeatWeeks] = useState(1);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const startsAt = parseSessionTime(local, session?.startsAt);
+  const seriesDates =
+    !session && repeatWeeks > 1 && startsAt ? weeklyOccurrences(startsAt, repeatWeeks) : [];
   function pick(id: string, checked: boolean) {
     if (mode === 'solo') {
       setAllClients(false);
@@ -89,6 +94,7 @@ export function ScheduleForm({
           planId: form.get('planId') || (session ? null : undefined),
           participantIds: selected,
           includeAllClients: mode === 'squad' && allClients,
+          ...(session || repeatWeeks === 1 ? {} : { repeatWeeks }),
         });
       }}
     >
@@ -198,6 +204,23 @@ export function ScheduleForm({
             />
           </label>
         )}
+        {!session && (
+          <label>
+            Repeats
+            <select
+              name="repeatWeeks"
+              value={repeatWeeks}
+              onChange={(event) => setRepeatWeeks(Number(event.target.value))}
+            >
+              <option value={1}>Does not repeat</option>
+              {[2, 4, 8, MAX_REPEAT_WEEKS].map((weeks) => (
+                <option key={weeks} value={weeks}>
+                  Weekly for {weeks} weeks
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {timeError && (
         <p className="inline-error" role="alert">
@@ -221,10 +244,21 @@ export function ScheduleForm({
           }
         </p>
       )}
+      {seriesDates.length > 1 && (
+        <p className="microcopy">
+          Schedules {seriesDates.length} weekly sessions through{' '}
+          {new Date(seriesDates[seriesDates.length - 1]).toLocaleString('en-IN', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })}
+          . Saved all-or-none after checking coach leave and overlapping classes; each date can then
+          be edited or cancelled on its own.
+        </p>
+      )}
       <p className="microcopy">
         Times use {timeZone}. Trainees join a normal video call; you get a detailed report for each
         of them when the session ends.
-        {session && ' Changes appear on the enrolled trainees’ calendars after you save.'}
+        {session && ' Changes apply only to this session date and update enrolled calendars.'}
       </p>
       <h3 className="participant-heading">
         {mode === 'solo' ? 'Choose your trainee' : 'Squad trainees'}{' '}
@@ -311,8 +345,56 @@ export function ScheduleForm({
         }
       >
         <CalendarDays size={17} />
-        {busy ? 'Saving…' : session ? 'Save session changes' : 'Schedule session'}
+        {busy
+          ? 'Saving…'
+          : session
+            ? 'Save session changes'
+            : repeatWeeks > 1
+              ? `Schedule ${repeatWeeks} weekly sessions`
+              : 'Schedule session'}
       </button>
+      {session && session.status === 'scheduled' && (
+        <div className="session-client-actions">
+          {!confirmCancel ? (
+            <button
+              type="button"
+              className="button outline"
+              disabled={busy}
+              onClick={() => setConfirmCancel(true)}
+            >
+              Cancel this session
+            </button>
+          ) : (
+            <>
+              <span className="microcopy" role="alert">
+                Cancel only this occurrence? Enrolled trainees will no longer be able to join it.
+              </span>
+              <button
+                type="button"
+                className="button outline"
+                disabled={busy}
+                onClick={() => setConfirmCancel(false)}
+              >
+                Keep session
+              </button>
+              <button
+                type="button"
+                className="button dark"
+                disabled={busy}
+                onClick={() =>
+                  onSubmit({
+                    action: 'classControl',
+                    id: session.id,
+                    control: 'cancel',
+                  })
+                }
+              >
+                {busy ? 'Cancelling…' : 'Confirm cancel'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </form>
   );
 }

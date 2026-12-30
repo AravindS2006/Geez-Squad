@@ -1,0 +1,661 @@
+/* Reusable accessible chart & progress primitives (tokens.css palette). */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Stacked activity chart ---------- */
+.activityWrap {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.chartTopRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.legendInline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.swatchCamera {
+  background: var(--brand);
+}
+
+.swatchManual {
+  background: var(--data-blue);
+}
+
+.swatchLegacy {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--text-3),
+    var(--text-3) 2px,
+    var(--border-2) 2px,
+    var(--border-2) 4px
+  );
+  border: 1px solid var(--text-3);
+}
+
+.inspectorBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.inspectorBar strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.timeline {
+  overflow-x: auto;
+  padding-block: 14px 6px;
+  overscroll-behavior-inline: contain;
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding-left: 38px;
+  border-bottom: 1px solid var(--border-2);
+}
+
+.gridLine {
+  position: absolute;
+  left: 38px;
+  right: 0;
+  border-top: 1px dashed var(--border-1);
+  pointer-events: none;
+}
+
+.gridLine em {
+  position: absolute;
+  left: -38px;
+  top: -8px;
+  width: 32px;
+  text-align: right;
+  font-style: normal;
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.colBtn {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.colBtn:hover::before,
+.colBtn:focus-visible::before,
+.colBtn[data-active='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1px;
+  background: rgb(190 242 100 / 22%);
+  border-radius: 6px 6px 0 0;
+  pointer-events: none;
+}
+
+.colBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+
+.stack {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 28px;
+  min-height: 4px;
+  transition: height var(--dur) var(--ease);
+}
+
+.stackInner {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+}
+
+.seg {
+  display: block;
+  width: 100%;
+  min-height: 1px;
+}
+
+.segCamera {
+  background: var(--brand);
+}
+
+.segManual {
+  background: var(--data-blue);
+}
+
+.segLegacy {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--text-3),
+    var(--text-3) 2px,
+    var(--border-2) 2px,
+    var(--border-2) 4px
+  );
+}
+
+.emptyBar {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.peakDot {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+
+.axis {
+  display: flex;
+  gap: 3px;
+  padding: 6px 0 0 38px;
+}
+
+.axis span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-align: center;
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  line-height: 1.45;
+}
+
+/* ---------- Source distribution bar ---------- */
+.sourceMix {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-1);
+}
+
+.sourceMixBar {
+  display: flex;
+  height: 8px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background: var(--surface-3);
+  gap: 1px;
+}
+
+.sourceMixBar > span {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  transition: width var(--dur) var(--ease);
+}
+
+.sourceMixList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sourceMixRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.sourceMixRow b {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+/* ---------- Compact progress ring ---------- */
+.ringWrap {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.ringSvg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 5;
+}
+
+.ringArc {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--dur) var(--ease);
+}
+
+.ringArc[data-tone='warn'] {
+  stroke: var(--warning);
+}
+
+.ringArc[data-tone='brand'] {
+  stroke: var(--brand);
+}
+
+.ringText {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Slim horizontal progress meter ---------- */
+.meterWrap {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.meterTrack {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success);
+  transition: width var(--dur) var(--ease);
+}
+
+.meterFill[data-tone='mid'] {
+  background: var(--brand);
+}
+
+.meterFill[data-tone='low'] {
+  background: var(--warning);
+}
+
+.meterFill[data-tone='blue'] {
+  background: var(--data-blue);
+}
+
+/* ---------- Sparkline ---------- */
+.sparkBox {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sparkHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.sparkHead strong {
+  color: var(--text-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sparkSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sparkRef {
+  stroke: var(--border-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.sparkArea {
+  opacity: 0.14;
+}
+
+.sparkLine {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sparkDot {
+  stroke: var(--surface-1);
+  stroke-width: 1.5;
+}
+
+.sparkMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Readiness strip ---------- */
+.readinessGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.readinessCard {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.readinessLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.readinessLabel strong {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.readinessSub {
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.miniBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 28px;
+}
+
+.miniBar {
+  flex: 1;
+  min-width: 3px;
+  max-width: 14px;
+  border-radius: 2px 2px 0 0;
+  background: var(--brand);
+}
+
+.miniBar[data-tone='good'] {
+  background: var(--success);
+}
+
+.miniBar[data-tone='warn'] {
+  background: var(--warning);
+}
+
+.miniBar[data-tone='alert'] {
+  background: var(--danger);
+}
+
+.miniBar[data-tone='blue'] {
+  background: var(--data-blue);
+}
+
+.miniBarEmpty {
+  flex: 1;
+  min-width: 3px;
+  max-width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border-2);
+}
+
+/* ---------- Paired comparison bars ---------- */
+.compareList {
+  display: grid;
+  gap: 12px;
+}
+
+.compareRow {
+  display: grid;
+  gap: 5px;
+}
+
+.compareHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: var(--fs-sm);
+}
+
+.compareHead > span {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.compareValues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.compareValues strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+
+.compareDelta {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.compareDelta[data-tone='up'] {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.compareDelta[data-tone='down'] {
+  background: var(--warm-soft);
+  color: #7c4d00;
+}
+
+.compareTracks {
+  display: grid;
+  gap: 4px;
+}
+
+.compareTrack {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.compareTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--dur) var(--ease);
+}
+
+.compareCurrent {
+  background: var(--brand);
+}
+
+.comparePrevious {
+  background: var(--border-2);
+}
+
+/* ---------- 5-dot scale meter ---------- */
+.dotScale {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-2);
+}
+
+.dot[data-on='true'] {
+  background: var(--brand);
+}
+
+.dot[data-on='true'][data-tone='good'] {
+  background: var(--success);
+}
+
+.dot[data-on='true'][data-tone='warn'] {
+  background: var(--warning);
+}
+
+.dot[data-on='true'][data-tone='alert'] {
+  background: var(--danger);
+}
+
+@media (max-width: 600px) {
+  .plot {
+    padding-left: 32px;
+    gap: 2px;
+  }
+  .gridLine {
+    left: 32px;
+  }
+  .gridLine em {
+    left: -32px;
+    width: 28px;
+  }
+  .axis {
+    padding-left: 32px;
+    gap: 2px;
+  }
+  .readinessGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .inspectorBar {
+    display: none;
+  }
+}

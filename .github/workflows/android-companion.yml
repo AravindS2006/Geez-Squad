@@ -1,0 +1,306 @@
+name: Android companion
+
+# PRs touching companion/ or this workflow run debug unit tests, Android Lint, and debug build
+# without any signing secrets. Pushes to master touching companion/ or this workflow (and manual
+# dispatches on master) run the same checks first, then build, verify, and publish a signed
+# release APK (stable Geez-Squad.apk + Geez-Squad.apk.sha256) tagged android-v*.
+on:
+  pull_request:
+    paths:
+      - 'companion/android/**'
+      - '.github/workflows/android-companion.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'companion/android/**'
+      - '.github/workflows/android-companion.yml'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Optional version name override (defaults to 0.1.<run_number>)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-companion-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Build, lint, and unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@34200a0beec884c862797c4cb3a7f0a9a0ce5c28 # v6
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Ensure Android SDK platform 36 is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "ANDROID_HOME is not set on this runner." >&2
+            exit 1
+          fi
+          sdkmanager_bin="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager_bin" ]; then
+            echo "sdkmanager not found at $sdkmanager_bin" >&2
+            exit 1
+          fi
+          set +o pipefail
+          yes | "$sdkmanager_bin" --licenses > /dev/null
+          set -o pipefail
+          "$sdkmanager_bin" "platforms;android-36"
+
+      - name: Run unit tests, Android Lint, and debug build
+        working-directory: companion/android
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+
+      - name: Verify merged debug manifest privacy boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="companion/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml"
+          test -f "$manifest"
+          if grep -q 'android.permission.INTERNET' "$manifest"; then
+            echo "ERROR: Merged debug manifest unexpectedly declares android.permission.INTERNET." >&2
+            exit 1
+          fi
+          for perm in \
+            'android.permission.health.READ_STEPS' \
+            'android.permission.health.READ_SLEEP' \
+            'android.permission.health.READ_ACTIVE_CALORIES_BURNED'; do
+            if ! grep -q "$perm" "$manifest"; then
+              echo "ERROR: Merged debug manifest is missing $perm." >&2
+              exit 1
+            fi
+          done
+
+      - name: Upload debug reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-debug-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            companion/android/app/build/reports/tests/testDebugUnitTest/**
+            companion/android/app/build/reports/lint-results-debug.html
+            companion/android/app/build/reports/lint-results-debug.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    name: Signed release APK
+    needs: verify
+    # Signing secrets and contents:write are strictly restricted to trusted master pushes
+    # and manual workflow dispatches run on master. Never runs for pull_request events.
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Validate release metadata and signing secrets
+        id: meta
+        shell: bash
+        env:
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/master" ]]; then
+            echo "Release job must run on refs/heads/master." >&2
+            exit 1
+          fi
+          missing=()
+          [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [[ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ]] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+          [[ -n "${ANDROID_KEY_ALIAS:-}" ]] || missing+=(ANDROID_KEY_ALIAS)
+          [[ -n "${ANDROID_KEY_PASSWORD:-}" ]] || missing+=(ANDROID_KEY_PASSWORD)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Missing required signing secret(s): ${missing[*]}" >&2
+            exit 1
+          fi
+          if ! [[ "$RUN_NUMBER" =~ ^[0-9]+$ ]] || [ "$RUN_NUMBER" -lt 1 ] || [ "$RUN_NUMBER" -gt 2100000000 ]; then
+            echo "Invalid github.run_number for Android versionCode: $RUN_NUMBER" >&2
+            exit 1
+          fi
+          version_name="${INPUT_VERSION_NAME:-}"
+          if [ -z "$version_name" ]; then
+            version_name="0.1.${RUN_NUMBER}"
+          fi
+          if ! [[ "$version_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version_name '$version_name' (expected semver like 0.1.42 or 0.1.42-rc.1)." >&2
+            exit 1
+          fi
+          tag_name="android-v${version_name}"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag_name}" > /dev/null 2>&1; then
+            echo "Tag ${tag_name} already exists; pick a new version_name." >&2
+            exit 1
+          fi
+          {
+            echo "version_code=${RUN_NUMBER}"
+            echo "version_name=${version_name}"
+            echo "tag_name=${tag_name}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@34200a0beec884c862797c4cb3a7f0a9a0ce5c28 # v6
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Ensure Android SDK platform 36 is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager_bin="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
+          yes | "$sdkmanager_bin" --licenses > /dev/null
+          set -o pipefail
+          "$sdkmanager_bin" "platforms;android-36"
+
+      - name: Decode release keystore into runner temp directory
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keystore_dir="$RUNNER_TEMP/android-release"
+          mkdir -p "$keystore_dir"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore_dir/release.keystore"
+          chmod 600 "$keystore_dir/release.keystore"
+          test -s "$keystore_dir/release.keystore"
+
+      - name: Build signed release APK
+        working-directory: companion/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/android-release/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: |
+          gradle --no-daemon --stacktrace :app:assembleRelease \
+            -PversionCode="$VERSION_CODE" \
+            -PversionName="$VERSION_NAME"
+
+      - name: Verify signed APK, privacy boundaries, and compute SHA-256
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk_source="companion/android/app/build/outputs/apk/release/app-release.apk"
+          manifest="companion/android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+          test -f "$apk_source"
+          test -f "$manifest"
+          if grep -q 'android.permission.INTERNET' "$manifest"; then
+            echo "ERROR: Merged release manifest unexpectedly declares android.permission.INTERNET." >&2
+            exit 1
+          fi
+          for perm in \
+            'android.permission.health.READ_STEPS' \
+            'android.permission.health.READ_SLEEP' \
+            'android.permission.health.READ_ACTIVE_CALORIES_BURNED'; do
+            if ! grep -q "$perm" "$manifest"; then
+              echo "ERROR: Merged release manifest is missing $perm." >&2
+              exit 1
+            fi
+          done
+          apksigner_bin="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$apksigner_bin"
+          "$apksigner_bin" verify --print-certs "$apk_source"
+          out_dir="$RUNNER_TEMP/android-release-out"
+          rm -rf "$out_dir"
+          mkdir -p "$out_dir"
+          cp "$apk_source" "$out_dir/Geez-Squad.apk"
+          (cd "$out_dir" && sha256sum Geez-Squad.apk > Geez-Squad.apk.sha256)
+          sha256_hex="$(awk '{print $1}' "$out_dir/Geez-Squad.apk.sha256")"
+          echo "sha256=${sha256_hex}" >> "$GITHUB_OUTPUT"
+          cat "$out_dir/Geez-Squad.apk.sha256"
+
+      - name: Remove temporary keystore
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          keystore_dir="$RUNNER_TEMP/android-release"
+          if [ -d "$keystore_dir" ]; then
+            if command -v shred > /dev/null 2>&1; then
+              find "$keystore_dir" -type f -exec shred -u {} +
+            fi
+            rm -rf "$keystore_dir"
+          fi
+
+      - name: Upload signed release workflow artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Geez-Squad-android-${{ steps.meta.outputs.version_name }}
+          path: |
+            ${{ runner.temp }}/android-release-out/Geez-Squad.apk
+            ${{ runner.temp }}/android-release-out/Geez-Squad.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.meta.outputs.tag_name }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          SHA256_HEX: ${{ steps.artifact.outputs.sha256 }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          notes_file="$RUNNER_TEMP/android-release-notes.md"
+          cat > "$notes_file" <<EOF
+          Signed Android Health Connect companion release.
+
+          - **Version:** \`${VERSION_NAME}\` (\`versionCode ${VERSION_CODE}\`)
+          - **Commit:** \`${TARGET_SHA}\`
+          - **Asset:** \`Geez-Squad.apk\`
+          - **SHA-256:** \`${SHA256_HEX}\`
+
+          Verify before installing:
+          \`\`\`sh
+          sha256sum -c Geez-Squad.apk.sha256
+          \`\`\`
+          EOF
+          gh release create "$TAG_NAME" \
+            "$RUNNER_TEMP/android-release-out/Geez-Squad.apk" \
+            "$RUNNER_TEMP/android-release-out/Geez-Squad.apk.sha256" \
+            --target "$TARGET_SHA" \
+            --title "Geez Squad Android ${VERSION_NAME}" \
+            --notes-file "$notes_file"

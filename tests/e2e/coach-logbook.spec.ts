@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+test('phone logbook shows member search first and keeps the front desk available', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/demo?view=floor');
+  const desk = page.locator('summary').filter({ hasText: 'Front desk' });
+  const search = page.getByRole('searchbox', { name: 'Search members', exact: true });
+  const kiosk = page.getByRole('button', { name: 'Show on the front desk' });
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await expect(kiosk).toBeHidden();
+  for (const control of [search, desk]) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await search.fill('no-such-member');
+  await expect(page.getByText('No matching members. Try another name.')).toBeVisible();
+  await desk.press('Enter');
+  await kiosk.click();
+  const dialog = page.getByRole('dialog', { name: 'Front-desk visit code' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await desk.click();
+  await expect(kiosk).toBeHidden();
+  await expect(search).toHaveValue('no-such-member');
+});
+
+test('a coach can defer a guest and resume without inventing a retry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/demo?view=floor');
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await press('Coach a quest');
+  await press('5 guests');
+  const dialog = page.getByRole('dialog', { name: 'Coach a quest' });
+  const guest = dialog.getByRole('group', { name: 'Guest 1' });
+  const mark = (name: string) => guest.getByRole('button', { name, exact: true }).click();
+  await mark('Mark observed');
+  await mark('Mark tip given');
+  await mark('Defer');
+  await expect(dialog.getByRole('status')).toContainText('0 of 5 retries seen · 1 deferred');
+  await expect(dialog.getByRole('status')).toContainText('Guest 2');
+  await page.keyboard.press('Escape');
+  await press('Resume quest');
+  await mark('Resume');
+  await mark('Mark retry seen');
+  await expect(dialog.getByRole('status')).toContainText('1 of 5 retries seen · 0 deferred');
+  await mark('Undo');
+  await expect(dialog.getByRole('status')).toContainText('0 of 5 retries seen');
+  await press('End group');
+  await press('Clear checklist');
+  await expect(dialog.getByText('How many guests are here?')).toBeVisible();
+});

@@ -33,7 +33,7 @@ test('changing a membership preview resets consent', async ({ page }) => {
 
 test('public exercise search and lessons work on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/explore?view=lab');
   const lab = page.getByRole('tablist', { name: 'Fitness Lab tools' });
   await lab.getByRole('tab', { name: /Exercises/ }).click();
   await page.getByLabel('Exercise, muscle or equipment').fill('ankle rocks');

@@ -59,6 +59,7 @@ async function signup(name) {
 }
 try {
   await check('/api/workspace', undefined, {}, 401);
+  await check('/api/studio-operations', undefined, {}, 401);
   const coach = await signup('Coach One'),
     other = await signup('Coach Two'),
     trainee = await signup('Trainee');
@@ -270,7 +271,7 @@ try {
     {
       action: 'createClass',
       title: 'Entire studio',
-      startsAt: start,
+      startsAt: new Date(Date.parse(start) + 2 * 3600000).toISOString(),
       duration: 45,
       capacity: 1,
       participantIds: [],
@@ -585,7 +586,7 @@ try {
     {
       action: 'createClass',
       title: 'Future removed enrollment',
-      startsAt: start,
+      startsAt: new Date(Date.parse(start) + 4 * 3600000).toISOString(),
       duration: 30,
       capacity: 5,
       participantIds: [trainee.id],
@@ -607,7 +608,7 @@ try {
       {
         action: 'createClass',
         title: 'Concurrent enrollment',
-        startsAt: start,
+        startsAt: new Date(Date.parse(start) + 6 * 3600000).toISOString(),
         duration: 30,
         capacity: 1,
         participantIds: [trainee.id],

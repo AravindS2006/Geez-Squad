@@ -1,0 +1,56 @@
+name: GeezSquadHealthExport
+options:
+  bundleIdPrefix: com.geezsquad
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  defaultConfig: Debug
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  GeezSquadHealthExport:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - GeezSquadHealthExport.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.geezsquad.healthcompanion
+        PRODUCT_NAME: GeezSquadHealthExport
+        INFOPLIST_FILE: Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: App/GeezSquadHealthExport.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    scheme:
+      testTargets:
+        - GeezSquadHealthExportTests
+
+  GeezSquadHealthExportTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: GeezSquadHealthExport
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.geezsquad.healthcompanion.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"

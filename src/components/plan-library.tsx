@@ -79,13 +79,20 @@ export function PlanCard({
 
 export function ExerciseTile({
   exercise,
+  coach,
   onPractice,
 }: {
   exercise: ExerciseDefinition;
+  coach: boolean;
   onPractice: () => void;
 }) {
   const [active, setActive] = useState(false);
-  const capability = CAPABILITY[exercise.capability] ?? CAPABILITY.manual;
+  const mode = coach ? exercise.capability : exercise.targetUnit === 'seconds' ? 'timed' : 'manual';
+  const capability = coach
+    ? CAPABILITY[mode]
+    : mode === 'timed'
+      ? { label: 'Timed activity', icon: Clock3 }
+      : { label: 'Manual repetitions', icon: Hand };
   return (
     <button
       type="button"
@@ -105,7 +112,7 @@ export function ExerciseTile({
           animate={active}
           className={s.tileFigure}
         />
-        <span className={s.badge} data-capability={exercise.capability}>
+        <span className={s.badge} data-capability={mode}>
           <capability.icon size={12} aria-hidden="true" /> {capability.label}
         </span>
       </span>

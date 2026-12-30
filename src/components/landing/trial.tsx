@@ -4,23 +4,31 @@ import { ArrowUpRight, CheckCircle2, Dumbbell, Video } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import { fetchJson } from '@/lib/client';
 import { DIAL_CODES } from '@/lib/assistant-flow';
-import { goals, trialPhone } from '@/lib/trial';
+import { goals, questGoals, trialPhone, type Quest } from '@/lib/trial';
 import { whatsappLink } from '@/lib/contact';
 import s from './trial.module.css';
 
-export function TrialButton({ children, className }: { children: ReactNode; className: string }) {
+export function TrialButton({
+  children,
+  className,
+  quest,
+}: {
+  children: ReactNode;
+  className: string;
+  quest?: Quest;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
         {children}
       </button>
-      {open && <TrialDialog close={() => setOpen(false)} />}
+      {open && <TrialDialog quest={quest} close={() => setOpen(false)} />}
     </>
   );
 }
 
-function TrialDialog({ close }: { close: () => void }) {
+function TrialDialog({ close, quest }: { close: () => void; quest?: Quest }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,6 +59,7 @@ function TrialDialog({ close }: { close: () => void }) {
           code,
           place: value('place'),
           goal: value('goal'),
+          quest,
           consent: form.has('consent'),
         }),
       });
@@ -64,15 +73,16 @@ function TrialDialog({ close }: { close: () => void }) {
   return (
     <Modal
       className={s.dialog}
-      title={sent ? 'Request received' : 'Request a free trial'}
+      title={sent ? 'Request received' : quest ? 'Join a free quest' : 'Request a free trial'}
       onClose={close}
     >
       {sent ? (
         <div className={s.form} role="status">
           <CheckCircle2 size={40} />
           <p>
-            Thanks for reaching out. A Geez Squad coach will contact you to agree on a time for your
-            first session.
+            {quest
+              ? `We received your request for ${quest.title}. Your place is pending. The studio will call to confirm availability and a time.`
+              : 'Thanks for reaching out. A Geez Squad coach will contact you to agree on a time for your first session.'}
           </p>
           <button className={s.action} onClick={close}>
             Done
@@ -80,7 +90,13 @@ function TrialDialog({ close }: { close: () => void }) {
         </div>
       ) : (
         <form className={s.form} onSubmit={submit}>
-          <p>Choose how you’d like to train. A coach will call to arrange a time.</p>
+          <p>
+            {quest
+              ? quest.source === 'Referral'
+                ? `${quest.title} · Shared by a friend · The studio will call to confirm your place.`
+                : `${quest.title} · The studio will call to confirm your place.`
+              : 'Choose how you’d like to train. A coach will call to arrange a time.'}
+          </p>
           <label>
             Your name
             <input
@@ -126,9 +142,9 @@ function TrialDialog({ close }: { close: () => void }) {
             ))}
           </fieldset>
           <label>
-            Training goal
+            {quest ? 'What would you like to do more easily?' : 'Training goal'}
             <select name="goal" defaultValue="Help me decide">
-              {goals.map((g) => (
+              {(quest ? questGoals : goals).map((g) => (
                 <option key={g}>{g}</option>
               ))}
             </select>
@@ -136,7 +152,7 @@ function TrialDialog({ close }: { close: () => void }) {
           <label className={s.consent}>
             <input type="checkbox" name="consent" required />
             <span>
-              Geez Squad can use my details to contact me about this trial.{' '}
+              Geez Squad can use my details to contact me about this {quest ? 'quest' : 'trial'}.{' '}
               <a href="/privacy" target="_blank" rel="noopener">
                 How we use your details
               </a>
@@ -145,13 +161,19 @@ function TrialDialog({ close }: { close: () => void }) {
           {error && (
             <p role="alert">
               {error}{' '}
-              <a href={whatsappLink('Hi Geez Squad! I would like a free trial.')}>
+              <a
+                href={whatsappLink(
+                  quest
+                    ? 'Hi Geez Squad! Please tell me about the free quest.'
+                    : 'Hi Geez Squad! I would like a free trial.',
+                )}
+              >
                 Contact us on WhatsApp
               </a>
             </p>
           )}
           <button className={s.action} disabled={busy}>
-            {busy ? 'Sending…' : 'Send trial request'}
+            {busy ? 'Sending…' : quest ? 'Send quest request' : 'Send trial request'}
             <ArrowUpRight size={18} />
           </button>
         </form>

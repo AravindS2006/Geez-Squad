@@ -27,6 +27,7 @@ test('coach profiles keep the close control legible above the photo and while sc
 });
 test('mobile visitors can browse all programs and coaching plans', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: 'Programs', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-motion', /full|lite/);
   await expect(page.locator('#method')).toHaveCount(0);
   for (const kind of ['programs', 'plans']) {

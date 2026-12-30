@@ -8,6 +8,7 @@ import {
 } from './exercise-library';
 import { measurementSchema } from './measurement-contract';
 import { MAX_CLASS_CLIENTS } from './class-policy';
+import { MAX_REPEAT_WEEKS } from './studio-operations';
 import { checkInJournalSchema } from './daily-check-in';
 import { liveTargetSchema } from './live-target';
 /** Fastest plausible cadence: one counted repetition per 350 ms of observed activity. */
@@ -81,6 +82,8 @@ export const commandSchema = z.discriminatedUnion('action', [
     planId: identifier.optional(),
     participantIds: z.array(identifier).max(MAX_CLASS_CLIENTS),
     includeAllClients: z.boolean().default(false),
+    /** Weekly recurrence count for new sessions (1 = single session, all-or-none). */
+    repeatWeeks: z.number().int().min(1).max(MAX_REPEAT_WEEKS).optional(),
   }),
   z.object({
     action: z.literal('updateClass'),

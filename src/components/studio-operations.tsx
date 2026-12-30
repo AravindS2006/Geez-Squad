@@ -135,13 +135,11 @@ export function StudioOperations({
   workspace,
   search,
   onNavigate,
-  onSchedule,
 }: {
   view: string;
   workspace: WorkspaceData;
   search: string;
   onNavigate: (view: string) => void;
-  onSchedule: () => void;
 }) {
   const [data, setData] = useState<OperationsData | null>(() =>
     workspace.demo ? demoOperations() : null,

@@ -8,7 +8,6 @@
 import { renderEmail, type RenderedEmail } from './email-templates';
 
 export type ReminderKind = 'booked' | 'day' | 'hour';
-export const REMINDER_KINDS: ReminderKind[] = ['booked', 'day', 'hour'];
 
 const MINUTE = 60_000;
 /**

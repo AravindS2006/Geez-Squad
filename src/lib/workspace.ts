@@ -26,27 +26,24 @@ export async function workspaceData(userId: string, classId?: string): Promise<W
       })
     : [];
   const visibleIds = memberProfiles.map((m) => m.userId!);
+  const coachedProfiles = coach ? memberProfiles : [];
   const setVisibility: Prisma.WorkoutSetWhereInput = {
     OR: [
       { userId },
-      ...memberProfiles
-        .filter((m) => coach)
-        .map((m) => ({
-          userId: m.userId!,
-          ...(access?.admin ? {} : { startedAt: { gte: m.primaryCoach!.assignedAt } }),
-          OR: [{ classId: null }, { class: { studioId: studio!.id } }],
-        })),
+      ...coachedProfiles.map((m) => ({
+        userId: m.userId!,
+        ...(access?.admin ? {} : { startedAt: { gte: m.primaryCoach!.assignedAt } }),
+        OR: [{ classId: null }, { class: { studioId: studio!.id } }],
+      })),
     ],
   };
   const checkInVisibility: Prisma.CheckInWhereInput = {
     OR: [
       { userId },
-      ...memberProfiles
-        .filter((m) => coach)
-        .map((m) => ({
-          userId: m.userId!,
-          ...(access?.admin ? {} : { createdAt: { gte: m.primaryCoach!.assignedAt } }),
-        })),
+      ...coachedProfiles.map((m) => ({
+        userId: m.userId!,
+        ...(access?.admin ? {} : { createdAt: { gte: m.primaryCoach!.assignedAt } }),
+      })),
     ],
   };
   const [members, plans, classes, billing, sets, checkIns, assignments] = await Promise.all([

@@ -35,7 +35,8 @@ test('sample studio supports navigation, plan edits, scheduling, and an isolated
     page.getByRole('dialog').getByRole('checkbox', { name: 'Include all trainees' }),
   ).toBeDisabled();
   await page.getByRole('dialog').getByRole('button', { name: 'Schedule session' }).click();
-  await expect(page.getByText('Mindful movement', { exact: true })).toBeVisible();
+  // The new weekly agenda also displays the title when the session falls this week.
+  await expect(page.getByRole('strong').filter({ hasText: /^Mindful movement$/ })).toBeVisible();
   await page.getByRole('link', { name: 'Coaching overview', exact: true }).click();
   await page
     .getByRole('button', { name: /^(Open studio|Join session)$/ })

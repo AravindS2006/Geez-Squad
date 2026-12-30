@@ -7,6 +7,12 @@ datasource db {
 }
 model User {
   privateCoaching CoachRecord[]
+  healthDays HealthDay[]
+  planVersions PlanVersion[]
+  mealConfirmations MealConfirmation[]
+  calendarConnections CalendarConnection[]
+  questProgress QuestProgress[]
+  whatsappConsent WhatsAppConsent?
   receptionStaff StudioStaff?
   feedbackGiven ClientFeedback[] @relation("feedbackClient")
   feedbackReceived ClientFeedback[] @relation("feedbackCoach")
@@ -947,4 +953,76 @@ model CoachRecord {
   coach User @relation(fields: [coachId], references: [id], onDelete: Cascade)
   @@index([coachId, completedAt, dueOn])
   @@index([memberId, createdAt])
+}
+
+model HealthDay {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date String
+  source String
+  steps Int?
+  sleepMinutes Int?
+  activeKcal Int?
+  sharedCoachId String?
+  assignmentId String?
+  assignedAt DateTime?
+  importedAt DateTime @default(now())
+  @@unique([userId, source, date])
+  @@index([sharedCoachId,date])
+}
+
+model PlanVersion {
+  id String @id @default(cuid())
+  studioId String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId String
+  name String
+  blocks Json
+  assignedAt DateTime @default(now())
+  assignedById String
+  @@index([studioId,userId,assignedAt])
+}
+
+model MealConfirmation {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date String
+  slot String
+  meal String
+  createdAt DateTime @default(now())
+  @@unique([userId,date,slot])
+}
+
+model CalendarConnection {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider String
+  credentials String
+  stateJson Json?
+  updatedAt DateTime @updatedAt
+  @@unique([userId,provider])
+}
+
+model QuestProgress {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month String
+  progress Json
+  updatedAt DateTime @updatedAt
+  @@unique([userId,month])
+}
+
+model WhatsAppConsent {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone String
+  verifiedAt DateTime?
+  codeHash String?
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
 }

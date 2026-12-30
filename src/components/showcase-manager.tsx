@@ -26,6 +26,7 @@ import { studioGallery } from '@/lib/landing-content';
 import {
   LIBRARY_VIDEO_IDS,
   missingBuiltInCoaches,
+  studioMonth,
   showcaseImageUrl,
   SHOWCASE_IMAGE_MAX_BYTES,
   type ShowcaseEntry,
@@ -650,7 +651,7 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
       <PageHeading
         eyebrow="ADMINISTRATION"
         title="Showcase"
-        text="What visitors see on the public home page: videos, photos, testimonials, celebrities, coaches, achievers and challenges."
+        text="Manage public photos, coaches, stories and monthly quests."
         action={
           <a className="button outline" href="/?preview=1" target="_blank" rel="noopener">
             <Eye size={16} aria-hidden="true" /> View home page
@@ -685,6 +686,37 @@ export function ShowcaseManager({ demo = false }: { demo?: boolean }) {
         <header className={s.panelHead}>
           <p>{section.text}</p>
           <div className={s.panelActions}>
+            {kind === 'challenge' && (
+              <>
+                <a
+                  className="button outline"
+                  href="/quests?preview=1"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Preview quest
+                </a>
+                {!demo && (
+                  <button
+                    className="button outline"
+                    type="button"
+                    onClick={async () => {
+                      const url = new URL('/quests', window.location.origin);
+                      url.searchParams.set('from', 'instagram');
+                      url.searchParams.set('month', studioMonth(new Date()));
+                      try {
+                        await navigator.clipboard.writeText(url.href);
+                        toast.show('This month’s Instagram link copied.', 'success');
+                      } catch {
+                        window.prompt('Copy this month’s Instagram link', url.href);
+                      }
+                    }}
+                  >
+                    Copy this month’s Instagram link
+                  </button>
+                )}
+              </>
+            )}
             {kind === 'coach' && missing.length > 0 && !demo && (
               <button
                 type="button"

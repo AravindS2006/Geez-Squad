@@ -25,7 +25,7 @@ test('website trial sends one enquiry to the landing studio', async ({ page }) =
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-motion', /full|lite/);
-    await page.getByRole('button', { name: 'Book a free trial' }).first().click();
+    await page.getByRole('button', { name: 'Request a free trial' }).click();
     const dialog = page.getByRole('dialog', { name: 'Request a free trial' });
     await dialog.getByLabel('Your name').fill(name);
     await dialog.getByLabel('Mobile number').fill('9999999999');

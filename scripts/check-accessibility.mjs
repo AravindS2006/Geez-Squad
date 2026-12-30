@@ -43,6 +43,10 @@ async function scan(path, target = page) {
 }
 for (const path of [
   '/',
+  '/quests',
+  '/explore',
+  '/explore?view=lab',
+  '/explore?view=stories',
   '/scan',
   '/demo',
   '/demo?view=members',

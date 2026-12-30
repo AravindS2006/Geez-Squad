@@ -1,7 +1,7 @@
 import { requireStudio } from '@/lib/studio-access';
 import { loggedRoute } from '@/lib/request-log';
 import { NextResponse } from 'next/server';
-import { ApiError, requireUser, readJson, rateLimit, safeError } from '@/lib/security';
+import { requireUser, readJson, rateLimit, safeError } from '@/lib/security';
 import { operationsSchema } from '@/lib/studio-operations';
 import {
   readOperations,

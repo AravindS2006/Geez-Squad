@@ -11,7 +11,7 @@ test('back to top appears after the first screen and returns keyboard users to t
   page,
 }) => {
   await skipGreeting(page);
-  await page.goto('/');
+  await page.goto('/explore?view=stories');
   const button = backToTop(page);
   await expect(button).toBeHidden();
 
@@ -41,7 +41,7 @@ test('back to top appears after the first screen and returns keyboard users to t
 test('back to top stays visible above the assistant greeting and settles back after it', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/explore?view=stories');
   await page.evaluate(() => window.scrollTo(0, window.innerHeight * 3));
   const button = backToTop(page);
   const launcher = page.locator('[data-assistant-launcher]');
@@ -87,7 +87,7 @@ test('on phones back to top clears the workspace quick-access bar', async ({ pag
 
 test('the hero limits simultaneous previews and stops decoding offscreen', async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('geez-motion', 'full'));
-  await page.goto('/');
+  await page.goto('/explore?view=stories');
   const playing = () =>
     page
       .locator('video[data-decor]')

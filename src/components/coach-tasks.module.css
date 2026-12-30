@@ -1,0 +1,577 @@
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel > :global(.section-title) {
+  flex-wrap: wrap;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconControl {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--border-1);
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+}
+
+.summaryMain {
+  display: grid;
+  gap: 2px;
+}
+
+.summaryMain strong {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.summaryMain span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.summaryStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.statPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.statPillAlert {
+  background: var(--danger-soft);
+  border-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+.statPillToday {
+  background: var(--accent-soft);
+  border-color: var(--accent-mid);
+  color: var(--success);
+}
+
+.demoNote {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warm-soft);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.errorBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border-1);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-bottom: 2px solid transparent;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  flex: none;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.tab:hover {
+  color: var(--text-1);
+  background: var(--surface-2);
+}
+
+.tabActive {
+  color: var(--text-1);
+  border-bottom-color: var(--brand);
+  background: var(--surface-2);
+}
+
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  color: var(--text-1);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
+.tabActive .tabCount {
+  background: var(--accent);
+  color: var(--text-1);
+}
+
+.addForm {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.addGrid {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(200px, 2fr) minmax(144px, 1fr) minmax(
+      116px,
+      0.8fr
+    );
+  gap: 12px;
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+  min-width: 0;
+}
+
+.field input,
+.field select {
+  min-height: 44px;
+  background: var(--surface-1);
+  border-color: var(--border-1);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.addFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.helperText {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.submitBtn {
+  min-height: 44px;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taskCard {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  min-width: 0;
+}
+
+.taskCardOverdue {
+  border-color: var(--danger-soft);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.taskCardCompleted {
+  background: var(--surface-2);
+}
+
+.taskRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.checkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  flex: none;
+}
+
+.checkButton:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.checkCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--border-2);
+  background: var(--surface-1);
+}
+
+.checkCircleDone {
+  border-color: var(--success);
+  background: var(--accent);
+  color: var(--text-1);
+}
+
+.taskBody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.taskTitle {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-1);
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.taskTitleDone {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+
+.taskMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.priorityHigh {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.priorityNormal {
+  background: var(--surface-2);
+  color: var(--text-2);
+  border: 1px solid var(--border-1);
+}
+
+.priorityLow {
+  background: var(--info-soft);
+  color: var(--text-2);
+}
+
+.dueOverdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.dueToday {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+
+.dueUpcoming {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.taskActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.actionBtn {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: var(--fs-xs);
+}
+
+.editBox {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-1);
+}
+
+.editGrid {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(144px, 1fr) minmax(116px, 0.8fr);
+  gap: 10px;
+  align-items: end;
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.suggestionCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  min-width: 0;
+}
+
+.suggestionBody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.suggestionEvidence {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.addedPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--success);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.historyBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.historyDateField {
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+  min-width: 170px;
+}
+
+.historyDateField input {
+  min-height: 44px;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.historyDays {
+  display: grid;
+  gap: 18px;
+}
+
+.dayGroup {
+  display: grid;
+  gap: 10px;
+}
+
+.dayHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-1);
+}
+
+.dayHeading h3 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.dayHeading span {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.daySubheading {
+  margin: 2px 0 0;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.emptyInline {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.loading {
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 960px) {
+  .addGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .editGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .addGrid,
+  .editGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .taskRow {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .taskActions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .suggestionCard {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .suggestionCard > button,
+  .addedPill {
+    justify-self: start;
+  }
+
+  .summary {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .panel {
+    gap: 12px;
+  }
+
+  .addForm {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .taskCard,
+  .suggestionCard {
+    padding: 10px 12px;
+  }
+
+  .summary {
+    padding: 10px 14px;
+  }
+}

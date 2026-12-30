@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { loggedRoute } from '@/lib/request-log';
-import { requirePhysicalClassAvailability } from '@/lib/teaching-availability';
+import { requireHostAvailability } from '@/lib/teaching-availability';
 import { sendDueSessionReminders } from '@/lib/session-reminder-sender';
 import {
   linkAcceptedMember,
@@ -11,7 +11,7 @@ import {
 import { errorContext, logEvent } from '@/lib/logger';
 import { releaseUnclaimedRoom } from '@/lib/class-room-cleanup';
 import { requestContext } from '@/lib/request-log';
-import { studioToday } from '@/lib/studio-operations';
+import { studioToday, weeklyOccurrences } from '@/lib/studio-operations';
 import { studioDayRange } from '@/lib/check-in-register';
 import { isEmptyJournal, normalizeJournal } from '@/lib/daily-check-in';
 import { createHash, randomBytes } from 'node:crypto';
@@ -254,7 +254,7 @@ async function handlePOST(request: Request) {
       case 'assignPlan': {
         const owned = requireCoach();
         await requireTraineeAccess(user.id, owned.id, data.userId);
-        await writeTransaction(
+        const versionId = await writeTransaction(
           () =>
             db.$transaction(
               async (tx) => {
@@ -267,22 +267,59 @@ async function handlePOST(request: Request) {
                   await tx.planAssignment.deleteMany({
                     where: { studioId: owned.id, userId: data.userId },
                   });
-                } else {
-                  const plan = await tx.workoutPlan.findFirst({
-                    where: { id: data.planId, studioId: owned.id },
+                  await tx.auditEvent.create({
+                    data: {
+                      actorId: user.id,
+                      action: 'unassignPlan',
+                      targetId: data.userId,
+                    },
                   });
-                  if (!plan) throw new ApiError(404, 'Choose a plan from your own studio.');
-                  await tx.planAssignment.upsert({
-                    where: { studioId_userId: { studioId: owned.id, userId: data.userId } },
-                    create: { studioId: owned.id, userId: data.userId, planId: plan.id },
-                    update: { planId: plan.id, assignedAt: new Date() },
-                  });
+                  return null;
                 }
+                const plan = await tx.workoutPlan.findFirst({
+                  where: { id: data.planId, studioId: owned.id },
+                });
+                if (!plan) throw new ApiError(404, 'Choose a plan from your own studio.');
+                const assignedAt = new Date();
+                const snapshotBlocks = Array.isArray(plan.blocks)
+                  ? planBlocks({ id: plan.id, blocks: plan.blocks as unknown as Block[] })
+                  : plan.blocks;
+                await tx.planAssignment.upsert({
+                  where: { studioId_userId: { studioId: owned.id, userId: data.userId } },
+                  create: {
+                    studioId: owned.id,
+                    userId: data.userId,
+                    planId: plan.id,
+                    assignedAt,
+                  },
+                  update: { planId: plan.id, assignedAt },
+                });
+                const version = await tx.planVersion.create({
+                  data: {
+                    studioId: owned.id,
+                    userId: data.userId,
+                    planId: plan.id,
+                    name: plan.name,
+                    blocks: snapshotBlocks as unknown as Prisma.InputJsonValue,
+                    assignedAt,
+                    assignedById: user.id,
+                  },
+                });
+                await tx.auditEvent.create({
+                  data: {
+                    actorId: user.id,
+                    action: 'assignPlan',
+                    targetId: data.userId,
+                    detailsJson: { planId: plan.id, planVersionId: version.id },
+                  },
+                });
+                return version.id;
               },
               { isolationLevel: 'Serializable' },
             ),
           isSqliteDatabase(),
         );
+        if (versionId) result = { ok: true, versionId };
         break;
       }
       case 'coachNote': {
@@ -350,7 +387,7 @@ async function handlePOST(request: Request) {
         break;
       }
       case 'deletePlan': {
-        const owned = requireCoach();
+        requireCoach();
         await writeTransaction(
           () =>
             db.$transaction(
@@ -367,7 +404,10 @@ async function handlePOST(request: Request) {
       case 'createClass': {
         const owned = requireCoach();
         const hostId = await selectHost(data.hostId);
-        const item = await writeTransaction(
+        const repeatWeeks = data.repeatWeeks ?? 1;
+        const isSeries = repeatWeeks > 1;
+        const occurrences = weeklyOccurrences(data.startsAt, repeatWeeks);
+        const items = await writeTransaction(
           () =>
             db.$transaction(
               async (tx) => {
@@ -410,46 +450,57 @@ async function handlePOST(request: Request) {
                   throw new ApiError(403, 'Select clients from your own studio.');
                 for (const clientId of ids)
                   if (!access?.admin) await requireTraineeAccess(user.id, owned.id, clientId, tx);
-                for (const clientId of ids)
-                  await requireParticipation(
-                    owned.id,
-                    clientId,
-                    studioToday(new Date(data.startsAt)),
-                    tx,
-                  );
                 const plan = data.planId
                   ? await tx.workoutPlan.findFirst({
                       where: { id: data.planId, studioId: owned.id },
                     })
                   : null;
                 if (data.planId && !plan) throw new ApiError(404, 'Plan not found.');
-                await requirePhysicalClassAvailability(
-                  tx,
-                  owned.id,
-                  hostId,
-                  data.startsAt,
-                  data.duration,
-                );
-                return tx.classSession.create({
-                  data: {
-                    studioId: owned.id,
-                    hostId,
-                    title: data.title,
-                    startsAt: new Date(data.startsAt),
-                    duration: data.duration,
-                    capacity: Math.max(data.capacity, ids.length),
-                    planId: plan?.id,
-                    enrollments: { create: ids.map((userId) => ({ userId })) },
-                  },
-                });
+                // Save weekly occurrences as independent sessions (all or none) so each
+                // date can be edited or cancelled on its own.
+                const created = [];
+                for (const occurrence of occurrences) {
+                  for (const clientId of ids)
+                    await requireParticipation(
+                      owned.id,
+                      clientId,
+                      studioToday(new Date(occurrence)),
+                      tx,
+                    );
+                  await requireHostAvailability(tx, owned.id, hostId, occurrence, data.duration, {
+                    ownerId: owned.ownerId,
+                    series: isSeries,
+                  });
+                  created.push(
+                    await tx.classSession.create({
+                      data: {
+                        studioId: owned.id,
+                        hostId,
+                        title: data.title,
+                        startsAt: new Date(occurrence),
+                        duration: data.duration,
+                        capacity: Math.max(data.capacity, ids.length),
+                        planId: plan?.id,
+                        enrollments: { create: ids.map((userId) => ({ userId })) },
+                      },
+                    }),
+                  );
+                }
+                return created;
               },
               { isolationLevel: 'Serializable' },
             ),
           isSqliteDatabase(),
         );
-        result.id = item.id;
+        result.id = items[0].id;
+        if (items.length > 1) {
+          result.ids = items.map((entry) => entry.id);
+          result.count = items.length;
+        }
         // Booked trainees get their email now instead of waiting for the next cron run.
-        after(() => remindSession(item.id));
+        after(async () => {
+          for (const entry of items) await remindSession(entry.id);
+        });
         break;
       }
       case 'updateClass': {
@@ -482,13 +533,10 @@ async function handlePOST(request: Request) {
                     409,
                     'This session changed while you were editing. Refresh and reopen it.',
                   );
-                await requirePhysicalClassAvailability(
-                  tx,
-                  owned.id,
-                  hostId,
-                  data.startsAt,
-                  data.duration,
-                );
+                await requireHostAvailability(tx, owned.id, hostId, data.startsAt, data.duration, {
+                  excludeClassId: item.id,
+                  ownerId: owned.ownerId,
+                });
                 const members = await tx.membership.findMany({
                   where: { studioId: owned.id },
                   select: { userId: true },

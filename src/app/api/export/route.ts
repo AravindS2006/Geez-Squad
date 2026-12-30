@@ -81,6 +81,18 @@ async function handleGET() {
         workoutSets,
         checkIns,
         assignments,
+        healthDays: await db.healthDay.findMany({ where: { userId: user.id } }),
+        questProgress: await db.questProgress.findMany({ where: { userId: user.id } }),
+        calendarConnections: await db.calendarConnection.findMany({
+          where: { userId: user.id },
+          select: { provider: true, updatedAt: true },
+        }),
+        reminderConsent: await db.whatsAppConsent.findUnique({
+          where: { userId: user.id },
+          select: { phone: true, verifiedAt: true },
+        }),
+        planVersions: await db.planVersion.findMany({ where: { userId: user.id } }),
+        mealConfirmations: await db.mealConfirmation.findMany({ where: { userId: user.id } }),
         nutritionProfile: await db.nutritionProfile.findUnique({ where: { userId: user.id } }),
         nutritionEntries: await db.nutritionEntry.findMany({
           where: { userId: user.id },

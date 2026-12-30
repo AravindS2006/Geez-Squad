@@ -166,13 +166,14 @@ async function addScanFixture(page: Page) {
 
 test('the landing page leads to the body scan', async ({ page }) => {
   await page.goto('/');
-  const section = page.locator('#scan');
-  await expect(section.getByRole('heading', { name: /checked in 4 minutes/i })).toBeVisible();
-  await expect(section.getByRole('link', { name: /start my fitness check/i })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /free fitness check/i })).toHaveAttribute(
     'href',
     '/scan',
   );
-  await expect(page.getByRole('link', { name: /free fitness check/i })).toHaveAttribute(
+  await page.getByRole('link', { name: 'Fitness Lab' }).click();
+  const section = page.locator('#scan');
+  await expect(section.getByRole('heading', { name: /checked in 4 minutes/i })).toBeVisible();
+  await expect(section.getByRole('link', { name: /start my fitness check/i })).toHaveAttribute(
     'href',
     '/scan',
   );

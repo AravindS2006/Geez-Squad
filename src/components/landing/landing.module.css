@@ -327,48 +327,6 @@
   isolation: isolate;
   overflow: hidden;
 }
-.heroBackdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(var(--lx-glass) 1px, transparent 1px) 0 0 / 64px 64px,
-    linear-gradient(90deg, var(--lx-glass) 1px, transparent 1px) 0 0 / 64px 64px;
-  mask-image: radial-gradient(70% 60% at 50% 35%, #000 30%, transparent 75%);
-}
-.heroBackdrop span {
-  position: absolute;
-  width: 46vw;
-  height: 46vw;
-  max-width: 640px;
-  max-height: 640px;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.22;
-  animation: drift 18s ease-in-out infinite alternate;
-}
-.heroBackdrop span:nth-child(1) {
-  left: -8%;
-  top: -10%;
-  background: var(--m1);
-}
-.heroBackdrop span:nth-child(2) {
-  right: -10%;
-  top: 10%;
-  background: var(--m2);
-  animation-delay: -6s;
-}
-.heroBackdrop span:nth-child(3) {
-  left: 30%;
-  bottom: -30%;
-  background: var(--m3);
-  animation-delay: -12s;
-}
-@keyframes drift {
-  to {
-    transform: translate(6vw, 4vw) scale(1.15);
-  }
-}
 .ribbon {
   display: inline-flex;
   flex-wrap: wrap;
@@ -3170,9 +3128,6 @@
   --lx-gold-1: #c99a45;
   --lx-gold-2: #a87a2a;
   --lx-gold-3: #7a5514;
-}
-.landing[data-theme='light'] .heroBackdrop span {
-  opacity: 0.32;
 }
 .landing[data-theme='light'] .marquee,
 .landing[data-theme='light'] .footer {

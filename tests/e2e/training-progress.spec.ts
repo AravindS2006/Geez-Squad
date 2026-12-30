@@ -167,6 +167,14 @@ test('coach assignments, check-ins, private notes and a retried practice set per
     expect(await coach.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    await trainee.goto('/app?view=plans');
+    await expect(
+      trainee.getByRole('button', { name: 'Bodyweight squat: practise with manual repetitions' }),
+    ).toBeVisible();
+    await expect(
+      trainee.getByRole('button', { name: 'Plank: practise with timed activity', exact: true }),
+    ).toBeVisible();
+    await expect(trainee.getByText('Camera beta', { exact: true })).toHaveCount(0);
     await trainee.goto('/app?view=practice');
     // Trainees practise with manual logging; camera counting is the coach's assistant.
     await expect(trainee.getByRole('heading', { name: 'Practice', level: 1 })).toBeVisible();

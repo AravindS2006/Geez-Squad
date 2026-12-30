@@ -1,0 +1,76 @@
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-1);
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 22px);
+  min-width: 0;
+  font-size: var(--fs-md);
+  color: var(--text-1);
+  text-align: left;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heading span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.metrics span {
+  display: grid;
+  gap: 4px;
+  background: var(--surface-2);
+  padding: 10px;
+  border-radius: 12px;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.metrics strong {
+  font-size: clamp(14px, 1.5vw, 20px);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+}
+.card summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.5;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.card fieldset {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.card input,
+.card button {
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.card input {
+  display: block;
+  padding: 10px 0;
+}
+.row {
+  border-top: 1px solid var(--border-1);
+  padding-top: 12px;
+}
+.card small,
+.card p {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

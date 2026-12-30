@@ -20,6 +20,8 @@ test('the public home introduces the studio and keeps the workspace protected', 
 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /^Geez Squad/ })).toBeVisible();
+  await expect(page.locator('video')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Member stories' }).click();
   // The hero's reel wall: the studio's own clips, paused on request, open in the story player.
   await page.getByRole('button', { name: 'Pause the reels' }).click();
   const reels = page.getByRole('list', { name: 'Studio reels' });
@@ -30,6 +32,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
     '/demo',
   );
   // Real coaches and programs are public: no login wall.
+  await page.goto('/explore');
   await expect(page.getByRole('heading', { name: 'Jeeva Sundaramoorthy' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Strength & power' })).toBeVisible();
   // The assistant hands visitors to WhatsApp on the studio's number.
@@ -69,7 +72,7 @@ test('the public home introduces the studio and keeps the workspace protected', 
 test('training with a coach closes the profile and hands over to the assistant', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/explore');
   const card = page.getByRole('button', { name: /Open profile$/ }).first();
   await card.scrollIntoViewIfNeeded();
   await card.click();
@@ -95,7 +98,7 @@ test('training with a coach closes the profile and hands over to the assistant',
 });
 
 test('quick answers reply instantly and lead into a request', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/explore');
   await page.locator('[data-assistant-launcher]').click();
   const assistant = page.getByRole('dialog', { name: 'Geez Squad assistant' });
   await assistant.getByRole('textbox', { name: 'Your name' }).fill('Ravi');
@@ -167,7 +170,7 @@ test('authenticated owners can enter the workspace and the demo remains separate
 test('member stories, celebrity sessions and squad videos open in the story player', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/explore?view=stories');
   const stories = page.getByRole('list', { name: 'Member stories' });
   await stories.scrollIntoViewIfNeeded();
   await expect(stories.getByRole('listitem')).toHaveCount(10);

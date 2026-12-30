@@ -1,6 +1,18 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { Activity, Download, CheckCircle2, Timer, CalendarDays } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Download,
+  Flame,
+  Sparkles,
+  Timer,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
 import type { WorkspaceData, WorkoutSetView, ClientView } from '@/lib/types';
 import { exercises, exerciseName } from '@/lib/catalog';
 import {
@@ -10,6 +22,20 @@ import {
   groupExerciseBreakdown,
   showsRepTempo,
 } from '@/lib/progress-metrics';
+import {
+  SOURCE_META,
+  activitySourceSeries,
+  checkInTrends,
+  classifySource,
+  coachCohortRows,
+  exerciseTrend,
+  sourceBadgeText,
+  sourceBreakdown,
+  targetRate,
+  windowTrendSplit,
+  type CohortStatus,
+  type MeasurementBucket,
+} from '@/lib/progress-visuals';
 import { fetchJson } from '@/lib/client';
 import { limbModeLabel } from '@/lib/exercise-library';
 import { traineeInsight } from '@/lib/coaching-insights';
@@ -18,28 +44,64 @@ import { isHoldExercise } from '@/lib/exercise-profiles';
 import { pendingWorkoutSets, retryWorkoutSets } from '@/lib/workout-save';
 import { useTimeFormat } from './time-provider';
 import { EmptyState, SectionTitle } from './ui';
-import { BarChart } from './primitives/bar-chart';
-import { activitySeries } from '@/lib/activity-series';
+import {
+  DotScale,
+  MiniProgressBar,
+  ProgressRing,
+  ReadinessStrip,
+  SourceMixStrip,
+  SparkLine,
+  StackedActivityChart,
+} from './progress-charts';
+import s from './training-progress.module.css';
 
 const number = (value: number | null, suffix = '') =>
   value === null ? '—' : `${Math.round(value * 10) / 10}${suffix}`;
+
+const COHORT_STATUS_LABEL: Record<CohortStatus, string> = {
+  attention: 'Check-in alert',
+  watch: 'Needs follow-up',
+  new: 'New member',
+  steady: 'On track',
+};
+
 function Metric({
   label,
   value,
   detail,
+  delta,
+  extra,
 }: {
   label: string;
   value: string | number;
   detail: string;
+  delta?: { text: string; tone: 'up' | 'down' | 'neutral' } | null;
+  extra?: React.ReactNode;
 }) {
   return (
     <section className="progress-metric">
-      <span>{label}</span>
-      <strong>{value}</strong>
+      <div className={s.metricTop}>
+        <span>{label}</span>
+      </div>
+      <div className={s.metricValueRow}>
+        <strong>{value}</strong>
+        {extra}
+      </div>
+      {delta && (
+        <span
+          className={s.metricDelta}
+          data-tone={delta.tone === 'neutral' ? undefined : delta.tone}
+        >
+          {delta.tone === 'up' && <TrendingUp size={12} aria-hidden="true" />}
+          {delta.tone === 'down' && <TrendingDown size={12} aria-hidden="true" />}
+          {delta.text}
+        </span>
+      )}
       <small>{detail}</small>
     </section>
   );
 }
+
 export function TrainingProgress({
   data,
   onPractice,
@@ -55,11 +117,17 @@ export function TrainingProgress({
     [client, setClient] = useState(initialClient),
     [exercise, setExercise] = useState('all'),
     [source, setSource] = useState('all');
+  const [recordSourceFilter, setRecordSourceFilter] = useState<'all' | MeasurementBucket>('all');
+  const [cohortFilter, setCohortFilter] = useState<'all' | 'attention' | 'quiet' | 'no-plan'>(
+    'all',
+  );
+  const [cohortQuery, setCohortQuery] = useState('');
   const [visibleRecords, setVisibleRecords] = useState(50);
   const [tab, setTab] = useState<'overview' | 'detail' | 'records'>('overview');
   const [pending, setPending] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  const [referenceNow, setReferenceNow] = useState(() => Date.now());
   useEffect(() => {
     const update = () => setPending(pendingWorkoutSets(data.user.id));
     update();
@@ -70,7 +138,6 @@ export function TrainingProgress({
       window.removeEventListener('storage', update);
     };
   }, [data.user.id]);
-  useEffect(() => setVisibleRecords(50), [days, client, exercise, source]);
   const { dateLabel, timeLabel, timeZone } = useTimeFormat();
   type HistoryPage = {
     records: WorkoutSetView[];
@@ -104,18 +171,25 @@ export function TrainingProgress({
   const workoutSnapshot = `${data.workoutSets.length}:${data.workoutSets[0]?.id ?? ''}`;
   const historyKey = `${data.user.id}:${historyQuery}:${historyRevision}:${workoutSnapshot}`;
   const latestHistoryKey = useRef(historyKey);
-  latestHistoryKey.current = historyKey;
+  useEffect(() => {
+    latestHistoryKey.current = historyKey;
+  }, [historyKey]);
   useEffect(() => {
     if (data.demo) return;
     const controller = new AbortController();
-    setHistoryBusy(true);
-    setHistoryError('');
-    setHistory(null);
+    const timer = window.setTimeout(() => {
+      setHistoryBusy(true);
+      setHistoryError('');
+      setHistory(null);
+    }, 0);
     void fetchJson<HistoryPage>(`/api/workout-history?${historyQuery}`, {
       signal: controller.signal,
     })
       .then((page) => {
-        if (!controller.signal.aborted) setHistory(page);
+        if (!controller.signal.aborted) {
+          setHistory(page);
+          setReferenceNow(Date.now());
+        }
       })
       .catch((error) => {
         if (!controller.signal.aborted)
@@ -124,25 +198,54 @@ export function TrainingProgress({
       .finally(() => {
         if (!controller.signal.aborted) setHistoryBusy(false);
       });
-    return () => controller.abort();
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [data.demo, data.user.id, historyQuery, historyRevision, workoutSnapshot]);
   const coach = data.user.role === 'coach';
   const cohort = coach && client === 'all';
-  const sets = (history?.records ?? data.workoutSets)
-    .map(effectiveWorkoutSet)
-    .filter(
-      (set) =>
-        Date.parse(set.endedAt) >= Date.now() - days * 86400000 &&
-        (cohort
-          ? data.clients.some((person) => person.id === set.userId)
-          : client === 'all'
-            ? set.userId === data.user.id
-            : set.userId === client) &&
-        (exercise === 'all' || set.exercise === exercise) &&
-        (source === 'all' || (source === 'live' ? !!set.classId : !set.classId)),
-    )
-    .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt));
+  const cutoff = referenceNow - days * 86400000;
+  const sets = useMemo(
+    () =>
+      (history?.records ?? data.workoutSets)
+        .map(effectiveWorkoutSet)
+        .filter(
+          (set) =>
+            Date.parse(set.endedAt) >= cutoff &&
+            (cohort
+              ? data.clients.some((person) => person.id === set.userId)
+              : client === 'all'
+                ? set.userId === data.user.id
+                : set.userId === client) &&
+            (exercise === 'all' || set.exercise === exercise) &&
+            (source === 'all' || (source === 'live' ? !!set.classId : !set.classId)),
+        )
+        .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)),
+    [
+      history?.records,
+      data.workoutSets,
+      data.clients,
+      data.user.id,
+      cutoff,
+      cohort,
+      client,
+      exercise,
+      source,
+    ],
+  );
   const totals = history?.totals ?? summarizeWorkouts(sets, timeZone);
+  const isPartialWindow = !!history?.nextCursor;
+  const completionPct = targetRate(totals.completedSets, totals.sets);
+  const series = useMemo(
+    () => activitySourceSeries(sets, days, timeZone, referenceNow),
+    [sets, days, timeZone, referenceNow],
+  );
+  const sourceStats = useMemo(() => sourceBreakdown(sets), [sets]);
+  const trendSplit = useMemo(
+    () => windowTrendSplit(sets, days, referenceNow, isPartialWindow || !!history?.totalsTruncated),
+    [sets, days, referenceNow, isPartialWindow, history?.totalsTruncated],
+  );
   const displayExercises = [
     ...exercises,
     ...(data.customExercises ?? []),
@@ -163,39 +266,85 @@ export function TrainingProgress({
   const exerciseGroups = groupExerciseBreakdown(
     history?.breakdown ??
       [...new Set(sets.map((set) => `${set.exercise}\n${set.ruleVersion}`))].map((key) => {
-        const [exercise, version] = key.split('\n');
-        const records = sets.filter(
-          (set) => set.exercise === exercise && set.ruleVersion === version,
-        );
+        const [ex, version] = key.split('\n');
+        const records = sets.filter((set) => set.exercise === ex && set.ruleVersion === version);
         return {
-          exercise,
+          exercise: ex,
           name: records[0].exerciseLabel ?? exerciseName(records[0].exercise),
           version,
           summary: summarizeWorkouts(records, timeZone),
           recentQuality: records
-            .filter((set) => set.qualityScore !== null)
+            .filter((set) => classifySource(set) !== 'manual' && set.qualityScore !== null)
             .slice(0, 5)
             .reverse()
             .map((set) => Math.round(set.qualityScore!)),
         };
       }),
   );
-  const checkIns = data.checkIns
-    .filter(
-      (entry) =>
-        Date.parse(entry.createdAt) >= Date.now() - days * 86400000 &&
-        (cohort
-          ? data.clients.some((person) => person.id === entry.userId)
-          : client === 'all'
-            ? entry.userId === data.user.id
-            : entry.userId === client),
-    )
-    .slice(0, 10);
+  const filteredCheckIns = useMemo(
+    () =>
+      data.checkIns.filter(
+        (entry) =>
+          Date.parse(entry.createdAt) >= cutoff &&
+          (cohort
+            ? data.clients.some((person) => person.id === entry.userId)
+            : client === 'all'
+              ? entry.userId === data.user.id
+              : entry.userId === client),
+      ),
+    [data.checkIns, data.clients, data.user.id, cutoff, cohort, client],
+  );
+  const checkIns = filteredCheckIns.slice(0, 10);
+  const recoveryTrends = useMemo(
+    () => checkInTrends(filteredCheckIns, timeZone),
+    [filteredCheckIns, timeZone],
+  );
+  const cohortRows = useMemo(
+    () =>
+      cohort
+        ? coachCohortRows({
+            data,
+            sets,
+            byUser: history?.byUser,
+            timeZone,
+            now: referenceNow,
+          })
+        : [],
+    [cohort, data, sets, history?.byUser, timeZone, referenceNow],
+  );
+  const attentionRows = cohortRows.filter((r) => r.status === 'attention');
+  const quietRows = cohortRows.filter((r) => r.isQuiet);
+  const noPlanRows = cohortRows.filter((r) => !r.hasPlan);
+  const visibleCohortRows = cohortRows.filter((row) => {
+    if (cohortFilter === 'attention' && row.status !== 'attention') return false;
+    if (cohortFilter === 'quiet' && !row.isQuiet) return false;
+    if (cohortFilter === 'no-plan' && row.hasPlan) return false;
+    const q = cohortQuery.trim().toLowerCase();
+    return (
+      !q || row.person.name.toLowerCase().includes(q) || row.person.goal.toLowerCase().includes(q)
+    );
+  });
+  const topActiveCohort = [...cohortRows]
+    .filter((r) => r.activeMinutes > 0)
+    .sort((a, b) => b.activeMinutes - a.activeMinutes)
+    .slice(0, 5);
+  const topActiveMax = Math.max(1, ...topActiveCohort.map((r) => r.activeMinutes));
+
+  const filteredRecordSets =
+    recordSourceFilter === 'all'
+      ? sets
+      : sets.filter((set) => classifySource(set) === recordSourceFilter);
+  const recordSourceCounts = {
+    all: sets.length,
+    camera: sourceStats.items.find((i) => i.source === 'camera')?.sets ?? 0,
+    manual: sourceStats.items.find((i) => i.source === 'manual')?.sets ?? 0,
+    legacy: sourceStats.items.find((i) => i.source === 'legacy')?.sets ?? 0,
+  };
   const legacy = data.classes
     .filter(
       (item) =>
         item.status === 'completed' &&
-        Date.parse(item.startsAt) >= Date.now() - days * 86400000 &&
+        Date.parse(item.startsAt) >= cutoff &&
         source !== 'practice' &&
         exercise === 'all',
     )
@@ -208,13 +357,32 @@ export function TrainingProgress({
       ),
     }))
     .filter((item) => item.participants.length > 0);
+  const activeClientName =
+    client === 'all'
+      ? null
+      : client === data.user.id
+        ? 'My practice'
+        : (data.clients.find((c) => c.id === client)?.name ?? null);
+  const hasCameraCoverage =
+    coach &&
+    (totals.trackedMs > 0 || sourceStats.items.some((i) => i.source === 'camera' && i.sets > 0));
+  const resetFilters = () => {
+    setVisibleRecords(50);
+    setRecordSourceFilter('all');
+    setReferenceNow(Date.now());
+  };
+
   return (
     <div className="training-progress">
       <div className="page-heading">
         <div>
           <span className="eyebrow">TRAINING & CONSISTENCY</span>
           <h1>Insights</h1>
-          <p>Completed sets, observed movement, and coach-supported progress.</p>
+          <p>
+            {activeClientName
+              ? `Showing ${activeClientName} across the last ${days} days.`
+              : 'Completed sets, observed movement, and coach-supported progress.'}
+          </p>
         </div>
         <button
           className="button outline"
@@ -307,7 +475,10 @@ export function TrainingProgress({
           <select
             aria-label="Insights date range"
             value={days}
-            onChange={(event) => setDays(Number(event.target.value))}
+            onChange={(event) => {
+              setDays(Number(event.target.value));
+              resetFilters();
+            }}
           >
             {[7, 30, 90].map((value) => (
               <option key={value} value={value}>
@@ -319,7 +490,13 @@ export function TrainingProgress({
         {coach && (
           <label>
             Client
-            <select value={client} onChange={(event) => setClient(event.target.value)}>
+            <select
+              value={client}
+              onChange={(event) => {
+                setClient(event.target.value);
+                resetFilters();
+              }}
+            >
               <option value="all">
                 {data.permissions?.admin || data.demo ? 'All studio trainees' : 'All your trainees'}
               </option>
@@ -334,7 +511,13 @@ export function TrainingProgress({
         )}
         <label>
           Exercise
-          <select value={exercise} onChange={(event) => setExercise(event.target.value)}>
+          <select
+            value={exercise}
+            onChange={(event) => {
+              setExercise(event.target.value);
+              resetFilters();
+            }}
+          >
             <option value="all">All exercises</option>
             {displayExercises.map((item) => (
               <option value={item.id} key={item.id}>
@@ -345,7 +528,13 @@ export function TrainingProgress({
         </label>
         <label>
           Training
-          <select value={source} onChange={(event) => setSource(event.target.value)}>
+          <select
+            value={source}
+            onChange={(event) => {
+              setSource(event.target.value);
+              resetFilters();
+            }}
+          >
             <option value="all">Live & practice</option>
             <option value="live">Live coaching</option>
             <option value="practice">Saved practice</option>
@@ -390,13 +579,99 @@ export function TrainingProgress({
       >
         {tab === 'overview' && (
           <>
+            {/* Actionable summary banner tailored to coach cohort vs individual trainee */}
+            {cohort &&
+            (attentionRows.length > 0 || noPlanRows.length > 0 || quietRows.length > 0) ? (
+              <section
+                className={s.callout}
+                data-tone={attentionRows.length > 0 ? 'attention' : 'accent'}
+                aria-label="Coaching priority summary"
+              >
+                <div className={s.calloutBody}>
+                  <span className={s.calloutIcon} aria-hidden="true">
+                    {attentionRows.length > 0 ? (
+                      <AlertTriangle size={18} />
+                    ) : (
+                      <Sparkles size={18} />
+                    )}
+                  </span>
+                  <div className={s.calloutText}>
+                    <strong>
+                      {attentionRows.length > 0
+                        ? `${attentionRows.length} ${attentionRows.length === 1 ? 'trainee needs' : 'trainees need'} a check-in follow-up`
+                        : `${quietRows.length + noPlanRows.length} coaching actions open`}
+                    </strong>
+                    <span>
+                      {[
+                        attentionRows.length > 0 && 'Low energy or high soreness reported in 24h',
+                        quietRows.length > 0 && `${quietRows.length} quiet for 7 days`,
+                        noPlanRows.length > 0 && `${noPlanRows.length} without an assigned plan`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                </div>
+                <div className={s.calloutActions}>
+                  <button
+                    type="button"
+                    className="button outline"
+                    onClick={() => {
+                      setCohortFilter(
+                        attentionRows.length > 0
+                          ? 'attention'
+                          : quietRows.length > 0
+                            ? 'quiet'
+                            : 'no-plan',
+                      );
+                      setTab('detail');
+                    }}
+                  >
+                    Review trainees
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+            ) : !cohort && totals.sets > 0 ? (
+              <section className={s.callout} data-tone="accent" aria-label="Training highlight">
+                <div className={s.calloutBody}>
+                  <span className={s.calloutIcon} aria-hidden="true">
+                    <Flame size={18} />
+                  </span>
+                  <div className={s.calloutText}>
+                    <strong>
+                      {series.peakBucket
+                        ? `Most active ${series.weekly ? 'week' : 'day'}: ${series.peakBucket.label} (${series.peakBucket.totalMinutes} min)`
+                        : `${totals.completedSets} of ${totals.sets} sets reached target`}
+                    </strong>
+                    <span>
+                      {totals.trainingDays} active {totals.trainingDays === 1 ? 'day' : 'days'} in
+                      this {days}-day view
+                      {series.longestActiveRun >= 2 && !series.weekly
+                        ? ` · longest loaded run: ${series.longestActiveRun} days`
+                        : ''}
+                      {sourceStats.hasMixedSources
+                        ? ' · mixes multiple measurement sources below'
+                        : ''}
+                    </span>
+                  </div>
+                </div>
+                <div className={s.calloutActions}>
+                  <button type="button" className="button outline" onClick={() => setTab('detail')}>
+                    See exercises
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+            ) : null}
+
             <div className="progress-metrics-grid">
               <Metric
                 label={cohort ? 'Trainees with saved activity' : 'Training days'}
                 value={
                   cohort
                     ? history?.byUser
-                      ? Object.values(history.byUser).filter((s) => s.reps > 0 || s.holdMs > 0)
+                      ? Object.values(history.byUser).filter((u) => u.reps > 0 || u.holdMs > 0)
                           .length
                       : new Set(
                           sets
@@ -411,46 +686,202 @@ export function TrainingProgress({
                 label="Completed sets"
                 value={totals.completedSets}
                 detail={`${totals.sets} saved workout sets`}
+                delta={
+                  trendSplit && trendSplit.setDelta !== 0
+                    ? {
+                        text: `${trendSplit.setDelta > 0 ? '+' : ''}${trendSplit.setDelta} vs prior half`,
+                        tone: trendSplit.setDelta > 0 ? 'up' : 'down',
+                      }
+                    : null
+                }
               />
               <Metric
                 label="Active training"
                 value={`${number(totals.activeMs / 60000)} min`}
                 detail="Observed intervals; pauses excluded"
+                delta={
+                  trendSplit && trendSplit.minuteDeltaPercent !== null
+                    ? {
+                        text: `${trendSplit.minuteDeltaPercent > 0 ? '+' : ''}${trendSplit.minuteDeltaPercent}% vs prior half`,
+                        tone:
+                          trendSplit.minuteDeltaPercent > 0
+                            ? 'up'
+                            : trendSplit.minuteDeltaPercent < 0
+                              ? 'down'
+                              : 'neutral',
+                      }
+                    : null
+                }
               />
               <Metric
                 label="Targets reached"
-                value={
-                  totals.sets ? `${Math.round((totals.completedSets / totals.sets) * 100)}%` : '—'
-                }
+                value={completionPct === null ? '—' : `${completionPct}%`}
                 detail="Sets that reached their rep or hold target"
+                extra={
+                  <ProgressRing
+                    value={completionPct}
+                    label="Targets reached"
+                    tone={
+                      completionPct !== null && completionPct >= 80
+                        ? 'success'
+                        : completionPct !== null && completionPct >= 55
+                          ? 'brand'
+                          : 'warn'
+                    }
+                  />
+                }
               />
             </div>
+
             <section className="panel progress-activity" aria-labelledby="progress-activity-title">
               <div className="progress-activity-head">
                 <h2 id="progress-activity-title">Active training over time</h2>
-                <span className="microcopy">{days > 60 ? 'Weekly totals' : 'Daily totals'}</span>
+                <span className="microcopy">
+                  {series.weekly ? 'Weekly totals' : 'Daily totals'} · {timeZone}
+                </span>
               </div>
               {sets.length ? (
-                <BarChart
-                  unit="m"
-                  caption={
-                    history?.nextCursor
-                      ? `Minutes of observed training from the ${sets.length} most recent loaded sets. Load more records below to extend the chart.`
-                      : 'Minutes of observed training per period. Pauses are excluded.'
-                  }
-                  data={activitySeries(sets, days, timeZone).map((b) => ({
-                    key: b.key,
-                    label: b.label,
-                    value: b.minutes,
-                    detail: `${b.label}: ${b.minutes} min across ${b.sets} ${b.sets === 1 ? 'set' : 'sets'}`,
-                  }))}
-                />
+                <>
+                  <StackedActivityChart
+                    buckets={series.buckets}
+                    peakKey={series.peakBucket?.key}
+                    caption={
+                      isPartialWindow
+                        ? `Minutes of observed training from the ${sets.length} most recent loaded sets, split by recorded source. Load more records in the Records tab to extend the chart.`
+                        : 'Minutes of observed training per period, split by recorded source. Empty days stay zero; pauses are excluded.'
+                    }
+                  />
+                  <div className={s.activityStats}>
+                    <span>
+                      <strong>{series.activeBuckets}</strong>/{series.buckets.length} active{' '}
+                      {series.weekly ? 'weeks' : 'days'}
+                    </span>
+                    {series.avgMinutesPerActiveBucket !== null && (
+                      <span>
+                        <strong>{series.avgMinutesPerActiveBucket} min</strong> avg per active{' '}
+                        {series.weekly ? 'week' : 'day'}
+                      </span>
+                    )}
+                    {!series.weekly && series.longestActiveRun >= 2 && (
+                      <span>
+                        <strong>{series.longestActiveRun} days</strong> longest run
+                      </span>
+                    )}
+                    {isPartialWindow && (
+                      <span>Totals above cover the full window; chart reflects loaded sets.</span>
+                    )}
+                  </div>
+                  <SourceMixStrip
+                    breakdown={sourceStats}
+                    note={
+                      isPartialWindow
+                        ? `Source split reflects the ${sets.length} most recently loaded sets.`
+                        : sourceStats.hasMixedSources
+                          ? 'Camera estimates (beta), self-reported/timed logs, and older untagged records stay separated.'
+                          : undefined
+                    }
+                  />
+                </>
               ) : (
                 <p className="microcopy">
                   Saved sets will chart here once training is recorded in this period.
                 </p>
               )}
             </section>
+
+            {/* Coach-only quick views: priority trainees & camera tracking coverage */}
+            {coach && (cohort || hasCameraCoverage) && (
+              <div className={s.overviewGrid}>
+                {cohort && (
+                  <section className={`panel ${s.overviewCard}`} aria-label="Priority follow-ups">
+                    <SectionTitle
+                      title="Who needs attention"
+                      detail="Ranked by fresh check-in alerts, quiet weeks, and plan gaps"
+                      action={
+                        cohortRows.length > 0 ? (
+                          <button
+                            type="button"
+                            className="text-link"
+                            onClick={() => {
+                              setCohortFilter('all');
+                              setTab('detail');
+                            }}
+                          >
+                            All {cohortRows.length}
+                          </button>
+                        ) : undefined
+                      }
+                    />
+                    {cohortRows.filter((r) => r.reasons.length > 0).length ? (
+                      <div className={s.quickList}>
+                        {cohortRows
+                          .filter((r) => r.reasons.length > 0)
+                          .slice(0, 4)
+                          .map((row) => (
+                            <button
+                              key={row.person.id}
+                              type="button"
+                              className={s.quickItem}
+                              onClick={() => {
+                                setClient(row.person.id);
+                                resetFilters();
+                              }}
+                            >
+                              <span>
+                                <strong>{row.person.name}</strong>
+                                <small>{row.reasons.join(' · ')}</small>
+                              </span>
+                              <span className={s.statusBadge} data-status={row.status}>
+                                {COHORT_STATUS_LABEL[row.status]}
+                              </span>
+                            </button>
+                          ))}
+                      </div>
+                    ) : (
+                      <p className="microcopy">
+                        No open check-in alerts, missing plans, or quiet weeks right now.
+                      </p>
+                    )}
+                  </section>
+                )}
+                {hasCameraCoverage && (
+                  <section
+                    className={`panel ${s.overviewCard}`}
+                    aria-label="Camera tracking overview"
+                  >
+                    <SectionTitle
+                      title="Coach counting assistant"
+                      detail="Camera estimates (beta) across matching saved sets"
+                    />
+                    <div className={s.coachMetricGrid}>
+                      <div className={s.coachMetricBox}>
+                        <span>Tracking coverage</span>
+                        <strong>{number(totals.coverage, '%')}</strong>
+                        <small>Tracked / observed active time</small>
+                      </div>
+                      <div className={s.coachMetricBox}>
+                        <span>Rejected cycles</span>
+                        <strong>{totals.rejectedReps}</strong>
+                        <small>Short or different movement cycles</small>
+                      </div>
+                      <div className={s.coachMetricBox}>
+                        <span>Form estimate</span>
+                        <strong>{number(totals.form, '%')}</strong>
+                        <small>Time-weighted camera estimate</small>
+                      </div>
+                      <div className={s.coachMetricBox}>
+                        <span>Loaded volume</span>
+                        <strong>{totals.loadedSets ? `${number(totals.loadVolume)}` : '—'}</strong>
+                        <small>
+                          {totals.loadedSets ? 'kg·reps (explicit basis)' : 'No load basis logged'}
+                        </small>
+                      </div>
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+
             {!cohort && (
               <details className="panel measurement-details">
                 <summary>Measurement details</summary>
@@ -481,83 +912,260 @@ export function TrainingProgress({
                 </div>
               </details>
             )}
+
             {!!checkIns.length && (
-              <section className="panel">
+              <section className="panel" aria-label="Check-in and recovery">
                 <SectionTitle
                   title="Check-in history"
-                  detail="Latest 10 reports in the selected period"
+                  detail={`Trends from ${filteredCheckIns.length} ${filteredCheckIns.length === 1 ? 'report' : 'reports'} in the selected period${recoveryTrends.attentionCount ? ` · ${recoveryTrends.attentionCount} flagged` : ''}`}
                 />
-                {checkIns.map((entry) => (
-                  <article className="client-check-in" key={entry.id}>
-                    <strong>
-                      {coach ? `${entry.userName} · ` : ''}
-                      {dateLabel(entry.createdAt)}
-                    </strong>
-                    <span>
-                      Energy {entry.energy}/5 · Soreness {entry.soreness}/5
-                      {entry.effort === null ? '' : ` · Effort ${entry.effort}/10`}
-                    </span>
-                    <span>
-                      {entry.sleepHours === null ? '' : `Sleep ${entry.sleepHours}h`}
-                      {entry.bodyweightKg === null ? '' : ` · Bodyweight ${entry.bodyweightKg}kg`}
-                    </span>
-                    {journalSummary(entry.journal) && <span>{journalSummary(entry.journal)}</span>}
-                    {entry.note && <p>{entry.note}</p>}
-                  </article>
-                ))}
+                <ReadinessStrip trends={recoveryTrends} />
+                <details className={s.checkInDisclosure} open={checkIns.length <= 3}>
+                  <summary>
+                    Latest {checkIns.length} check-in {checkIns.length === 1 ? 'note' : 'notes'}
+                  </summary>
+                  <div className={s.checkInList}>
+                    {checkIns.map((entry) => (
+                      <article className="client-check-in" key={entry.id}>
+                        <div className={s.checkInRowHead}>
+                          <strong>
+                            {coach ? `${entry.userName} · ` : ''}
+                            {dateLabel(entry.createdAt)}
+                          </strong>
+                          <div className={s.checkInDots}>
+                            <span className={s.checkInMetricPair}>
+                              Energy {entry.energy}/5
+                              <DotScale
+                                value={entry.energy}
+                                label="Energy"
+                                tone={
+                                  entry.energy >= 4 ? 'good' : entry.energy <= 2 ? 'alert' : 'warn'
+                                }
+                              />
+                            </span>
+                            <span className={s.checkInMetricPair}>
+                              Soreness {entry.soreness}/5
+                              <DotScale
+                                value={entry.soreness}
+                                label="Soreness"
+                                tone={
+                                  entry.soreness >= 4
+                                    ? 'alert'
+                                    : entry.soreness === 3
+                                      ? 'warn'
+                                      : 'good'
+                                }
+                              />
+                            </span>
+                          </div>
+                        </div>
+                        <span>
+                          {entry.effort === null ? '' : `Effort ${entry.effort}/10`}
+                          {entry.sleepHours === null
+                            ? ''
+                            : `${entry.effort !== null ? ' · ' : ''}Sleep ${entry.sleepHours}h`}
+                          {entry.bodyweightKg === null
+                            ? ''
+                            : `${entry.effort !== null || entry.sleepHours !== null ? ' · ' : ''}Bodyweight ${entry.bodyweightKg}kg`}
+                        </span>
+                        {journalSummary(entry.journal) && (
+                          <span>{journalSummary(entry.journal)}</span>
+                        )}
+                        {entry.note && <p>{entry.note}</p>}
+                      </article>
+                    ))}
+                  </div>
+                </details>
               </section>
             )}
           </>
         )}
+
         {tab === 'detail' && (
           <>
             {cohort && (
-              <section className="panel">
-                <SectionTitle
-                  title="Trainee training progress"
-                  detail="Select a trainee to review their exercises and saved sets"
-                />
-                <div className="trainee-progress-list">
-                  {data.clients.map((person) => {
-                    const summary =
-                      history?.byUser?.[person.id] ??
-                      summarizeWorkouts(
-                        sets.filter((set) => set.userId === person.id),
-                        timeZone,
+              <>
+                {topActiveCohort.length > 0 && (
+                  <section className="panel" aria-label="Active training comparison">
+                    <SectionTitle
+                      title="Active time by trainee"
+                      detail={`Top ${topActiveCohort.length} in the last ${days} days · select to inspect`}
+                    />
+                    <div className={s.miniBarList}>
+                      {topActiveCohort.map((row) => (
+                        <button
+                          key={row.person.id}
+                          type="button"
+                          className={s.miniBarRow}
+                          onClick={() => {
+                            setClient(row.person.id);
+                            resetFilters();
+                          }}
+                        >
+                          <span>{row.person.name}</span>
+                          <span className={s.miniBarTrack} aria-hidden="true">
+                            <span
+                              className={s.miniBarFill}
+                              style={{
+                                width: `${Math.max(4, (row.activeMinutes / topActiveMax) * 100)}%`,
+                              }}
+                            />
+                          </span>
+                          <b>{row.activeMinutes} min</b>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                <section className="panel">
+                  <SectionTitle
+                    title="Trainee training progress"
+                    detail="Select a trainee to review their exercises and saved sets"
+                  />
+                  {!!data.clients.length && (
+                    <div className={s.chipBar}>
+                      <div className={s.chipGroup} role="group" aria-label="Filter trainees">
+                        {(
+                          [
+                            ['all', 'All', cohortRows.length],
+                            ['attention', 'Alerts', attentionRows.length],
+                            ['quiet', 'Quiet 7d', quietRows.length],
+                            ['no-plan', 'No plan', noPlanRows.length],
+                          ] as const
+                        ).map(([id, label, count]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            className={s.chip}
+                            aria-pressed={cohortFilter === id}
+                            onClick={() => setCohortFilter(id)}
+                          >
+                            {label} <span className={s.chipCount}>{count}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="search"
+                        className={s.cohortSearch}
+                        aria-label="Search trainees"
+                        placeholder="Search name or goal…"
+                        value={cohortQuery}
+                        onChange={(e) => setCohortQuery(e.target.value)}
+                      />
+                    </div>
+                  )}
+                  <div className="trainee-progress-list">
+                    {visibleCohortRows.map((row) => {
+                      const hasLoadedSources =
+                        row.sourceCounts.camera +
+                          row.sourceCounts.manual +
+                          row.sourceCounts.legacy >
+                        0;
+                      return (
+                        <button
+                          className={s.cohortRow}
+                          key={row.person.id}
+                          onClick={() => {
+                            setClient(row.person.id);
+                            resetFilters();
+                          }}
+                        >
+                          <div className={s.cohortPerson}>
+                            <div className={s.cohortNameLine}>
+                              <strong>{row.person.name}</strong>
+                              <span className={s.statusBadge} data-status={row.status}>
+                                {COHORT_STATUS_LABEL[row.status]}
+                              </span>
+                            </div>
+                            <span className={s.cohortSub}>
+                              {row.reasons.length
+                                ? row.reasons.join(' · ')
+                                : row.recentCheckIn
+                                  ? `Checked in · Energy ${row.recentCheckIn.energy}/5 · Soreness ${row.recentCheckIn.soreness}/5`
+                                  : row.lastTrainingAt
+                                    ? `Last saved set ${dateLabel(row.lastTrainingAt)}`
+                                    : row.person.goal}
+                            </span>
+                            {hasLoadedSources && (
+                              <span className={s.tagRow}>
+                                {(['camera', 'manual', 'legacy'] as MeasurementBucket[])
+                                  .filter((k) => row.sourceCounts[k] > 0)
+                                  .map((k) => (
+                                    <span key={k} className={s.sourceTag} data-source={k}>
+                                      {SOURCE_META[k].shortLabel} {row.sourceCounts[k]}
+                                    </span>
+                                  ))}
+                              </span>
+                            )}
+                          </div>
+                          <div className={s.cohortProgress}>
+                            <span>
+                              <strong>{row.completedSets}</strong>/{row.totalSets} sets on target
+                            </span>
+                            <MiniProgressBar
+                              value={row.completionRate}
+                              label={`${row.person.name} target completion`}
+                            />
+                          </div>
+                          <div className={s.cohortActivity}>
+                            <strong>{row.activeMinutes} min</strong>
+                            <span>
+                              {row.trainingDays} {row.trainingDays === 1 ? 'day' : 'days'}
+                            </span>
+                          </div>
+                          <span className="text-link">View progress</span>
+                        </button>
                       );
-                    return (
-                      <button
-                        className="trainee-progress-row"
-                        key={person.id}
-                        onClick={() => setClient(person.id)}
-                      >
-                        <strong>{person.name}</strong>
-                        <span>{summary.completedSets} completed sets</span>
-                        <span>{summary.trainingDays} training days</span>
-                        <span className="text-link">View progress</span>
-                      </button>
-                    );
-                  })}
-                  {!data.clients.length && <p>Invite trainees to begin tracking their progress.</p>}
-                </div>
-              </section>
+                    })}
+                    {!data.clients.length && (
+                      <p>Invite trainees to begin tracking their progress.</p>
+                    )}
+                    {!!data.clients.length && !visibleCohortRows.length && (
+                      <p className="microcopy">No trainees match the current filter or search.</p>
+                    )}
+                  </div>
+                </section>
+              </>
             )}
             {!cohort &&
               (sets.length ? (
                 <section className="panel">
                   <SectionTitle
                     title="Exercise breakdown"
-                    detail="Totals include every saved set. Measurements come from the newest rule version."
+                    detail="Totals include every saved set. Measurements stay strictly within the same rule version."
                   />
                   <div className="exercise-progress-grid">
                     {exerciseGroups.map((group) => {
                       const summary = group.current.summary;
+                      const pct = targetRate(group.completedSets, group.sets);
+                      const trend = exerciseTrend(sets, group.exercise, group.current.version);
+                      const displayName =
+                        displayExercises.find((item) => item.id === group.exercise)?.name ??
+                        group.current.name;
+                      const showQualityTrend =
+                        coach &&
+                        (trend.qualityValues.some((v) => v !== null) ||
+                          group.current.recentQuality.length > 0);
+                      const qualitySeries = trend.qualityValues.some((v) => v !== null)
+                        ? trend.qualityValues
+                        : group.current.recentQuality;
                       return (
                         <article key={group.exercise} className="exercise-progress-card">
-                          <h3>
-                            {displayExercises.find((item) => item.id === group.exercise)?.name ??
-                              group.current.name}
-                          </h3>
+                          <div className={s.exerciseHead}>
+                            <h3>{displayName}</h3>
+                            <div className={s.tagRow}>
+                              {trend.sources.map((src) => (
+                                <span key={src} className={s.sourceTag} data-source={src}>
+                                  {SOURCE_META[src].shortLabel}
+                                </span>
+                              ))}
+                              {trend.correctedCount > 0 && (
+                                <span className={s.correctedTag}>
+                                  {trend.correctedCount} corrected
+                                </span>
+                              )}
+                            </div>
+                          </div>
                           <div className="exercise-progress-values">
                             <span>
                               <strong>{group.reps || `${Math.round(group.holdMs / 1000)}s`}</strong>
@@ -567,32 +1175,114 @@ export function TrainingProgress({
                               {group.completedSets}/{group.sets} targets reached
                             </span>
                           </div>
-                          <dl>
-                            <div>
-                              <dt>Quality</dt>
-                              <dd>{number(summary.quality, ' /100')}</dd>
+                          <div className={s.exerciseMeter}>
+                            <MiniProgressBar
+                              value={pct}
+                              label={`${displayName} target completion`}
+                            />
+                            <span>
+                              {pct === null ? '—' : `${pct}%`} hit target
+                              {trend.bestAmount !== null
+                                ? ` · best set: ${trend.bestAmount}${trend.hold ? 's' : ' reps'}`
+                                : ''}
+                            </span>
+                          </div>
+                          {coach ? (
+                            <dl>
+                              <div>
+                                <dt>Quality</dt>
+                                <dd>{number(summary.quality, ' /100')}</dd>
+                              </div>
+                              <div>
+                                <dt>Range</dt>
+                                <dd>{number(summary.range, '°')}</dd>
+                              </div>
+                              <div>
+                                <dt>Rep tempo</dt>
+                                <dd>{number(summary.tempo, 's')}</dd>
+                              </div>
+                              <div>
+                                <dt>Form</dt>
+                                <dd>{number(summary.form, ' /100')}</dd>
+                              </div>
+                            </dl>
+                          ) : (
+                            <dl>
+                              <div>
+                                <dt>Active time</dt>
+                                <dd>{number(summary.activeMs / 60000, ' min')}</dd>
+                              </div>
+                              <div>
+                                <dt>Training days</dt>
+                                <dd>{summary.trainingDays}</dd>
+                              </div>
+                              <div>
+                                <dt>Best set</dt>
+                                <dd>
+                                  {trend.bestAmount === null
+                                    ? '—'
+                                    : `${trend.bestAmount}${trend.hold ? 's' : ' reps'}`}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Load volume</dt>
+                                <dd>
+                                  {summary.loadedSets
+                                    ? `${number(summary.loadVolume)} kg·reps`
+                                    : '—'}
+                                </dd>
+                              </div>
+                            </dl>
+                          )}
+
+                          {trend.points.length >= 2 && (
+                            <div className={s.sparkStack}>
+                              <SparkLine
+                                label={
+                                  trend.hold
+                                    ? 'Hold duration (loaded sets)'
+                                    : 'Reps per set (loaded sets)'
+                                }
+                                values={trend.outputValues}
+                                unit={trend.hold ? 's' : ''}
+                                color="var(--data-blue)"
+                                minBound={0}
+                              />
+                              {trend.hasLoadVolume && (
+                                <SparkLine
+                                  label="Load volume (explicit basis)"
+                                  values={trend.volumeValues}
+                                  unit=" kg·r"
+                                  color="var(--brand)"
+                                  minBound={0}
+                                />
+                              )}
+                              {showQualityTrend && (
+                                <SparkLine
+                                  label={`Camera quality (${group.current.version})`}
+                                  values={qualitySeries}
+                                  unit="%"
+                                  color="var(--success)"
+                                  minBound={0}
+                                  maxBound={100}
+                                />
+                              )}
                             </div>
-                            <div>
-                              <dt>Range</dt>
-                              <dd>{number(summary.range, '°')}</dd>
-                            </div>
-                            <div>
-                              <dt>Rep tempo</dt>
-                              <dd>{number(summary.tempo, 's')}</dd>
-                            </div>
-                            <div>
-                              <dt>Form</dt>
-                              <dd>{number(summary.form, ' /100')}</dd>
-                            </div>
-                          </dl>
+                          )}
+
                           <small>
-                            Measured with {group.current.version} · {summary.rejectedReps} rejected
-                            cycles
+                            {coach
+                              ? `Measured with ${group.current.version} · ${summary.rejectedReps} rejected cycles`
+                              : `Rule ${group.current.version} · missing values stay unavailable`}
                           </small>
-                          {!!group.current.recentQuality.length && (
-                            <p className="microcopy">
-                              Recent set quality: {group.current.recentQuality.join(' → ')}
-                            </p>
+                          {!coach && trend.hasCameraScores && (
+                            <details className={s.cameraDetails}>
+                              <summary>Historical camera estimates</summary>
+                              <p className="microcopy">
+                                Quality {number(summary.quality, ' /100')} · Range{' '}
+                                {number(summary.range, '°')} · Tempo {number(summary.tempo, 's')}
+                              </p>
+                            </details>
                           )}
                           {!!group.earlier.length && (
                             <details className="exercise-progress-earlier">
@@ -634,16 +1324,49 @@ export function TrainingProgress({
               ))}
           </>
         )}
+
         {tab === 'records' && (
           <>
             {sets.length ? (
               <section className="panel">
                 <SectionTitle
                   title="Recent workout sets"
-                  detail={`Showing ${Math.min(visibleRecords, sets.length)} of ${totals.sets} records in this view · ${timeZone}`}
+                  detail={`Showing ${Math.min(visibleRecords, filteredRecordSets.length)} of ${recordSourceFilter === 'all' ? totals.sets : filteredRecordSets.length} ${recordSourceFilter === 'all' ? 'records in this view' : `loaded ${SOURCE_META[recordSourceFilter].shortLabel.toLowerCase()} records`} · ${timeZone}`}
                 />
+                {sourceStats.hasMixedSources && (
+                  <div className={s.chipBar}>
+                    <div className={s.chipGroup} role="group" aria-label="Filter records by source">
+                      {(
+                        [
+                          ['all', 'All loaded', recordSourceCounts.all],
+                          ['camera', 'Camera beta', recordSourceCounts.camera],
+                          ['manual', 'Manual & timed', recordSourceCounts.manual],
+                          ['legacy', 'Legacy', recordSourceCounts.legacy],
+                        ] as const
+                      )
+                        .filter(([id, , count]) => id === 'all' || count > 0)
+                        .map(([id, label, count]) => (
+                          <button
+                            key={id}
+                            type="button"
+                            className={s.chip}
+                            aria-pressed={recordSourceFilter === id}
+                            onClick={() => {
+                              setRecordSourceFilter(id);
+                              setVisibleRecords(50);
+                            }}
+                          >
+                            {label} <span className={s.chipCount}>{count}</span>
+                          </button>
+                        ))}
+                    </div>
+                    {isPartialWindow && (
+                      <span className="microcopy">Filters loaded records only</span>
+                    )}
+                  </div>
+                )}
                 <div className="workout-record-list">
-                  {sets.slice(0, visibleRecords).map((set) => (
+                  {filteredRecordSets.slice(0, visibleRecords).map((set) => (
                     <WorkoutRecord
                       key={set.id}
                       set={set}
@@ -652,8 +1375,11 @@ export function TrainingProgress({
                       onCorrected={() => setHistoryRevision((n) => n + 1)}
                     />
                   ))}
+                  {!filteredRecordSets.length && (
+                    <p className="microcopy">No loaded records match this measurement source.</p>
+                  )}
                 </div>
-                {sets.length > visibleRecords && (
+                {filteredRecordSets.length > visibleRecords && (
                   <button
                     className="button outline"
                     onClick={() => setVisibleRecords((count) => count + 50)}
@@ -756,13 +1482,14 @@ export function TrainingProgress({
         )}
       </div>
       <p className="microcopy">
-        Camera scores estimate visible movement. Load and check-ins are self-reported. Missing
-        measurements stay unavailable. History totals include every matching saved set. Load more to
-        browse earlier records.
+        Camera scores estimate visible movement (beta). Manual and timed sets stay separated from
+        camera records and older untagged history. Missing measurements stay unavailable. History
+        totals include every matching saved set. Load more to browse earlier records.
       </p>
     </div>
   );
 }
+
 function WorkoutRecord({
   set,
   date,
@@ -778,13 +1505,20 @@ function WorkoutRecord({
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
   const hold = set.targetUnit === 'seconds' || isHoldExercise(set.exercise);
+  const src = classifySource(set);
   return (
     <article className="workout-record">
       <div>
         <strong>{set.exerciseLabel ?? exerciseName(set.exercise)}</strong>
-        <span>
-          {coach ? `${set.userName} · ` : ''}
-          {set.classTitle ?? 'Practice'} · {date}
+        <span className={s.recordMeta}>
+          <span>
+            {coach ? `${set.userName} · ` : ''}
+            {set.classTitle ?? 'Practice'} · {date}
+          </span>
+          <span className={s.sourceTag} data-source={src}>
+            {sourceBadgeText(set)}
+          </span>
+          {set.correction && <span className={s.correctedTag}>Corrected</span>}
         </span>
       </div>
       <div>
@@ -796,14 +1530,14 @@ function WorkoutRecord({
       </div>
       <div>
         <strong>
-          {set.measurementSource === 'manual' || set.measurementSource === 'timer'
+          {src === 'manual'
             ? 'Reported'
             : showsRepTempo(set.ruleVersion)
               ? `${number(set.repSeconds, 's')}`
               : number(hold ? set.formScore : set.qualityScore, ' /100')}
         </strong>
         <span>
-          {set.measurementSource === 'manual' || set.measurementSource === 'timer'
+          {src === 'manual'
             ? 'Manual tracking'
             : showsRepTempo(set.ruleVersion)
               ? 'Rep tempo'
@@ -825,7 +1559,10 @@ function WorkoutRecord({
           Range {number(set.rangeDegrees, '°')} · rep tempo {number(set.repSeconds, 's')} · load{' '}
           {number(set.loadKg, 'kg')}
         </p>
-        <p>{set.ruleVersion} · Missing measurements remain unavailable.</p>
+        <p>
+          Source: {SOURCE_META[src].label} · {set.ruleVersion} · Missing measurements remain
+          unavailable.
+        </p>
         {set.armMode && (
           <p>
             {limbModeLabel(set.exercise, set.armMode)} · Left {set.arms?.left.reps ?? '—'} · Right{' '}
@@ -834,7 +1571,10 @@ function WorkoutRecord({
         )}
         <p>Load basis: {set.loadBasis ?? 'unspecified · excluded from volume estimates'}</p>
         {set.correction && (
-          <p>Corrected result · {set.correction.reason}. Original measurements are retained.</p>
+          <p>
+            Corrected result · {set.correction.reason}. Original measurements (
+            {set.originalReps ?? set.reps} reps) are retained.
+          </p>
         )}
         <button className="text-link" onClick={() => setEditing(!editing)}>
           {editing ? 'Cancel correction' : 'Correct this result'}
@@ -894,6 +1634,7 @@ function WorkoutRecord({
     </article>
   );
 }
+
 export function ClientCoaching({
   client,
   data,
@@ -921,22 +1662,29 @@ export function ClientCoaching({
   const [message, setMessage] = useState('');
   return (
     <div className="client-coaching">
-      <div className="client-training-summary">
-        <span>
-          <CheckCircle2 size={16} />
-          {insight.completedSetsThisWeek} completed sets in 7 days
-        </span>
-        <span>
-          <Timer size={16} />
-          Last activity:{' '}
-          {insight.lastTrainingAt ? dateLabel(insight.lastTrainingAt) : 'No saved sets'}
-        </span>
-        <span>
-          <Activity size={16} />
-          {insight.recentCheckIn
-            ? `Energy ${insight.recentCheckIn.energy}/5 · Soreness ${insight.recentCheckIn.soreness}/5`
-            : 'No check-in in 24 hours'}
-        </span>
+      <div className={s.coachingCards}>
+        <div className={s.coachingCard}>
+          <span className={s.coachingCardHead}>
+            <CheckCircle2 size={14} aria-hidden="true" /> 7-day completed sets
+          </span>
+          <strong>{insight.completedSetsThisWeek}</strong>
+        </div>
+        <div className={s.coachingCard}>
+          <span className={s.coachingCardHead}>
+            <Timer size={14} aria-hidden="true" /> Last saved activity
+          </span>
+          <strong>{insight.lastTrainingAt ? dateLabel(insight.lastTrainingAt) : 'None yet'}</strong>
+        </div>
+        <div className={s.coachingCard}>
+          <span className={s.coachingCardHead}>
+            <Activity size={14} aria-hidden="true" /> Check-in (24h)
+          </span>
+          <strong>
+            {insight.recentCheckIn
+              ? `E ${insight.recentCheckIn.energy}/5 · S ${insight.recentCheckIn.soreness}/5`
+              : 'Not reported'}
+          </strong>
+        </div>
       </div>
       <button className="button outline" onClick={onProgress}>
         View training progress
@@ -1000,14 +1748,35 @@ export function ClientCoaching({
       {entries.length ? (
         entries.map((entry) => (
           <article className="client-check-in" key={entry.id}>
-            <strong>{dateLabel(entry.createdAt)}</strong>
+            <div className={s.checkInRowHead}>
+              <strong>{dateLabel(entry.createdAt)}</strong>
+              <div className={s.checkInDots}>
+                <span className={s.checkInMetricPair}>
+                  Energy {entry.energy}/5
+                  <DotScale
+                    value={entry.energy}
+                    label="Energy"
+                    tone={entry.energy >= 4 ? 'good' : entry.energy <= 2 ? 'alert' : 'warn'}
+                  />
+                </span>
+                <span className={s.checkInMetricPair}>
+                  Soreness {entry.soreness}/5
+                  <DotScale
+                    value={entry.soreness}
+                    label="Soreness"
+                    tone={entry.soreness >= 4 ? 'alert' : entry.soreness === 3 ? 'warn' : 'good'}
+                  />
+                </span>
+              </div>
+            </div>
             <span>
-              Energy {entry.energy}/5 · Soreness {entry.soreness}/5
-              {entry.effort ? ` · Effort ${entry.effort}/10` : ''}
-            </span>
-            <span>
-              {entry.sleepHours !== null ? `${entry.sleepHours}h sleep` : ''}
-              {entry.bodyweightKg !== null ? ` · ${entry.bodyweightKg}kg` : ''}
+              {entry.effort ? `Effort ${entry.effort}/10` : ''}
+              {entry.sleepHours !== null
+                ? `${entry.effort ? ' · ' : ''}${entry.sleepHours}h sleep`
+                : ''}
+              {entry.bodyweightKg !== null
+                ? `${entry.effort || entry.sleepHours !== null ? ' · ' : ''}${entry.bodyweightKg}kg`
+                : ''}
             </span>
             {journalSummary(entry.journal) && <span>{journalSummary(entry.journal)}</span>}
             {entry.note && <p>{entry.note}</p>}

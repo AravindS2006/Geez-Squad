@@ -6,17 +6,89 @@
   border-radius: var(--radius-lg);
   font-size: var(--fs-sm);
 }
-.plan summary {
+.plan > summary {
   cursor: pointer;
   min-height: 44px;
-  line-height: 44px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 6px 0;
   font-size: var(--fs-base);
   font-weight: 600;
+  list-style-position: inside;
+}
+.summaryBadge {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.summaryBadge[data-has-plan='true'] {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+.summaryDirty {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--warning);
 }
 .plan p {
   line-height: 1.55;
   color: var(--text-2);
   margin: 0 0 10px;
+}
+.adherence {
+  padding: 14px;
+  margin: 10px 0 12px;
+  background: var(--surface-app);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 8px;
+}
+.adherenceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.adherenceHead strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+.adherenceHead span {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+.progress {
+  height: 8px;
+  width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  border-radius: var(--radius-full);
+  transition: width var(--dur-fast) var(--ease);
+}
+.adherenceNote {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.adherenceWarn {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--warning);
 }
 .days,
 .toolbar {
@@ -27,26 +99,197 @@
   margin: 12px 0;
 }
 .days button {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 44px;
   min-width: 44px;
+  padding: 6px 4px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text-1);
   font-weight: 600;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  border: 1px solid transparent;
+}
+.days button small {
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  color: var(--text-2);
+  line-height: 1.1;
 }
 .days button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--brand);
+  border-color: var(--brand);
+}
+.days button[aria-pressed='true'] small {
+  color: var(--brand);
 }
 .toolbar h3 {
   margin-right: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.toolbar h3 small {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-2);
 }
 .toolbar label {
   display: flex;
   gap: 6px;
   align-items: center;
   min-height: 44px;
+}
+.schedule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.estimateCard {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-app);
+}
+.estimateHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.estimateHead strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+.estimateHead span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.estimateBar {
+  display: flex;
+  height: 8px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background: var(--surface-3);
+}
+.estimateBar i {
+  display: block;
+  height: 100%;
+}
+.estimateBar i[data-macro='protein'] {
+  background: var(--data-green);
+}
+.estimateBar i[data-macro='carbs'] {
+  background: var(--data-amber);
+}
+.estimateBar i[data-macro='fat'] {
+  background: var(--data-violet);
+}
+.estimatePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: var(--fs-xs);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.estimateTargets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.estimateTargetPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-1);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.estimateWarn {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-1);
+  padding: 6px 10px;
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-sm);
+  background: var(--warm-soft);
+}
+.schedule li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--info-soft);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.tools {
+  margin: 10px 0 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-app);
+}
+.tools summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+.toolRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 10px 0;
+}
+.toolRow label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.toolRow select {
+  min-width: 0;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  min-height: 44px;
+  border: 1px solid var(--border-2);
+  background: var(--surface-1);
+  font-weight: 400;
+}
+.toolNote {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
 }
 .grid {
   display: grid;
@@ -59,12 +302,55 @@
   gap: 10px;
   padding: 14px;
   background: var(--surface-app);
+  border: 1px solid var(--border-1);
   border-radius: var(--radius-md);
+  min-width: 0;
+}
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cardHead strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.statusPill[data-status='confirmed'] {
+  background: var(--accent-soft);
+  color: var(--success);
+}
+.statusPill[data-status='planChanged'] {
+  background: var(--warm-soft);
+  color: var(--text-1);
+  border: 1px solid var(--warning);
+}
+.timeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.timeRow label {
+  flex: 1 1 140px;
 }
 .grid label {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   font-weight: 600;
+  min-width: 0;
 }
 .grid input,
 .grid select {
@@ -76,4 +362,49 @@
   border: 1px solid var(--border-2);
   background: var(--surface-1);
   font-weight: 400;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: auto;
+}
+.actions button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.meta {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.shopping {
+  margin-top: 12px;
+}
+.shopping summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.plan :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .plan {
+    padding: 10px 14px;
+  }
+  .days {
+    gap: 4px;
+  }
+  .days button {
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: var(--fs-xs);
+  }
 }

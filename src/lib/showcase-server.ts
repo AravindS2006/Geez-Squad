@@ -24,9 +24,11 @@ const entrySelect = {
  * The studio whose showcase the public landing page shows: `LANDING_STUDIO_ID` when set,
  * otherwise the oldest active studio (the Geez Squad studio on a single-studio deployment).
  */
-export async function landingStudioId(): Promise<string | null> {
+export async function landingStudioId(
+  client: Pick<typeof db, 'studio'> = db,
+): Promise<string | null> {
   const configured = process.env.LANDING_STUDIO_ID?.trim();
-  const studio = await db.studio.findFirst({
+  const studio = await client.studio.findFirst({
     where: { status: 'active', ...(configured ? { id: configured } : {}) },
     orderBy: { createdAt: 'asc' },
     select: { id: true },
@@ -34,8 +36,12 @@ export async function landingStudioId(): Promise<string | null> {
   return studio?.id ?? null;
 }
 
-export async function loadShowcaseEntries(studioId: string, publishedOnly: boolean) {
-  const rows = await db.showcaseEntry.findMany({
+export async function loadShowcaseEntries(
+  studioId: string,
+  publishedOnly: boolean,
+  client: Pick<typeof db, 'showcaseEntry'> = db,
+) {
+  const rows = await client.showcaseEntry.findMany({
     where: { studioId, ...(publishedOnly ? { published: true } : {}) },
     orderBy: [{ kind: 'asc' }, { position: 'asc' }, { createdAt: 'asc' }],
     select: entrySelect,

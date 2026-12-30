@@ -100,7 +100,14 @@ test('a trainee on a phone sees their own camera as the main view during a live 
 
     await page.setViewportSize({ width: 390, height: 844 });
     await addPoseFixture(page);
-    await page.goto(`/studio/${session.id}`);
+    // First visit of the day. A live session takes precedence over the automatic journal.
+    await page.goto('/app');
+    const join = page.getByRole('button', { name: 'Join session', exact: true });
+    await expect(join).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('dialog', { name: 'Daily check-in' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Update my check-in' })).toBeVisible();
+    await join.click();
+    await expect(page).toHaveURL(`/studio/${session.id}`);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
     // Live rooms hide the pose badge from trainees; wait on the analyzer's tracking state.
     await expect(page.locator('.camera-analyzer[data-pose-tracked="true"]')).toBeVisible();

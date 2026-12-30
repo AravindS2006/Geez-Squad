@@ -1,0 +1,656 @@
+/*
+ * Unified public header, /explore sub-navigation and accessible mobile route chooser.
+ * Consumes the landing theme tokens (--lx-*) so light and dark modes stay cohesive across
+ * /, /quests, /explore, /coaches and /scan without overriding global app styles.
+ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--lx-bg) 92%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--lx-line-2);
+}
+
+:global([data-motion='lite']) .header {
+  background: var(--lx-bg);
+  backdrop-filter: none;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) 10px
+    max(var(--pad), env(safe-area-inset-left));
+}
+
+.brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--lx-text);
+  text-decoration: none;
+}
+
+.brand > span {
+  --dot: 16px;
+}
+
+.desktopNav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto;
+}
+
+.navLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--lx-muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.navLink:hover {
+  color: var(--lx-text);
+  background: var(--lx-glass-2);
+}
+
+.navLink[aria-current='page'] {
+  color: var(--lx-text);
+}
+
+.navLink[aria-current='page']::after {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lx-lime-ink);
+  content: '';
+}
+
+:global([data-landing-theme='dark']) .navLink[aria-current='page']::after {
+  background: var(--lx-lime);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.loginLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-full);
+  color: var(--lx-text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.loginLink:hover {
+  background: var(--lx-glass-2);
+  border-color: var(--lx-text);
+}
+
+.header :is(a, button):focus-visible,
+.drawer :is(a, button):focus-visible,
+.subNav :is(a, button):focus-visible,
+.contextBar a:focus-visible {
+  outline: 3px solid var(--lx-text);
+  outline-offset: 2px;
+}
+
+:global([data-landing-theme='dark']) .header :is(a, button):focus-visible,
+:global([data-landing-theme='dark']) .drawer :is(a, button):focus-visible,
+:global([data-landing-theme='dark']) .subNav :is(a, button):focus-visible,
+:global([data-landing-theme='dark']) .contextBar a:focus-visible {
+  outline-color: var(--lx-lime);
+}
+
+.loginShort {
+  display: none;
+}
+
+/* display: contents keeps TrialDialog independent from responsive hiding of its trigger button. */
+.trialHost {
+  display: contents;
+}
+
+.trialButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--lx-lime);
+  color: var(--lx-ink);
+  font: 800 var(--fs-xs) / 1 var(--font-brand);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.trialButton:hover {
+  transform: translateY(-1px);
+  background: var(--lx-text);
+  color: var(--lx-bg);
+}
+
+.menuButton {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-full);
+  background: var(--lx-text);
+  color: var(--lx-bg);
+  font: 700 var(--fs-xs) / 1 var(--font-brand);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.menuButton:hover {
+  background: var(--lx-lime);
+  color: var(--lx-ink);
+  border-color: var(--lx-lime);
+}
+
+/* ---------- /explore secondary view switcher ---------- */
+.subNav {
+  border-bottom: 1px solid var(--lx-line);
+  background: var(--lx-bg-2);
+}
+
+.subNavInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 8px max(var(--pad), env(safe-area-inset-right)) 8px
+    max(var(--pad), env(safe-area-inset-left));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subNavInner::-webkit-scrollbar {
+  display: none;
+}
+
+.subNavLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-full);
+  background: var(--lx-card);
+  color: var(--lx-muted);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.subNavLink:hover {
+  color: var(--lx-text);
+  border-color: var(--lx-text);
+}
+
+.subNavLink[aria-current='page'] {
+  background: var(--lx-text);
+  color: var(--lx-bg);
+  border-color: var(--lx-text);
+}
+
+/* ---------- Directory / tool context bar on /coaches and /scan ---------- */
+.contextBar {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 12px max(var(--pad), env(safe-area-inset-right)) 0
+    max(var(--pad), env(safe-area-inset-left));
+}
+
+.contextLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--lx-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.contextLink:hover {
+  color: var(--lx-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Accessible mobile route chooser dialog ---------- */
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(420px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: transparent;
+  color: var(--lx-text);
+  overflow: visible;
+}
+
+.drawer::backdrop {
+  background: rgb(6 6 8 / 62%);
+  backdrop-filter: blur(5px);
+}
+
+:global([data-motion='lite']) .drawer::backdrop {
+  backdrop-filter: none;
+}
+
+.drawerSurface {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--lx-bg);
+  color: var(--lx-text);
+  border-left: 1px solid var(--lx-line-2);
+  box-shadow: var(--shadow-3);
+  animation: drawerSlide var(--dur) var(--ease) both;
+}
+
+@keyframes drawerSlide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.drawerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 14px 18px;
+  border-bottom: 1px solid var(--lx-line-2);
+}
+
+.drawerBrand {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.drawerTitle {
+  margin: 0;
+  font-family: var(--font-brand);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lx-text);
+}
+
+.closeButton {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: 50%;
+  background: var(--lx-card);
+  color: var(--lx-text);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: var(--lx-text);
+  color: var(--lx-bg);
+  border-color: var(--lx-text);
+}
+
+.drawerBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding: 16px max(18px, env(safe-area-inset-right)) 18px 18px;
+}
+
+.routeList {
+  display: grid;
+  gap: 8px;
+}
+
+.routeCard {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-md);
+  background: var(--lx-card);
+  color: var(--lx-text);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.routeCard:hover {
+  border-color: var(--lx-text);
+}
+
+.routeCard[aria-current='page'] {
+  border-color: var(--lx-lime-ink);
+  background: color-mix(in srgb, var(--lx-lime) 14%, var(--lx-card));
+}
+
+:global([data-landing-theme='dark']) .routeCard[aria-current='page'] {
+  border-color: var(--lx-lime);
+}
+
+.routeIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--lx-lime) 18%, transparent);
+  color: var(--lx-lime-ink);
+}
+
+.routeCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.routeCopy strong {
+  font-size: var(--fs-base);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.routeCopy small {
+  font-size: var(--fs-xs);
+  color: var(--lx-muted);
+  line-height: 1.35;
+}
+
+.routeArrow {
+  color: var(--lx-muted);
+  flex-shrink: 0;
+}
+
+.toolsBlock {
+  display: grid;
+  gap: 10px;
+}
+
+.groupLabel {
+  margin: 0;
+  font-size: var(--fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lx-muted);
+}
+
+.toolsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.toolPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--lx-line-2);
+  border-radius: var(--radius-sm);
+  background: var(--lx-bg-2);
+  color: var(--lx-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  line-height: 1.25;
+}
+
+.toolPill:hover {
+  border-color: var(--lx-text);
+  background: var(--lx-card);
+}
+
+.drawerFoot {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) 18px;
+  border-top: 1px solid var(--lx-line-2);
+  background: var(--lx-bg-2);
+}
+
+.drawerTrial,
+.drawerLogin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  font: 800 var(--fs-xs) / 1 var(--font-brand);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.drawerTrial {
+  border: 0;
+  background: var(--lx-lime);
+  color: var(--lx-ink);
+}
+
+.drawerLogin {
+  border: 1px solid var(--lx-line-2);
+  background: var(--lx-card);
+  color: var(--lx-text);
+}
+
+.drawerNote {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+  color: var(--lx-muted);
+  text-align: center;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1023px) {
+  .desktopNav {
+    display: none;
+  }
+
+  .menuButton {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 719px) {
+  .inner {
+    gap: 8px;
+    padding-block: max(8px, env(safe-area-inset-top)) 8px;
+  }
+
+  .brand > span {
+    --dot: 14px;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .trialButton {
+    display: none;
+  }
+
+  .loginLink {
+    padding: 0 12px;
+    font-size: var(--fs-xs);
+  }
+
+  .menuButton {
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 479px) {
+  .loginFull {
+    display: none;
+  }
+
+  .loginShort {
+    display: inline;
+  }
+}
+
+@media (max-width: 365px) {
+  .inner {
+    gap: 6px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+
+  .brand > span {
+    --dot: 12px;
+  }
+
+  .menuButton {
+    padding: 0;
+    width: 44px;
+  }
+
+  .menuLabel {
+    display: none;
+  }
+
+  .loginLink {
+    padding: 0 10px;
+  }
+}
+
+@media (max-height: 500px) {
+  .inner {
+    padding-block: max(4px, env(safe-area-inset-top)) 4px;
+  }
+
+  .drawer {
+    width: min(560px, 100vw);
+  }
+
+  .drawerHead {
+    padding-block: max(8px, env(safe-area-inset-top)) 8px;
+  }
+
+  .drawerBody {
+    gap: 12px;
+    padding-block: 10px;
+  }
+
+  .routeList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .routeCard {
+    min-height: 48px;
+    padding: 8px 10px;
+  }
+
+  .routeCopy small {
+    display: none;
+  }
+
+  .drawerFoot {
+    padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawerSurface {
+    animation: none;
+  }
+}

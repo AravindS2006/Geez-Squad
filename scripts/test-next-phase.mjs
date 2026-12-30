@@ -116,6 +116,60 @@ try {
   await request(member, '/api/nutrition', { ...weeklyCommand, week: week.slice(1) }, 400);
   assert.deepEqual((await request(member, path)).profile.weeklyMeals, week);
 
+  const dayWeekday = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const timedWeek = week.map((row, index) =>
+    index === dayWeekday ? { ...row, times: { Breakfast: '08:00' } } : row,
+  );
+  await request(coach, '/api/nutrition', {
+    action: 'mealPlan',
+    userId: member.id,
+    week: timedWeek,
+  });
+  assert.equal(
+    (await request(member, path)).profile.weeklyMeals[dayWeekday].times.Breakfast,
+    '08:00',
+  );
+  await request(
+    member,
+    '/api/nutrition',
+    { action: 'confirmMeal', date: day, slot: 'Breakfast', meal: 'stale meal' },
+    409,
+  );
+  await request(
+    coach,
+    '/api/nutrition',
+    {
+      action: 'confirmMeal',
+      userId: member.id,
+      date: day,
+      slot: 'Breakfast',
+      meal: '2 idli, 1 cup sambar',
+    },
+    400,
+  );
+  await request(member, '/api/nutrition', {
+    action: 'confirmMeal',
+    date: day,
+    slot: 'Breakfast',
+    meal: '2 idli, 1 cup sambar',
+  });
+  await request(member, '/api/nutrition', {
+    action: 'confirmMeal',
+    date: day,
+    slot: 'Breakfast',
+    meal: '2 idli, 1 cup sambar',
+  });
+  assert.equal((await request(coach, path)).adherence.confirmed, 1);
+  assert.equal((await request(member, path)).adherence.planned, week.length);
+  await request(member, '/api/nutrition', {
+    action: 'unconfirmMeal',
+    date: day,
+    slot: 'Breakfast',
+  });
+  assert.equal((await request(coach, path)).adherence.confirmed, 0);
+  await request(coach, '/api/nutrition', weeklyCommand);
+  checks += 8;
+
   assert.equal((await request(coach, path)).entries[0].protein, 12.5);
   checks++;
   await request(admin, path);

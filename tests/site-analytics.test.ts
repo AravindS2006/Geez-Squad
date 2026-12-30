@@ -14,10 +14,13 @@ import { dailyVisitorKey } from '@/lib/site-visitor';
 const now = new Date('2026-12-01T06:30:00Z'); // Tuesday 12:00 IST
 
 describe('site visitors: collection', () => {
-  it('accepts a page-view beacon from a public page', () => {
-    const beacon = siteBeaconSchema.parse({ path: '/', events: [{ kind: 'view' }] });
-    expect(isPageView(beacon)).toBe(true);
-  });
+  it.each(['/', '/quests', '/explore', '/scan', '/coaches'])(
+    'accepts a page-view beacon from %s',
+    (path) => {
+      const beacon = siteBeaconSchema.parse({ path, events: [{ kind: 'view' }] });
+      expect(isPageView(beacon)).toBe(true);
+    },
+  );
   it("accepts an older tab's batch but keeps only the page and whether it was a view", () => {
     const beacon = siteBeaconSchema.parse({
       path: '/coaches',

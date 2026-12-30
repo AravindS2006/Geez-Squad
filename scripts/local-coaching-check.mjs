@@ -22,6 +22,12 @@ const env = {
   SMTP_USER: '',
   SMTP_PASSWORD: '',
   RESEND_API_KEY: '',
+  WHATSAPP_DELIVERY: '',
+  WHATSAPP_ACCESS_TOKEN: '',
+  COACH_AI_API_KEY: '',
+  GOOGLE_CALENDAR_CLIENT_SECRET: '',
+  MICROSOFT_CALENDAR_CLIENT_SECRET: '',
+  CALENDAR_TOKEN_KEY: '',
   TEMP: resolve('test-results'),
   TMP: resolve('test-results'),
   LOG_LEVEL: 'error',
@@ -49,18 +55,20 @@ else if (action === 'unit')
 else {
   const scripts = {
     api: 'test-api',
+    health: 'test-health-days',
     roles: 'test-studio-roles',
     studio: 'test-studio-operations',
     coaching: 'test-coaching-phase',
     next: 'test-next-phase',
     account: 'test-account-lifecycle',
     a11y: 'check-accessibility',
+    screens: 'capture-screens',
     reports: 'test-community-reports',
     floor: 'test-showcase-floor',
   };
   if (!scripts[action])
     throw new Error(
-      'Choose build, dev, serve, unit, api, roles, studio, coaching, next, account, reports, floor, e2e, or a11y.',
+      'Choose build, dev, serve, unit, api, roles, studio, coaching, next, account, reports, floor, screens, e2e, or a11y.',
     );
   run([`scripts/${scripts[action]}.mjs`]);
 }

@@ -1,5 +1,5 @@
 /**
- * Visitor counts for the public pages (the home page and the coach directory), for the
+ * Visitor counts for the public pages, for the
  * studio's admins. Privacy first: no cookies, no IP addresses and no device storage. A
  * visitor is a one-way hash that changes every day (made on the server), so each studio day
  * counts a person once however many pages they open, and nobody can be followed across days.
@@ -10,7 +10,7 @@
  */
 import { z } from 'zod';
 
-export const SITE_PATHS = ['/', '/coaches', '/scan'] as const;
+export const SITE_PATHS = ['/', '/coaches', '/scan', '/explore', '/quests'] as const;
 export type SitePath = (typeof SITE_PATHS)[number];
 
 /** Bytes per beacon. A view beacon is about 60 bytes; older tabs may still send more. */

@@ -23,6 +23,7 @@ import type { WorkspaceData } from '@/lib/types';
 import { describeSets } from '@/lib/coach-logbook';
 import { GeezLogo } from './geez-logo';
 import { LogSession, MealLog } from './coach-logbook';
+import { QuestHost } from './quest-host';
 import { MobilityComparison } from './mobility-comparison';
 import { compareMobility } from '@/lib/mobility-comparison';
 import { ActivityCalendar } from './activity-calendar';
@@ -393,45 +394,49 @@ export function StudioFloor({
   return (
     <div className={s.floor}>
       <PageHeading
-        eyebrow="COACH LOGBOOK"
+        eyebrow="COACHING"
         title="Coach logbook"
-        text="Your notebook, online and in the studio: log what each member did and ate, see what they did last time, score mobility and see who is in today."
+        text="Find a member to review their history or log a session."
+        action={<QuestHost />}
       />
       {error && (
         <p className="inline-error" role="alert">
           {error}
         </p>
       )}
-      <div className={s.top}>
-        <section className={s.codeCard} aria-labelledby="front-desk-title">
-          <span id="front-desk-title">Today’s front-desk code</span>
-          <strong aria-live="polite">{roster?.checkInCode ?? '····'}</strong>
-          <p>Members type it in their app to check in. It changes every day.</p>
-          <button
-            type="button"
-            className="button lime"
-            disabled={!roster?.checkInCode}
-            onClick={() => setKiosk(true)}
-          >
-            <Maximize2 size={16} aria-hidden="true" /> Show on the front desk
-          </button>
-        </section>
-        <section className={s.todayCard} aria-labelledby="today-title">
-          <span id="today-title">In the studio today</span>
-          <strong>{inToday.length}</strong>
-          {inToday.length ? (
-            <ul className={s.faces}>
-              {inToday.slice(0, 8).map((member, index) => (
-                <li key={member.id} title={member.name}>
-                  <Avatar name={member.name} index={index} small />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No studio visits recorded yet today.</p>
-          )}
-        </section>
-      </div>
+      <details className={s.desk}>
+        <summary>Front desk{roster && ` · ${inToday.length} in today`}</summary>
+        <div className={s.top}>
+          <section className={s.codeCard} aria-labelledby="front-desk-title">
+            <span id="front-desk-title">Today’s front-desk code</span>
+            <strong aria-live="polite">{roster?.checkInCode ?? '····'}</strong>
+            <p>Members type it in their app to check in. It changes every day.</p>
+            <button
+              type="button"
+              className="button lime"
+              disabled={!roster?.checkInCode}
+              onClick={() => setKiosk(true)}
+            >
+              <Maximize2 size={16} aria-hidden="true" /> Show on the front desk
+            </button>
+          </section>
+          <section className={s.todayCard} aria-labelledby="today-title">
+            <span id="today-title">In the studio today</span>
+            <strong>{inToday.length}</strong>
+            {inToday.length ? (
+              <ul className={s.faces}>
+                {inToday.slice(0, 8).map((member, index) => (
+                  <li key={member.id} title={member.name}>
+                    <Avatar name={member.name} index={index} small />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No studio visits recorded yet today.</p>
+            )}
+          </section>
+        </div>
+      </details>
       <section className={s.roster} aria-labelledby="roster-title">
         <header>
           <h2 id="roster-title">Your members</h2>

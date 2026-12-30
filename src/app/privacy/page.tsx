@@ -16,10 +16,12 @@ export default function PrivacyPage() {
         their legal privacy policy, contact information, and service terms before accepting real
         customers.
       </p>
-      <h2>Free trial enquiries</h2>
+      <h2>Free trial and quest enquiries</h2>
       <p>
-        When you submit a trial request, we save your name, phone number, training preference and
-        goal in the studio’s Enquiries list so staff can contact you to arrange a session.
+        When you request a free trial or quest, we save your name, phone number, training
+        preference, goal and link source in the studio’s Enquiries list so staff can arrange your
+        session. Quest requests also include the challenge and month. This does not sign you up for
+        marketing.
       </p>
       <h2>Coach counting assistant</h2>
       <p>
@@ -57,6 +59,36 @@ export default function PrivacyPage() {
         share energy, soreness, workout effort, sleep, bodyweight, and a short note. These are
         self-reported values. Your check-ins are available to you and your coach; private coach
         notes are visible only to the coach.
+      </p>
+      <h2>Optional connections</h2>
+      <p>
+        Signed-in quest progress is stored on your account. If you use a shared device, review local
+        progress before adding it to your account. An invitation link can identify a referral. It
+        does not include your activity records.
+      </p>
+      <p>
+        Connecting Google or Outlook lets Geez Squad read calendar events and write training
+        appointments. We encrypt provider credentials in storage. Keep subscription links private.
+        Anyone with the link can read the feed until you revoke it. Disconnecting cannot remove
+        copies already saved by a calendar app.
+      </p>
+      <p>
+        If you enable WhatsApp reminders, we store your number and verification status and send
+        verification and session details through Meta. Turn reminders off in Settings to remove the
+        saved number. Messages already delivered may remain on your device.
+      </p>
+      <p>
+        Coaches can review training summaries and draft follow-ups. If the studio enables an
+        external AI provider, a coach can choose to send a limited summary without names or contact
+        details for a draft. Coaches review drafts before using them.
+      </p>
+      <h2>Phone activity</h2>
+      <p>
+        If you import a file, we store the source, dates and supplied daily totals for steps, sleep
+        and active calories. They start private. You can share the displayed records with your
+        current assigned coach. Replacing a record makes it private again. Stop sharing or delete
+        all imported records from Phone activity. Deleting them here leaves the original file and
+        phone data intact.
       </p>
       <h2>Session feedback</h2>
       <p>
@@ -96,12 +128,11 @@ export default function PrivacyPage() {
       </p>
       <h2>Visits to the public website</h2>
       <p>
-        The home page and the coach directory count visits anonymously so the studio can see how
-        many people visit, where they come from, which videos they watch and whether they get in
-        touch. No cookies are set and nothing is stored on your device. Your IP address is never
-        saved: a visit is counted under an anonymous key that changes every day, so you cannot be
-        followed from one day to the next. If your browser sends Do Not Track or Global Privacy
-        Control, your visit is not counted. These anonymous counts are kept for 13 months.
+        The home, Explore, quest, fitness check and coach pages count visits using a daily key based
+        on your network address and browser. The counter sets no cookies and does not keep your IP
+        address. It ignores visits when Do Not Track or Global Privacy Control is enabled. The
+        retention period for visit records is 400 days. Your choice of light or dark theme is saved
+        separately in a preference cookie.
       </p>
       <h2>Retention and your data</h2>
       <p>

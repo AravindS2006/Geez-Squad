@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openHealthConnectInstallPage(viewModel: MainViewModel) {
-        val providerPackageName = HealthConnectClient.DEFAULT_PROVIDER_PACKAGE_NAME
+        val providerPackageName = "com.google.android.apps.healthdata"
         val uriString =
             "market://details?id=$providerPackageName&url=healthconnect%3A%2F%2Fonboarding"
         val intent = Intent(Intent.ACTION_VIEW).apply {

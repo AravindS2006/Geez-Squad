@@ -94,6 +94,12 @@
   min-width: 0;
 }
 
+.timeline {
+  overflow-x: auto;
+  padding-block: 14px 6px;
+  overscroll-behavior-inline: contain;
+}
+
 .plot {
   position: relative;
   display: flex;

@@ -44,6 +44,8 @@ Run typecheck, lint, format check, isolated unit, affected API, role, Playwright
 - Publish a signed, versioned APK with a checksum on trusted Android changes. A direct debug download would lack release signing continuity. A store listing would need separate approval.
 - Provide an offline HealthKit export for iOS developers and testers. A hosted iPhone download requires Apple signing and distribution.
 
+- Give each interactive activity bar at least 44 pixels of width and open on the most recent dates. A squeezed full-month plot left some targets just seven pixels wide. Keep the complete data table available to screen readers.
+
 ## Implementation handoff
 
 | Area | Implemented in this checkout | Remaining work |

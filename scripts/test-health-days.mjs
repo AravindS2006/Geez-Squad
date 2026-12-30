@@ -29,6 +29,38 @@ try {
   }
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
   const userId = trainee.id;
+  await call(trainee, undefined, 403, '/api/coach-review');
+  await call(coach, undefined, 200, '/api/coach-review?userId=' + encodeURIComponent(userId));
+  const month = date.slice(0, 7);
+  const quest = await fetch(base + '/api/quest-progress', {
+    method: 'PUT',
+    headers: { Origin: base, Cookie: trainee.cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      month,
+      mode: 'merge',
+      progress: { level: 'beginner', checkedDays: [date, date], drillsDay: '', drillsDone: [] },
+    }),
+  });
+  assert.equal(quest.status, 200);
+  const progressPath = '/api/quest-progress?month=' + month;
+  assert.deepEqual((await call(trainee, undefined, 200, progressPath)).progress.checkedDays, [
+    date,
+  ]);
+  assert.equal((await call(coach, undefined, 200, progressPath)).progress, null);
+  await call(coach, undefined, 404, progressPath + '&userId=' + encodeURIComponent(userId));
+  const feed = (action) =>
+    call(trainee, { action, timeZone: 'Asia/Kolkata' }, 200, '/api/calendar/ics');
+  const first = new URL((await feed('create')).feedUrl, base);
+  const readFeed = (url) => fetch(base + url.pathname);
+  const initial = await readFeed(first);
+  assert.equal(initial.status, 200);
+  assert.match(await initial.text(), /BEGIN:VCALENDAR/);
+  const rotated = new URL((await feed('rotate')).feedUrl, base);
+  assert.equal((await readFeed(first)).status, 404);
+  assert.equal((await readFeed(rotated)).status, 200);
+  await feed('revoke');
+  assert.equal((await readFeed(rotated)).status, 404);
+  console.log('Calendar rotation, quest isolation and coach review checks passed');
   const id = crypto.randomUUID();
   await call(
     coach,

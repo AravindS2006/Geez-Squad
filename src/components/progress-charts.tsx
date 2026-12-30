@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   SOURCE_META,
   type ActivitySourceBucket,
@@ -56,7 +56,12 @@ export function StackedActivityChart({
 }) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const max = Math.max(1, ...buckets.map((b) => b.totalMinutes));
-  const labelEvery = Math.max(1, Math.ceil(buckets.length / 7));
+  const timeline = useRef<HTMLDivElement>(null);
+  const latest = buckets.at(-1)?.key;
+  useEffect(() => {
+    const element = timeline.current;
+    if (element) element.scrollLeft = element.scrollWidth;
+  }, [latest, buckets.length]);
   const active =
     buckets.find((b) => b.key === selectedKey) ?? buckets.find((b) => b.key === peakKey) ?? null;
   const presentSources = SOURCE_ORDER.filter((src) =>
@@ -88,99 +93,105 @@ export function StackedActivityChart({
       </div>
 
       <figure className={s.figure}>
-        <div className={s.plot} style={{ height }} role="group" aria-label="Activity bars">
-          {[1, 0.5].map((tick) => (
-            <span
-              key={tick}
-              className={s.gridLine}
-              style={{ bottom: `${tick * 100}%` }}
-              aria-hidden
-            >
-              <em>{Math.round(max * tick)}m</em>
-            </span>
-          ))}
-          {buckets.map((b) => {
-            const pct = b.totalMinutes > 0 ? Math.max(3, (b.totalMinutes / max) * 100) : 0;
-            const totalForShare = b.totalMinutes || 1;
-            const cameraShare = (b.cameraMinutes / totalForShare) * 100;
-            const manualShare = (b.manualMinutes / totalForShare) * 100;
-            const legacyShare = (b.legacyMinutes / totalForShare) * 100;
-            const isPeak = !!peakKey && b.key === peakKey && b.totalMinutes > 0;
-            const detail = `${b.label}: ${b.totalMinutes} min across ${b.totalSets} ${b.totalSets === 1 ? 'set' : 'sets'} (${formatBucketDetail(b)})`;
-            return (
-              <button
-                key={b.key}
-                type="button"
-                className={s.colBtn}
-                data-active={active?.key === b.key || undefined}
-                aria-label={detail}
-                title={detail}
-                onMouseEnter={() => setSelectedKey(b.key)}
-                onFocus={() => setSelectedKey(b.key)}
-                onClick={() => setSelectedKey(b.key)}
-              >
-                {b.totalMinutes > 0 ? (
-                  <span className={s.stack} style={{ height: `${pct}%` }}>
-                    {isPeak && <i className={s.peakDot} aria-hidden="true" />}
-                    <span className={s.stackInner}>
-                      {b.cameraMinutes > 0 && (
-                        <span
-                          className={`${s.seg} ${segClass.camera}`}
-                          style={{ height: `${cameraShare}%` }}
-                        />
-                      )}
-                      {b.manualMinutes > 0 && (
-                        <span
-                          className={`${s.seg} ${segClass.manual}`}
-                          style={{ height: `${manualShare}%` }}
-                        />
-                      )}
-                      {b.legacyMinutes > 0 && (
-                        <span
-                          className={`${s.seg} ${segClass.legacy}`}
-                          style={{ height: `${legacyShare}%` }}
-                        />
-                      )}
-                    </span>
-                  </span>
-                ) : (
-                  <span className={s.emptyBar} aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div className={s.axis} aria-hidden="true">
-          {buckets.map((b, i) => (
-            <span key={b.key}>{showLabel(i, buckets.length, labelEvery) ? b.label : ''}</span>
-          ))}
+        <div className={s.timeline} ref={timeline}>
+          <div style={{ minWidth: 38 + buckets.length * 51 }}>
+            <div className={s.plot} style={{ height }} role="group" aria-label="Activity bars">
+              {[1, 0.5].map((tick) => (
+                <span
+                  key={tick}
+                  className={s.gridLine}
+                  style={{ bottom: `${tick * 100}%` }}
+                  aria-hidden
+                >
+                  <em>{Math.round(max * tick)}m</em>
+                </span>
+              ))}
+              {buckets.map((b) => {
+                const pct = b.totalMinutes > 0 ? Math.max(3, (b.totalMinutes / max) * 100) : 0;
+                const totalForShare = b.totalMinutes || 1;
+                const cameraShare = (b.cameraMinutes / totalForShare) * 100;
+                const manualShare = (b.manualMinutes / totalForShare) * 100;
+                const legacyShare = (b.legacyMinutes / totalForShare) * 100;
+                const isPeak = !!peakKey && b.key === peakKey && b.totalMinutes > 0;
+                const detail = `${b.label}: ${b.totalMinutes} min across ${b.totalSets} ${b.totalSets === 1 ? 'set' : 'sets'} (${formatBucketDetail(b)})`;
+                return (
+                  <button
+                    key={b.key}
+                    type="button"
+                    className={s.colBtn}
+                    data-active={active?.key === b.key || undefined}
+                    aria-label={detail}
+                    title={detail}
+                    onMouseEnter={() => setSelectedKey(b.key)}
+                    onFocus={() => setSelectedKey(b.key)}
+                    onClick={() => setSelectedKey(b.key)}
+                  >
+                    {b.totalMinutes > 0 ? (
+                      <span className={s.stack} style={{ height: `${pct}%` }}>
+                        {isPeak && <i className={s.peakDot} aria-hidden="true" />}
+                        <span className={s.stackInner}>
+                          {b.cameraMinutes > 0 && (
+                            <span
+                              className={`${s.seg} ${segClass.camera}`}
+                              style={{ height: `${cameraShare}%` }}
+                            />
+                          )}
+                          {b.manualMinutes > 0 && (
+                            <span
+                              className={`${s.seg} ${segClass.manual}`}
+                              style={{ height: `${manualShare}%` }}
+                            />
+                          )}
+                          {b.legacyMinutes > 0 && (
+                            <span
+                              className={`${s.seg} ${segClass.legacy}`}
+                              style={{ height: `${legacyShare}%` }}
+                            />
+                          )}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className={s.emptyBar} aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className={s.axis} aria-hidden="true">
+              {buckets.map((b, i) => (
+                <span key={b.key}>{showLabel(i, buckets.length, 2) ? b.label : ''}</span>
+              ))}
+            </div>
+          </div>
         </div>
         <figcaption className={s.caption}>{caption}</figcaption>
-        <table className={s.srOnly}>
-          <caption>{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Period</th>
-              <th scope="col">Total minutes</th>
-              <th scope="col">Camera minutes</th>
-              <th scope="col">Manual minutes</th>
-              <th scope="col">Legacy minutes</th>
-              <th scope="col">Sets</th>
-            </tr>
-          </thead>
-          <tbody>
-            {buckets.map((b) => (
-              <tr key={b.key}>
-                <th scope="row">{b.label}</th>
-                <td>{b.totalMinutes}m</td>
-                <td>{b.cameraMinutes}m</td>
-                <td>{b.manualMinutes}m</td>
-                <td>{b.legacyMinutes}m</td>
-                <td>{b.totalSets}</td>
+        <div className={s.srOnly}>
+          <table>
+            <caption>{caption}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                <th scope="col">Total minutes</th>
+                <th scope="col">Camera minutes</th>
+                <th scope="col">Manual minutes</th>
+                <th scope="col">Legacy minutes</th>
+                <th scope="col">Sets</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {buckets.map((b) => (
+                <tr key={b.key}>
+                  <th scope="row">{b.label}</th>
+                  <td>{b.totalMinutes}m</td>
+                  <td>{b.cameraMinutes}m</td>
+                  <td>{b.manualMinutes}m</td>
+                  <td>{b.legacyMinutes}m</td>
+                  <td>{b.totalSets}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </figure>
     </div>
   );

@@ -310,7 +310,7 @@
 
 .badgeMedium {
   background: var(--warm-soft);
-  color: var(--warning);
+  color: color-mix(in srgb, var(--warning) 65%, var(--text-1));
 }
 
 .badgePositive {

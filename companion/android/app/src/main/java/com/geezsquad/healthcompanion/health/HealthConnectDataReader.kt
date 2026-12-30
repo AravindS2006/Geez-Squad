@@ -103,7 +103,7 @@ class AndroidHealthConnectDataReader(
     private val context: Context,
 ) {
     fun checkAvailability(): HealthConnectAvailability =
-        when (HealthConnectClient.getSdkStatus(context, HealthConnectClient.DEFAULT_PROVIDER_PACKAGE_NAME)) {
+        when (HealthConnectClient.getSdkStatus(context)) {
             HealthConnectClient.SDK_AVAILABLE -> HealthConnectAvailability.Available
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED ->
                 HealthConnectAvailability.UpdateRequired

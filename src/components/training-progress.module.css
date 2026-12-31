@@ -163,7 +163,7 @@
 
 .sourceTag[data-source='camera'] {
   background: var(--brand);
-  color: var(--text-inverse);
+  color: var(--brand-contrast);
 }
 
 .sourceTag[data-source='manual'] {
@@ -246,7 +246,7 @@
 .chip[aria-pressed='true'] {
   background: var(--brand);
   border-color: var(--brand);
-  color: var(--text-inverse);
+  color: var(--brand-contrast);
 }
 
 .chipCount {

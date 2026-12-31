@@ -20,7 +20,17 @@ test('the public home introduces the studio and keeps the workspace protected', 
 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /^Geez Squad/ })).toBeVisible();
-  await expect(page.locator('video')).toHaveCount(0);
+  const pause = page.getByRole('button', { name: 'Pause the reels' });
+  await pause.click();
+  await expect(page.getByRole('button', { name: 'Play the reels' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Studio reels' })).toBeVisible();
+  expect(
+    await page
+      .locator('video')
+      .evaluateAll((clips) =>
+        clips.every((clip) => clip instanceof HTMLVideoElement && clip.muted),
+      ),
+  ).toBe(true);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Member stories' })

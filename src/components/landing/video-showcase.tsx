@@ -274,9 +274,11 @@ function Rail({
 export function StarSessions({
   videos: stars,
   celebrities = [],
+  intro,
 }: {
   videos: LandingVideo[];
   celebrities?: Celebrity[];
+  intro?: { title: string; description: string };
 }) {
   const cinematic = stars.find((video) => video.landscape) ?? stars[0];
   // A landscape clip plays behind the heading instead of as a tile. A portrait reel used as the
@@ -326,11 +328,11 @@ export function StarSessions({
         <div className={v.starsCopy}>
           <span className={s.kicker}>Celebrity sessions</span>
           <h2 id="stars-title" className={s.display}>
-            Where stars train
+            {intro?.title ?? 'Where stars train'}
           </h2>
           <p>
-            Actors and creators trust Geez Squad with their training. Watch their sessions, filmed
-            on our studio floor.
+            {intro?.description ??
+              'Actors and creators trust Geez Squad with their training. Watch their sessions, filmed on our studio floor.'}
           </p>
           <div className={v.starsActions}>
             <button

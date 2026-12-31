@@ -1,6 +1,6 @@
 # Source map (generated)
 
-Commit `debcbb6` - 446 source files, 66 API routes, 67 Prisma models.
+Commit `b10d513` - 448 source files, 66 API routes, 67 Prisma models.
 Regenerate with `node agent-context/generate.mjs` after adding, moving or renaming files.
 For one file, prefer `node agent-context/query.mjs exports <name>` over reading this whole map.
 
@@ -180,6 +180,7 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/components/landing/flag-backdrop.tsx` - FlagBackdrop
 - `src/components/landing/front.module.css` - (no named exports)
 - `src/components/landing/hero-spotlight.tsx` - HeroSpotlight
+- `src/components/landing/home.module.css` - (no named exports)
 - `src/components/landing/landing.module.css` - (no named exports)
 - `src/components/landing/legacy-sections.tsx` - LegacySections
 - `src/components/landing/moment.tsx` - MomentProvider, MomentRibbon, ThemeToggle, useMoment, zoneLabel
@@ -356,6 +357,7 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/food-model.ts` - FOODS, Food, FoodParse, Nutrients, ParsedFood, addNutrients, describeFoods, likelyMeal, parseFoodPhrase, parseFoodText, parseWater, splitFoodText
 - `src/lib/health-import.ts` - HealthChange, HealthFile, healthChange, healthFile
 - `src/lib/health-sync.ts` - digestSecret, importDays, issueSecret
+- `src/lib/health-trend.ts` - HEALTH_TREND_DAYS, HealthTrend, HealthTrendDay, HealthTrendMetric, HealthTrendPoint, formatActiveKcal, formatSleepMinutes, formatSteps, healthTrend
 - `src/lib/health.ts` - HealthChecks, LIVEKIT_TIMEOUT_MS, LiveKitStatus, MailStatus, expectedSchema, failingChecks, hasHealthToken, livekitStatus, mailStatus, resetHealthCache, schemaProbeSql
 - `src/lib/history-totals.ts` - historyAccumulator
 - `src/lib/install-platform.ts` - AndroidBrowser, InstallPlatform, androidBrowser, chromeIntentUrl, installInChrome, installPlatform, installSteps, installsRealApp, mayPromptInstall

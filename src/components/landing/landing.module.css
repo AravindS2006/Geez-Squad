@@ -3643,7 +3643,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   height: 100%;
-  transform: rotate(-5deg) scale(1.14);
+  transform: rotate(-5deg) scale(var(--reel-scale, 1.14));
 }
 .reelColumn {
   min-width: 0;

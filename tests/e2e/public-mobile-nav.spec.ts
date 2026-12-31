@@ -187,6 +187,7 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
   for (const vp of [
     { width: 360, height: 740 },
     { width: 390, height: 844 },
+    { width: 568, height: 320 },
     { width: 844, height: 390 },
     { width: 1440, height: 900 },
   ]) {
@@ -217,7 +218,14 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
     );
   }
 
-  await expect(page.locator('video')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(
+    await page
+      .locator('video')
+      .evaluateAll((nodes) =>
+        nodes.every((node) => node instanceof HTMLVideoElement && node.muted),
+      ),
+  ).toBe(true);
   await expect(page.locator('main')).toContainText(/confirms your time/i);
   await expect(page.locator('main')).toContainText(/pending until confirmed/i);
 
@@ -253,8 +261,10 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
     ['/#scan', /\/explore\?view=lab#scan$/],
     ['/#programs', /\/explore#programs$/],
   ] as const) {
-    await page.goto(hash);
+    // LegacySections can replace the document before the home page finishes loading.
+    await page.goto(hash, { waitUntil: 'commit' });
     await expect(page).toHaveURL(target);
+    await page.waitForLoadState('load');
   }
 
   await page.goto('/');
@@ -280,4 +290,27 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
         .analyze()
     ).violations,
   ).toEqual([]);
+});
+test('home opens portrait reels and keeps previews muted outside the player', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('video')).toHaveCount(0);
+  for (const title of [/Watch Akshaya/, /Play Deepa Balu/, /Play Divya Ganesan/, /Play Akshaya/]) {
+    const button = page.getByRole('button', { name: title });
+    const bounds = (await button.boundingBox())!;
+    expect(bounds.height).toBeGreaterThan(bounds.width * 1.4);
+    await button.click();
+    const player = page.getByRole('dialog');
+    await expect(player.locator('video').first()).toBeVisible();
+    await player.getByRole('button', { name: 'Close video' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(
+      await page
+        .locator('video')
+        .evaluateAll((nodes) =>
+          nodes.every((node) => node instanceof HTMLVideoElement && node.muted),
+        ),
+    ).toBe(true);
+  }
 });

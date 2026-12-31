@@ -409,7 +409,7 @@ input[type='radio'] {
     background var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
 }
-.sidebar .nav-item > span {
+.sidebar .nav-item > span:first-of-type {
   flex: 1;
   min-width: 0;
   line-height: 1.3;

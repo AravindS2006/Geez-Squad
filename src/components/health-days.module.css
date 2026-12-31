@@ -194,3 +194,189 @@
     grid-template-columns: 1fr;
   }
 }
+.trend {
+  margin: 14px 0 2px;
+  padding: 0;
+  min-width: 0;
+}
+.trendCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.trendCaption strong {
+  font-size: var(--fs-sm);
+  color: var(--text-1);
+}
+.trendCaption span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.trendRows {
+  display: grid;
+  gap: 10px;
+}
+.trendRow {
+  --trend-color: var(--data-green);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.trendRow[data-metric='sleepMinutes'] {
+  --trend-color: var(--data-blue);
+}
+.trendRow[data-metric='activeKcal'] {
+  --trend-color: var(--data-amber);
+}
+.trendLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 52px;
+  border-bottom: 1px solid var(--border-2);
+}
+.barCol {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+}
+.bar {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  border-radius: 4px 4px 0 0;
+  background: var(--trend-color);
+  transition: height var(--dur) var(--ease);
+}
+.zero {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--trend-color);
+}
+.missing {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  height: 16px;
+  border: 1px dashed var(--border-2);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.dayAxis {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+.dayAxis span {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  font-size: var(--fs-2xs);
+  line-height: 1.2;
+  color: var(--text-3);
+}
+.dayAxis b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.trendLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+}
+.trendLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.trendLegend i {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+}
+.trendLegend i[data-kind='recorded'] {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--text-2);
+}
+.trendLegend i[data-kind='zero'] {
+  height: 2px;
+  background: var(--text-2);
+}
+.trendLegend i[data-kind='missing'] {
+  height: 10px;
+  border: 1px dashed var(--border-2);
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.actions button {
+  flex: 1 1 auto;
+}
+.daySelect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.daySelect > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.daySelect strong {
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+}
+.card input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand);
+}

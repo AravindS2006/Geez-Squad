@@ -1029,25 +1029,26 @@ export function MemberDailyHome({
         </section>
       )}
 
-      <aside className={s.companionBar} aria-label="Android Health Connect companion">
-        <div className={s.companionCopy}>
-          <span className={s.companionIcon} aria-hidden="true">
-            <Smartphone size={17} />
-          </span>
-          <div>
-            <strong>Android companion</strong>
-            <span>
-              {data.demo
-                ? 'Offline Health Connect export for steps, sleep, and active kcal. Sign in to import your own JSON.'
-                : 'Offline Health Connect export for steps, sleep, and active kcal. Import JSON below in Phone activity.'}
+      {data.demo && (
+        <aside className={s.companionBar} aria-label="Android Health Connect companion">
+          <div className={s.companionCopy}>
+            <span className={s.companionIcon} aria-hidden="true">
+              <Smartphone size={17} />
             </span>
+            <div>
+              <strong>Android companion</strong>
+              <span>
+                Export steps, sleep and active calories from Health Connect. Sign in to import your
+                file.
+              </span>
+            </div>
           </div>
-        </div>
-        <Link href="/companion" prefetch={false} className="button outline small-button">
-          Open companion
-          <ArrowUpRight size={14} aria-hidden="true" />
-        </Link>
-      </aside>
+          <Link href="/companion" prefetch={false} className="button outline small-button">
+            Open companion
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </Link>
+        </aside>
+      )}
     </div>
   );
 }

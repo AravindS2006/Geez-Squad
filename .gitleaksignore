@@ -1,0 +1,25 @@
+# Synthetic parser input in historical iOS tests captured by local T3 checkpoints.
+# Only these exact commit, path, rule and line fingerprints are excluded.
+1cd4c7a1126cb730c08b83b12757f5360d8c723d:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+1e09a48befd6210c8091491dca07292602a991b9:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+222bc97c44c4b200be82b3a7d042e9f93a892116:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+239fce5c70bcfce30fbe8edee5b18625fb1ba7f4:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+28e67e9a2d1f4447114057f5214d9da3cebb9211:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+2df0160933ccea295f1159fb516a69dea7fe9b3a:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+375f247b8748241f71c94351fd39544de7869651:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+4f65547eef60dccc0c3ca10366545bb1623cca58:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+5723806094002a969d9a538fb80b2fcd8d8dd678:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+64f63b64c64aa1d8382b87514755f7eb701a5629:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+6635ba8e4e4a1d88cf466acb77f9f1db4c872a37:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+85c519e2b8a89046b872f8306c8d139ddbdf6665:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+89a58ff05311ce8f956138a757a4fb94045ad7cd:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+8ef05398bfe876121d075bf62b25d013ada2edf8:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+90aa7a4ee1d0d93dc80c7669266f7124d834d1e5:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+98cb5128d9f17ba4f67893bf6d773a52982787fa:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+bc9b79b56cce6e2fbc89c8a927bf5d9952b9ba48:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+c0924c630390cb20499c3deb6cf0a1345d43a640:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+c3cfd417cde7d557d938856c89c244394a2a3d29:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+c974c8241a10acad90ef15b3af07ae51f86d5f7b:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:76
+cc0bd58b0c354222d596c496162e92535cdce066:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+d30f4f0a1273e8bbba6fd3ace4f4b8f327f5719d:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54
+e90afefa206211c5d66086a80ada9b4248b80bda:companion/ios/Tests/HealthSyncConfigTests.swift:generic-api-key:54

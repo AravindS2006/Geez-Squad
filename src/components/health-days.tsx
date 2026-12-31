@@ -12,6 +12,15 @@ import {
   SHORTCUT_SYNC_DAYS,
 } from '@/lib/apple-shortcut';
 import { healthFile, type HealthFile, type HealthChange } from '@/lib/health-import';
+import {
+  formatActiveKcal,
+  formatSleepMinutes,
+  formatSteps,
+  HEALTH_TREND_DAYS,
+  healthTrend,
+  type HealthTrend,
+  type HealthTrendMetric,
+} from '@/lib/health-trend';
 import s from './health-days.module.css';
 
 type Day = {
@@ -33,6 +42,55 @@ type ShortcutCredential = {
   expiresAt: string;
 };
 
+const activityDate = (date: string) => new Date(`${date}T12:00:00Z`);
+const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+const dayNumberFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', timeZone: 'UTC' });
+const dayMonthYearFmt = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const fullDateFmt = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function rangeLabel(start: string, end: string) {
+  const first = dayMonthYearFmt.format(activityDate(start));
+  if (start === end) return first;
+  return `${first} – ${dayMonthYearFmt.format(activityDate(end))}`;
+}
+
+const TREND_ROWS: {
+  key: HealthTrendMetric;
+  label: string;
+  format: (value: number | null) => string;
+  tableValue: (value: number | null) => string;
+}[] = [
+  {
+    key: 'steps',
+    label: 'Steps',
+    format: (value) => formatSteps(value),
+    tableValue: (value) => (value === null ? 'No data' : `${formatSteps(value)} steps`),
+  },
+  {
+    key: 'sleepMinutes',
+    label: 'Sleep',
+    format: (value) => formatSleepMinutes(value),
+    tableValue: (value) => (value === null ? 'No data' : formatSleepMinutes(value)),
+  },
+  {
+    key: 'activeKcal',
+    label: 'Active kcal',
+    format: (value) => formatActiveKcal(value),
+    tableValue: (value) => (value === null ? 'No data' : `${formatActiveKcal(value)} kcal`),
+  },
+];
+
 function Metrics({ day }: { day: Day }) {
   const sleep = day.sleepMinutes;
   return (
@@ -48,6 +106,109 @@ function Metrics({ day }: { day: Day }) {
         <strong>{day.activeKcal ?? '—'}</strong>Active kcal
       </span>
     </div>
+  );
+}
+
+function HealthTrendChart({ trend }: { trend: HealthTrend }) {
+  const range = rangeLabel(trend.start, trend.end);
+  return (
+    <figure className={s.trend}>
+      <figcaption className={s.trendCaption}>
+        <strong>{HEALTH_TREND_DAYS}-day activity</strong>
+        <span>{range}</span>
+      </figcaption>
+      <div className={s.trendRows} aria-hidden="true">
+        {TREND_ROWS.map((row) => {
+          const values = trend.points
+            .map((point) => point[row.key])
+            .filter((value) => value !== null);
+          const max = Math.max(1, ...values);
+          const average = values.length
+            ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
+            : null;
+          return (
+            <div className={s.trendRow} data-metric={row.key} key={row.key}>
+              <div className={s.trendLabel}>
+                <span>{row.label}</span>
+                <span>
+                  {average === null
+                    ? 'No data'
+                    : values.length === 1
+                      ? '1 day recorded'
+                      : `Avg ${row.format(average)} · ${values.length} days`}
+                </span>
+              </div>
+              <div className={s.bars}>
+                {trend.points.map((point) => {
+                  const value = point[row.key];
+                  const title = `${fullDateFmt.format(activityDate(point.date))}: ${
+                    value === null ? 'No data' : row.format(value)
+                  }`;
+                  return (
+                    <span className={s.barCol} key={point.date} title={title}>
+                      {value === null ? (
+                        <span className={s.missing} />
+                      ) : value === 0 ? (
+                        <span className={s.zero} />
+                      ) : (
+                        <span
+                          className={s.bar}
+                          style={{ height: `${Math.max(6, (value / max) * 100)}%` }}
+                        />
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className={s.dayAxis} aria-hidden="true">
+        {trend.points.map((point) => (
+          <span key={point.date}>
+            {weekdayFmt.format(activityDate(point.date))}
+            <b>{dayNumberFmt.format(activityDate(point.date))}</b>
+          </span>
+        ))}
+      </div>
+      <ul className={s.trendLegend} aria-hidden="true">
+        <li>
+          <i data-kind="recorded" /> Recorded
+        </li>
+        <li>
+          <i data-kind="zero" /> Zero
+        </li>
+        <li>
+          <i data-kind="missing" /> No data
+        </li>
+      </ul>
+      <table className={s.srOnly}>
+        <caption>
+          Phone activity for {HEALTH_TREND_DAYS} calendar days, {range}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            {TREND_ROWS.map((row) => (
+              <th scope="col" key={row.key}>
+                {row.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {trend.points.map((point) => (
+            <tr key={point.date}>
+              <th scope="row">{fullDateFmt.format(activityDate(point.date))}</th>
+              {TREND_ROWS.map((row) => (
+                <td key={row.key}>{row.tableValue(point[row.key])}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
   );
 }
 
@@ -159,6 +320,10 @@ export function HealthDays({ userId, own }: { userId: string; own: boolean }) {
       setRefresh((v) => v + 1);
       return true;
     } catch {
+      if (body.action === 'share') {
+        setSelection(undefined);
+        setRefresh((v) => v + 1);
+      }
       setMessage('Could not save. Check your dates and coach assignment and try again.');
       return false;
     } finally {
@@ -190,7 +355,15 @@ export function HealthDays({ userId, own }: { userId: string; own: boolean }) {
     }
   }
 
-  const latest = result?.days[0];
+  const [selection, setSelection] = useState<{ result: Result; ids: string[] }>();
+  const days = result?.days.filter((day) => own || day.shared) ?? [];
+  const latest = days[0];
+  const privateIds = days.filter((day) => !day.shared).map((day) => day.id);
+  const selected =
+    selection && selection.result === result
+      ? selection.ids.filter((id) => privateIds.includes(id))
+      : [];
+  const coach = result?.coach;
   const sampleJson = formatShortcutSample(manualDate || today);
   const authHeader = shortcut ? shortcutAuthHeader(shortcut.token) : '';
 
@@ -217,6 +390,7 @@ export function HealthDays({ userId, own }: { userId: string; own: boolean }) {
           </p>
         )
       )}
+      {latest && <HealthTrendChart trend={healthTrend(days)} />}
       {result && (
         <details>
           <summary>{own ? 'Manage activity' : 'View shared days'}</summary>
@@ -460,15 +634,67 @@ export function HealthDays({ userId, own }: { userId: string; own: boolean }) {
             </fieldset>
           )}
 
-          {result.days.map((d) => (
-            <div className={s.row} key={d.id}>
-              <small>
-                {d.date} · {d.source} {own && (d.shared ? '· Shared' : '· Private')}
-              </small>
-              <Metrics day={d} />
-            </div>
-          ))}
-
+          <fieldset disabled={busy}>
+            {own && coach && privateIds.length > 0 && (
+              <strong>Choose private records to share with {coach.name}</strong>
+            )}
+            {days.map((d) => (
+              <div className={s.row} key={d.id}>
+                {own && coach && !d.shared ? (
+                  <label className={s.daySelect}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(d.id)}
+                      onChange={(e) =>
+                        setSelection({
+                          result,
+                          ids: e.target.checked
+                            ? [...selected, d.id]
+                            : selected.filter((id) => id !== d.id),
+                        })
+                      }
+                    />
+                    {d.date} · {d.source} · Private
+                  </label>
+                ) : (
+                  <small>
+                    {d.date} · {d.source} {own && (d.shared ? '· Shared' : '· Private')}
+                  </small>
+                )}
+                <Metrics day={d} />
+              </div>
+            ))}
+            {own && coach && privateIds.length > 0 && (
+              <div className={s.actions}>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() =>
+                    setSelection({
+                      result,
+                      ids: selected.length === privateIds.length ? [] : privateIds,
+                    })
+                  }
+                >
+                  {selected.length === privateIds.length ? 'Clear selection' : 'Select all'}
+                </button>
+                <button
+                  type="button"
+                  className="button dark"
+                  disabled={!selected.length}
+                  onClick={() => save({ action: 'share', coachId: coach.id, ids: selected })}
+                >
+                  Share {selected.length} selected {selected.length === 1 ? 'day' : 'days'} with{' '}
+                  {coach.name}
+                </button>
+              </div>
+            )}
+            {own && latest && (
+              <button type="button" className="button" onClick={() => save({ action: 'revoke' })}>
+                Stop all sharing
+              </button>
+            )}
+          </fieldset>
           {own && (
             <fieldset disabled={busy}>
               <form className={s.panel} onSubmit={submitManual}>
@@ -607,28 +833,6 @@ export function HealthDays({ userId, own }: { userId: string; own: boolean }) {
               )}
               {latest && (
                 <>
-                  {result.coach && (
-                    <button
-                      type="button"
-                      className="button"
-                      onClick={() =>
-                        save({
-                          action: 'share',
-                          coachId: result.coach!.id,
-                          ids: result.days.map((d) => d.id),
-                        })
-                      }
-                    >
-                      Share all {result.days.length} displayed records with {result.coach.name}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="button"
-                    onClick={() => save({ action: 'revoke' })}
-                  >
-                    Stop all sharing
-                  </button>
                   <button
                     type="button"
                     className="button"

@@ -18,9 +18,8 @@ session. Open deeper docs only for the area you touch.
 
 | Touching                          | Open first                                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Starting any task                 | `agent-context/SKILL.md` (or `node agent-context/query.mjs brief "<task>"`) - routes to the full context pack |
+| Project orientation               | `agent-context/SKILL.md` (or `node agent-context/query.mjs brief "<task>"`) - routes to the full context pack |
 | Anything unfamiliar               | `docs/AI_HANDOFF.md` (architecture map, contracts, verification matrix)                                       |
-| New feature or vague request      | `docs/FEATURE_SPEC_TEMPLATE.md` (ask for a spec before coding)                                                |
 | UI, tokens, primitives, views     | `docs/AI_HANDOFF.md` → "UI system"                                                                            |
 | Camera, pose, counting            | `docs/AI_HANDOFF.md` → "Camera and counting contracts", `docs/COACHING_PHASE_2026-10-24.md`                   |
 | Deploy, env, email, LiveKit       | `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`                                                                    |
@@ -28,14 +27,21 @@ session. Open deeper docs only for the area you touch.
 | Past decisions                    | `docs/archive/` (historical only; never treat as open tasks)                                                  |
 | Claude Code skills, agents, hooks | `.claude/README.md`                                                                                           |
 
+## Product work
+
+- For the redesign, start with [the revamp plan](docs/REVAMP.md) and [client decisions](docs/GEEZ_CLIENT_PLAN.md). The plan proposes changes. Preserve current behavior until the requested slice calls for a change.
+- Trace one task from its role and entry URL through the component, API, access check and data. Capture the current state, including a failure or empty state. Report observable outcomes and unresolved risks.
+- For local captures, use the isolated build, server and screens commands in [the verification guide](agent-context/WORKFLOW.md). Demo data cannot prove permissions or persistence.
+- Run `node agent-context/generate.mjs --check` after changing source structure, exports, routes or models. Regenerate if stale.
+
 ## Working agreements
 
 - Keep the stack and Node ^22.22 from `package.json`. Read source and the installed
   Next.js guide before editing; keep the generated block above.
-- One spec, one PR. If a request has no "done means", draft one from the template and
-  confirm it before editing. Stay inside the spec; list out-of-scope finds instead.
+- Identify the requested outcome and verify it. Clarify material ambiguities and proceed
+  with reversible choices when the goal is clear.
 - Verify with `npm run typecheck`, `npm run lint` (warning count may only go down),
-  `npm run format:check` and the isolated runner `node scripts/local-coaching-check.mjs`
+  `npm run format:check` and the isolated runner `node scripts/local-coaching-check.mjs unit`
   (own DB/auth). If PATH `node` is older than 22.22, run the runner with
   `test-results/runtime22/node.exe` when present. Never run fixtures against production
   or print environment values.

@@ -34,7 +34,7 @@ import type { Analysis } from '@/lib/pose-engine';
 import type { ClassView, MessageView, Person, WorkspaceData } from '@/lib/types';
 import { apiCommand, fetchJson } from '@/lib/client';
 import { enableJoinDevices } from '@/lib/join-devices';
-import { exercises, exerciseName } from '@/lib/catalog';
+import { exercises } from '@/lib/catalog';
 import { isHoldExercise } from '@/lib/exercise-profiles';
 import { exerciseDefinition, type ExerciseDefinition } from '@/lib/exercise-library';
 import { coachingFeatures, type CoachingFeatures } from '@/lib/coaching-features';

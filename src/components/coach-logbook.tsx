@@ -65,6 +65,20 @@ const MODES: { id: LogbookMode; label: string }[] = [
   { id: 'online', label: 'Online' },
   { id: 'studio', label: 'In studio' },
 ];
+const QUICK_EXERCISE_IDS = [
+  'catcow',
+  'hip9090',
+  'squat',
+  'gobletsquat',
+  'pushup',
+  'lunge',
+  'row',
+  'plank',
+] as const;
+const QUICK_EXERCISES = QUICK_EXERCISE_IDS.flatMap((exerciseId) => {
+  const match = library.find((item) => item.id === exerciseId);
+  return match ? [{ id: match.id, name: match.name }] : [];
+});
 const sessionId = () => `floor-${crypto.randomUUID().replace(/-/g, '').slice(0, 24)}`;
 const timedExercise = (id: string) =>
   library.find((item) => item.id === id)?.targetUnit === 'seconds';
@@ -263,6 +277,12 @@ export function LogSession({
       setBusy(false);
     }
   }
+  const moreParts: string[] = [];
+  if (weight !== null) moreParts.push(`${weight} kg`);
+  else if (detail?.bodyweightKg) moreParts.push(`${detail.bodyweightKg} kg`);
+  if (minutes !== null) moreParts.push(`${minutes} min`);
+  if (energy !== null) moreParts.push(`Energy ${energy}/5`);
+  if (note.trim()) moreParts.push('Note');
   return (
     <Modal title={`Log session · ${member.name}`} onClose={onClose} wide>
       <div className={s.session}>
@@ -309,29 +329,9 @@ export function LogSession({
           ))}
         </div>
 
-        <section className={l.notebook}>
-          <label htmlFor={`${id}-notes`}>
-            <NotebookPen size={16} aria-hidden="true" /> Write it like your notebook
-          </label>
-          <textarea
-            id={`${id}-notes`}
-            rows={3}
-            maxLength={2000}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            placeholder={
-              'cat cow 10, 90/90 switch 2x8 each side\ngoblet squat 3x12 16kg\nplank 3x45s'
-            }
-          />
-          <div className={l.notebookActions}>
-            <button
-              type="button"
-              className="button dark"
-              disabled={!notes.trim() || items.length >= 20}
-              onClick={readNotes}
-            >
-              <Sparkles size={16} aria-hidden="true" /> Turn into sets
-            </button>
+        <section className={l.quickSection} aria-label="Quick add">
+          <div className={l.quickHead}>
+            <span>Quick add</span>
             {last && (
               <button
                 type="button"
@@ -347,6 +347,70 @@ export function LogSession({
               </button>
             )}
           </div>
+          <div className={l.quickChips}>
+            {QUICK_EXERCISES.map((exercise) => (
+              <button
+                key={exercise.id}
+                type="button"
+                disabled={items.length >= 20}
+                onClick={() => add(exercise.id, exercise.name)}
+              >
+                <Plus size={14} aria-hidden="true" /> {exercise.name}
+              </button>
+            ))}
+          </div>
+          <div className={s.addRow}>
+            <label className={s.visuallyHidden} htmlFor={`${id}-pick`}>
+              Add an exercise from the library
+            </label>
+            <select
+              id={`${id}-pick`}
+              value={pick}
+              disabled={items.length >= 20}
+              onChange={(event) => {
+                const exercise = library.find((value) => value.id === event.target.value);
+                if (exercise) add(exercise.id, exercise.name);
+                setPick('');
+              }}
+            >
+              <option value="">More exercises from the library…</option>
+              {[...new Set(library.map((value) => value.group))].map((group) => (
+                <optgroup key={group} label={group}>
+                  {library
+                    .filter((value) => value.group === group)
+                    .map((value) => (
+                      <option key={value.id} value={value.id}>
+                        {value.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        </section>
+
+        <section className={l.notebook}>
+          <label htmlFor={`${id}-notes`}>
+            <NotebookPen size={16} aria-hidden="true" /> Or write it like your notebook
+          </label>
+          <textarea
+            id={`${id}-notes`}
+            rows={2}
+            maxLength={2000}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            placeholder={'squat 3x12 20kg, plank 3x45s\n90/90 switch 2x8 each side'}
+          />
+          <div className={l.notebookActions}>
+            <button
+              type="button"
+              className="button dark"
+              disabled={!notes.trim() || items.length >= 20}
+              onClick={readNotes}
+            >
+              <Sparkles size={16} aria-hidden="true" /> Turn into sets
+            </button>
+          </div>
           {skipped.length > 0 && (
             <p className={l.skipped} role="status">
               Not read (add these by hand): {skipped.join(' · ')}
@@ -357,8 +421,8 @@ export function LogSession({
         {items.length === 0 && (
           <p className={s.hint}>
             {last
-              ? `Last session ${last.date}: ${last.exercises.length} exercises. Repeat it, write your notes, or add exercises below.`
-              : 'Write your notes above or add exercises below. Sets copy the previous set to save taps.'}
+              ? `Last session ${last.date}: ${last.exercises.length} exercises. Tap Repeat, quick-add a drill, or paste notes.`
+              : 'Tap a quick-add drill, pick from the library, or write shorthand above.'}
           </p>
         )}
         <ol className={s.exercises}>
@@ -486,98 +550,90 @@ export function LogSession({
             );
           })}
         </ol>
-        <div className={s.addRow}>
-          <label className={s.visuallyHidden} htmlFor={`${id}-pick`}>
-            Add an exercise from the library
-          </label>
-          <select
-            id={`${id}-pick`}
-            value={pick}
-            disabled={items.length >= 20}
-            onChange={(event) => {
-              const exercise = library.find((value) => value.id === event.target.value);
-              if (exercise) add(exercise.id, exercise.name);
-              setPick('');
-            }}
-          >
-            <option value="">Add from the library…</option>
-            {[...new Set(library.map((value) => value.group))].map((group) => (
-              <optgroup key={group} label={group}>
-                {library
-                  .filter((value) => value.group === group)
-                  .map((value) => (
-                    <option key={value.id} value={value.id}>
-                      {value.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-        <div className={l.numbers}>
-          <div>
-            <span>Body weight</span>
-            <Stepper
-              label="Body weight"
-              value={bodyweight ?? 0}
-              step={0.5}
-              max={300}
-              suffix="kg"
-              onChange={(value) => setWeight(value >= 25 ? value : null)}
-            />
-          </div>
-          <div>
-            <span>Session length</span>
-            <Stepper
-              label="Session length in minutes"
-              value={sessionMinutes}
-              step={5}
-              min={1}
-              max={240}
-              suffix="min"
-              onChange={(value) => setMinutes(value)}
-            />
-          </div>
-        </div>
-        <div className={s.restRow} role="group" aria-label="Rest timer">
-          <span>
-            <Timer size={16} aria-hidden="true" /> Rest
-          </span>
-          {[60, 90, 120].map((seconds) => (
-            <button key={seconds} type="button" onClick={() => setRest(seconds)}>
-              {seconds}s
-            </button>
-          ))}
-          {rest !== null && (
+
+        {rest !== null && (
+          <div className={l.activeRest}>
             <b className={s.restLeft} role="timer" aria-live="off">
-              {rest}s
+              Rest {rest}s
             </b>
-          )}
-        </div>
-        <div className={s.energy} role="group" aria-label="How did they feel?">
-          <span>Energy</span>
-          {ENERGY.map((face, index) => (
             <button
-              key={face}
               type="button"
-              aria-pressed={energy === index + 1}
-              aria-label={`Energy ${index + 1} of 5`}
-              onClick={() => setEnergy(index + 1)}
+              className="icon-button"
+              aria-label="Stop rest timer"
+              onClick={() => setRest(null)}
             >
-              {face}
+              <X size={16} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-        <label className={s.note}>
-          Coach note
-          <textarea
-            rows={2}
-            maxLength={1000}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="Cues, pain or tightness, wins, anything to remember next time"
-          />
-        </label>
+          </div>
+        )}
+
+        <details className={l.more}>
+          <summary>
+            <span>More details</span>
+            <small>{moreParts.length ? moreParts.join(' · ') : 'Optional'}</small>
+          </summary>
+          <div className={l.moreBody}>
+            <div className={l.numbers}>
+              <div>
+                <span>Body weight</span>
+                <Stepper
+                  label="Body weight"
+                  value={bodyweight ?? 0}
+                  step={0.5}
+                  max={300}
+                  suffix="kg"
+                  onChange={(value) => setWeight(value >= 25 ? value : null)}
+                />
+              </div>
+              <div>
+                <span>Session length</span>
+                <Stepper
+                  label="Session length in minutes"
+                  value={sessionMinutes}
+                  step={5}
+                  min={1}
+                  max={240}
+                  suffix="min"
+                  onChange={(value) => setMinutes(value)}
+                />
+              </div>
+            </div>
+            <div className={s.restRow} role="group" aria-label="Rest timer">
+              <span>
+                <Timer size={16} aria-hidden="true" /> Rest
+              </span>
+              {[60, 90, 120].map((seconds) => (
+                <button key={seconds} type="button" onClick={() => setRest(seconds)}>
+                  {seconds}s
+                </button>
+              ))}
+            </div>
+            <div className={s.energy} role="group" aria-label="How did they feel?">
+              <span>Energy</span>
+              {ENERGY.map((face, index) => (
+                <button
+                  key={face}
+                  type="button"
+                  aria-pressed={energy === index + 1}
+                  aria-label={`Energy ${index + 1} of 5`}
+                  onClick={() => setEnergy(index + 1)}
+                >
+                  {face}
+                </button>
+              ))}
+            </div>
+            <label className={s.note}>
+              Coach note
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Cues, pain or tightness, wins, anything to remember next time"
+              />
+            </label>
+          </div>
+        </details>
         {error && (
           <p className="inline-error" role="alert">
             {error}

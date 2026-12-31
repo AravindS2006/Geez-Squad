@@ -434,7 +434,8 @@
 }
 
 /* ---------- 7-day consistency & insights panel ---------- */
-.weekHead {
+/* Scoped with .workspace to beat legacy .nutrition-week > div (0,1,1) in next-phase.css. */
+.workspace .weekHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -442,10 +443,13 @@
   gap: 10px 14px;
   margin-bottom: 12px;
 }
-.weekHead h2 {
+.workspace .weekHead h2 {
   margin: 0;
 }
-.kpiGrid {
+.workspace .weekHead :global(.nutrition-streak) {
+  margin: 0;
+}
+.workspace .kpiGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   gap: 10px;
@@ -475,7 +479,7 @@
   color: var(--text-3);
   line-height: 1.35;
 }
-.metricTabs {
+.workspace .metricTabs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -497,14 +501,18 @@
   color: var(--text-inverse);
   border-color: var(--surface-inverse);
 }
-.chartWrap {
+.workspace .chartWrap {
+  display: block;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin-bottom: 14px;
   padding: 14px;
   border: 1px solid var(--border-1);
   border-radius: var(--radius-md);
   background: var(--surface-app);
 }
-.weekGrid {
+.workspace .weekGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
@@ -571,25 +579,63 @@
   outline-offset: 2px;
 }
 
-/* Dark theme overrides for legacy hardcoded surfaces in next-phase.css */
+/* Scoped responsive structural improvements for legacy next-phase.css classes. */
 .workspace :global(.nutrition-workspace) {
   min-width: 0;
 }
-:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-workspace p),
-:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-workspace small),
-:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-stats article > span) {
-  color: var(--text-2);
+.workspace :global(.nutrition-toolbar) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px 16px;
+  align-items: end;
 }
-:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-stats article) {
-  background: var(--surface-1);
-  border-color: var(--border-1);
+.workspace :global(.nutrition-toolbar label) {
+  min-width: 0;
 }
-:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-sharing) {
-  background: var(--surface-2);
-  border-color: var(--border-1);
+.workspace :global(.nutrition-stats) {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
 }
-:global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-week article) {
-  background: var(--surface-2);
+.workspace :global(.nutrition-stats article) {
+  min-width: 0;
+}
+.workspace :global(.nutrition-stats strong) {
+  font-variant-numeric: tabular-nums;
+}
+.workspace :global(.nutrition-grid > *) {
+  min-width: 0;
+}
+.workspace :global(.nutrition-fields) {
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.workspace .entryActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.workspace .entryActions :is(button, a) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.workspace .formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.workspace .formActions :is(button) {
+  min-height: 44px;
+}
+@media (min-width: 960px) and (min-height: 600px) {
+  .workspace :global(.nutrition-targets) {
+    position: sticky;
+    top: 16px;
+  }
 }
 :global(.app-layout[data-appearance='dark']) .workspace :global(.nutrition-ring) {
   background:
@@ -598,16 +644,43 @@
 }
 
 @media (max-width: 760px) {
-  .weekGrid {
+  .workspace .weekGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .workspace :global(.nutrition-days .icon-button) {
+    width: auto;
+    min-width: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--border-1);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
   }
   .sharingRow {
     padding: 12px;
   }
 }
+@media (max-width: 520px) {
+  .workspace :global(.nutrition-entry-list li) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 12px;
+  }
+  .workspace .entryActions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .workspace .entryActions :global(.button) {
+    flex: 1 1 auto;
+  }
+}
 @media (max-width: 480px) {
-  .weekGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .workspace .weekGrid {
+    grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr));
     gap: 6px;
   }
   .weekDayBtn {
@@ -623,5 +696,9 @@
   .quickAddLog {
     min-width: 52px;
     padding: 0 8px;
+  }
+  .workspace .formActions :global(.button) {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

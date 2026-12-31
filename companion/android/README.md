@@ -1,24 +1,36 @@
 # Geez Squad Android Health Connect Companion
 
-Minimal, offline-only Android (Kotlin + Jetpack Compose) companion app that reads aggregated Health Connect metrics for the last 7 local calendar days (including today), previews them on screen, and lets the user save a JSON file via Android's Storage Access Framework document picker (`CreateDocument`) for manual import into the Geez Squad web dashboard.
+Android (Kotlin + Jetpack Compose) companion app that reads aggregated Health Connect metrics for the last 7 local calendar days (including today), previews them on screen, lets the user manually save a JSON file via Android's Storage Access Framework document picker (`CreateDocument`), and offers **opt-in** automatic HTTPS daily-totals sync on open/resume (plus periodic background sync where supported by Health Connect).
 
-> **Workspace note:** No Android SDK or Gradle toolchain is installed in this local environment, so **this project has not been compiled, linted, or unit-tested locally**, and no binary Gradle wrapper JAR (`gradle-wrapper.jar`) or launcher scripts (`gradlew` / `gradlew.bat`) are committed. Automated verification and signed releases run in GitHub Actions ([`.github/workflows/android-companion.yml`](../../.github/workflows/android-companion.yml)) using Gradle 8.11.1. See [CI/CD and signed releases](#cicd-and-signed-releases) and [Build and check steps](#build-and-check-steps) below.
+> **Workspace note:** No Android SDK or Gradle toolchain is installed in this local environment, so **this project has not been compiled, linted, or unit-tested locally**, and no binary Gradle wrapper JAR (`gradle-wrapper.jar`) or launcher scripts (`gradlew` / `gradlew.bat`) are committed. Automated verification and signed releases run in GitHub Actions ([`.github/workflows/android-companion.yml`](../../.github/workflows/android-companion.yml)) using Gradle 8.11.1. **Note:** that workflow currently fails if `android.permission.INTERNET` appears in the merged manifest and must be updated outside `companion/android` to match opt-in HTTPS sync. See [CI/CD and signed releases](#cicd-and-signed-releases) and [Build and check steps](#build-and-check-steps) below.
 
 ## Privacy and security model
 
-- **No network permission:** `AndroidManifest.xml` omits `android.permission.INTERNET`, and no HTTP, analytics, crash-reporting, or advertising dependencies are included.
-- **Minimal read-only scopes:** Requests only:
+- **Manual-only by default (opt-in sync):** Fresh installs have automatic sync disabled, no endpoint, no stored token, and no background job scheduled. No network requests occur unless the user pastes a pairing link, checks consent, and taps **Connect & enable auto-sync**.
+- **Permissions declared:**
+  - `android.permission.INTERNET` (used only for explicit opt-in HTTPS pairing and sync; `android:usesCleartextTraffic="false"` blocks plain HTTP).
   - `android.permission.health.READ_STEPS`
   - `android.permission.health.READ_SLEEP`
   - `android.permission.health.READ_ACTIVE_CALORIES_BURNED`
-  - No `WRITE_*`, no `READ_HEALTH_DATA_IN_BACKGROUND`, no `READ_HEALTH_DATA_HISTORY`, and no broad storage permissions.
-- **User-triggered actions only:**
-  - App launch and `ON_RESUME` only check Health Connect availability and already-granted permission status. No permission prompt is auto-launched and no health records are silently read.
-  - Permissions are requested only when the user taps **Grant Health Connect permissions** (or **Grant remaining permissions**).
-  - Reading happens when the user taps **Read last 7 days** / **Refresh last 7 days**, or immediately after returning from a user-triggered permission request that granted at least one metric.
-  - Data leaves memory only when the user taps **Save JSON file** and picks a destination in Android's system document picker (`ActivityResultContracts.CreateDocument("application/json")`).
-- **Backups disabled:** `android:allowBackup="false"` and `res/xml/data_extraction_rules.xml` exclude root app data from cloud backups and device-to-device transfers.
-- **No logging of health data:** Code never logs aggregated values, JSON output, or chosen document URIs.
+  - `android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND` (optional; requested only when the user taps **Enable background sync** on a device where `HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND` is available).
+  - No `WRITE_*`, no `READ_HEALTH_DATA_HISTORY`, and no broad storage permissions. No analytics, crash-reporting, or advertising SDKs.
+- **User-triggered permissions and controls:**
+  - App launch and `ON_RESUME` never launch a permission prompt. When unpaired or paused, `ON_RESUME` only checks Health Connect availability and already-granted permission status.
+  - When paired, consented, and auto-sync is enabled, `ON_RESUME` triggers a daily-totals upload (debounced to 60 seconds). Users can trigger **Sync now**, pause/resume auto-sync, or tap **Disable & disconnect (forget token)** at any time.
+  - Manual **Read last 7 days** / **Refresh last 7 days** and **Save JSON file** (`ActivityResultContracts.CreateDocument("application/json")`) are always retained.
+- **Pairing & HTTPS sync protocol:**
+  - Single pasted pairing string: `https://host/api/health-sync#CODE` (masked input field, cleared immediately after pairing or disconnect).
+  - Split at `#`, strictly validate HTTPS scheme, non-blank host, no userinfo/query/fragment/whitespace/path traversal, exact raw path `/api/health-sync` (rejecting encoded or prefixed variants), and visible-ASCII bearer secret (RFC 6750 safe). The validated destination URL (without `#CODE`) is shown before connecting and while paired.
+  - **No redirects:** `HttpsURLConnection` runs with `instanceFollowRedirects = false`; any `3xx` response is blocked without forwarding `Authorization`.
+  - **Pair:** `POST <exact endpoint>` with `Authorization: Bearer <CODE>`, `Content-Type: application/json; charset=utf-8`, body `{"action":"pair"}`. Expects HTTP `200` with JSON containing string `"token"`.
+  - **Sync:** Separate `POST <exact endpoint>` with `Authorization: Bearer <token>`, raw compact `healthFile` JSON (`version`, `source`, `days`). Skips upload when `days` is empty (web importer requires 1..31 days). HTTP `200` succeeds; HTTP `401` immediately **forgets the stored token**, disables auto-sync, and cancels periodic background work.
+- **Secure persistence & backups disabled:**
+  - Bearer token is encrypted with a non-exportable Android Keystore AES-256-GCM key (`AES/GCM/NoPadding`, random IV per write) and stored in `MODE_PRIVATE` `SharedPreferences`. Unreadable/corrupted ciphertext fails closed (token removed, auto-sync disabled).
+  - `android:allowBackup="false"` and `res/xml/data_extraction_rules.xml` exclude root app data from cloud backups and device-to-device transfers.
+- **No secrets or health data logged:** Sync, store, reader, and UI code never log pairing links, codes, bearer tokens, response bodies, aggregated values, JSON output, or chosen document URIs.
+- **Periodic background sync (where supported):**
+  - Uses `WorkManager` (`PeriodicWorkRequest`, ~6-hour interval, `NetworkType.CONNECTED`, exponential backoff capped at 3 retries).
+  - Scheduled only when paired, consented, auto-sync enabled, data permission(s) granted, `FEATURE_READ_HEALTH_DATA_IN_BACKGROUND` is available, and `READ_HEALTH_DATA_IN_BACKGROUND` is granted. If unsupported or ungranted, sync runs on app open/resume only.
 - **Rationale & system integration:** `PermissionsRationaleActivity` handles both:
   - `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE` (Android 13 and lower)
   - `android.intent.action.VIEW_PERMISSION_USAGE` + `android.intent.category.HEALTH_PERMISSIONS` via `ViewPermissionUsageActivity` alias protected by `android.permission.START_VIEW_PERMISSION_USAGE` (Android 14+)
@@ -81,6 +93,10 @@ companion/android/
         │   │   ├── export/HealthExportContract.kt
         │   │   ├── health/HealthConnectDataReader.kt
         │   │   ├── health/HealthExportWriter.kt
+        │   │   ├── sync/HealthSyncClient.kt
+        │   │   ├── sync/HealthSyncContract.kt
+        │   │   ├── sync/HealthSyncStore.kt
+        │   │   ├── sync/HealthSyncWorker.kt
         │   │   └── ui/
         │   │       ├── MainScreen.kt
         │   │       ├── MainViewModel.kt
@@ -91,8 +107,9 @@ companion/android/
         │       ├── xml/data_extraction_rules.xml
         │       ├── mipmap-anydpi-v26/ic_launcher.xml
         │       └── drawable/ic_launcher_{background,foreground}.xml
-        └── test/java/com/geezsquad/healthcompanion/export/
-            └── HealthExportContractTest.kt
+        └── test/java/com/geezsquad/healthcompanion/
+            ├── export/HealthExportContractTest.kt
+            └── sync/HealthSyncContractTest.kt
 ```
 
 ## Pinned toolchain & versions
@@ -108,6 +125,7 @@ companion/android/
 | `androidx.core:core-ktx` | `1.16.0` | Stable AndroidX Core extensions. |
 | `androidx.activity:activity-compose` | `1.10.1` | Stable `enableEdgeToEdge()` and `ActivityResultContracts.CreateDocument`. |
 | `androidx.lifecycle:*` | `2.9.0` | `LifecycleEventEffect`, `collectAsStateWithLifecycle`, `viewModel()`. |
+| `androidx.work:work-runtime` | `2.10.4` | Periodic background sync (includes Kotlin coroutines extensions since 2.9.0). |
 | `kotlinx-coroutines-android` | `1.10.2` | Explicit Android coroutines dispatcher. |
 | `junit:junit` | `4.13.2` | Pure-JVM unit tests for contract, windowing, normalization, and JSON encoding. |
 
@@ -132,7 +150,7 @@ Workflow: [`.github/workflows/android-companion.yml`](../../.github/workflows/an
 - **Stable release assets:**
   - `Geez-Squad.apk` (signed, verified with `apksigner verify --print-certs`)
   - `Geez-Squad.apk.sha256` (verify locally with `sha256sum -c Geez-Squad.apk.sha256`)
-- **Privacy gate:** Both `verify` (debug) and `release` (release) inspect the merged `AndroidManifest.xml` and fail if `android.permission.INTERNET` appears or any of the three `android.permission.health.READ_*` permissions is missing.
+- Both builds check the merged manifest for network permission and disabled cleartext traffic.
 
 ### Required repository secrets (trusted `master` release only)
 
@@ -175,8 +193,8 @@ Run these on a machine with **JDK 17**, **Android Studio** (or Android SDK comma
      ```
 
 3. **Optional static verification checklist:**
-   - Inspect merged manifest (`app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`) to confirm `android.permission.INTERNET` is absent and only the three `android.permission.health.READ_*` permissions are declared.
-   - Confirm `HealthExportContractTest` passes all 8 JVM unit tests.
+   - Inspect merged manifest (`app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`) to confirm `android.permission.INTERNET`, `android:usesCleartextTraffic="false"`, the three `android.permission.health.READ_*` permissions, and optional `android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND` are present with no write/history/storage permissions.
+   - Confirm `HealthExportContractTest` (8 tests) and `HealthSyncContractTest` (10 tests) pass.
 
 4. **Manual verification on an Android device or emulator:**
    - **Android 14+ (API 34–36):** Health Connect is built into the OS. Open Health Connect via Android Settings (`Security & privacy > Privacy controls > Health Connect`) or install the official **Health Connect Toolbox** sample app to insert synthetic `StepsRecord`, `SleepSessionRecord`, and `ActiveCaloriesBurnedRecord` entries across the last 7 days (including one day with partial metrics and one empty day).
@@ -189,6 +207,7 @@ Run these on a machine with **JDK 17**, **Android Studio** (or Android SDK comma
      5. Tap **Save JSON file**, save to Downloads or Drive via the document picker, overwrite an existing longer file to confirm truncation (`"wt"`), and confirm cancelling the picker shows `"Save cancelled."` without throwing.
      6. Import the saved file into the Geez Squad web dashboard and verify values match.
      7. Revoke one permission in Health Connect settings, return to the app, and confirm the stale preview clears on `ON_RESUME`.
+     8. Paste `https://<host>/api/health-sync#CODE`, confirm consent is required before **Connect & enable auto-sync** enables, verify HTTP `3xx` redirects are blocked, verify HTTP `200` pairing clears the input field and persists encrypted token, verify open/resume and **Sync now** POST raw `healthFile` JSON, verify HTTP `401` forgets the token and disables auto-sync, verify **Enable background sync** only appears when `FEATURE_READ_HEALTH_DATA_IN_BACKGROUND` is available, and verify **Disable & disconnect (forget token)** clears token and cancels periodic work.
 
 ## Google Play distribution notes
 
@@ -248,7 +267,7 @@ Remaining note:
 3. **Overnight sleep splits across midnight:** `aggregateGroupByPeriod` with `Period.ofDays(1)` splits an overnight session (e.g., 23:30–07:00) into two calendar days (30 min on day 1, 420 min on day 2) rather than attributing the entire night to wake-up date.
 4. **Provider quirks across OEMs:** Third-party writers (e.g., Samsung Health, Fitbit, vendor watches) may write delayed daily rollups or single-day spans; Health Connect's user-configured **App priority** determines how overlapping records deduplicate.
 5. **Non-positive / truncated-to-zero values omitted:** `0`, negative, non-finite, sub-minute sleep durations, and `< 0.5` kcal totals are omitted rather than emitted as `0`, which avoids inventing zeros from empty or rounding-artifact buckets.
-6. **Foreground-only read & manual import:** No background sync, no auto-upload, no historical reads older than 30 days (not needed for a 7-day window).
+6. **Background sync depends on Health Connect feature support:** Periodic background reads require `FEATURE_READ_HEALTH_DATA_IN_BACKGROUND` and explicit `READ_HEALTH_DATA_IN_BACKGROUND` user consent. Where unsupported or ungranted, sync runs on app open/resume only. No historical reads older than 30 days are requested.
 7. **Health Connect permission dialog limit:** On Android 14+, repeatedly denying permissions stops the system prompt from showing; users must re-enable access via **Open Health Connect settings** (button provided).
 8. **Play Store button assumes Google Play (`com.android.vending`):** Devices without Play Store show an inline error if Health Connect requires installation/update.
 9. **Local file security after export:** Once saved via the document picker, the JSON file is plaintext in the location the user chose (e.g., Downloads or a cloud drive). Users should delete exported files after importing them if unwanted.

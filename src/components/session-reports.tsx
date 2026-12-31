@@ -290,38 +290,42 @@ export function SessionReports({
             <h3>
               <ClipboardList size={14} aria-hidden="true" /> Finished sessions
             </h3>
-            {finished.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={s.pickerButton}
-                aria-pressed={c.id === classId}
-                onClick={() => setClassId(c.id)}
-              >
-                <span>
-                  {c.title}
-                  <small>
-                    {dateLabel(c.startsAt)} ·{' '}
-                    {c.participants.length === 1 ? '1-on-1' : `${c.participants.length} trainees`}
-                  </small>
-                </span>
-              </button>
-            ))}
+            <div className={s.pickerList}>
+              {finished.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={s.pickerButton}
+                  aria-pressed={c.id === classId}
+                  onClick={() => setClassId(c.id)}
+                >
+                  <span>
+                    {c.title}
+                    <small>
+                      {dateLabel(c.startsAt)} ·{' '}
+                      {c.participants.length === 1 ? '1-on-1' : `${c.participants.length} trainees`}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
           {session && session.participants.length > 1 && (
             <div className={s.pickerGroup}>
               <h3>Trainees</h3>
-              {session.participants.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={s.pickerButton}
-                  aria-pressed={p.id === userId}
-                  onClick={() => setUserId(p.id)}
-                >
-                  {p.name}
-                </button>
-              ))}
+              <div className={s.pickerList}>
+                {session.participants.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={s.pickerButton}
+                    aria-pressed={p.id === userId}
+                    onClick={() => setUserId(p.id)}
+                  >
+                    <span>{p.name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </nav>
@@ -385,7 +389,7 @@ export function SessionReports({
               }
             />
           )}
-          <p className={s.fine} style={{ marginTop: 12 }}>
+          <p className={`${s.fine} ${s.legend}`}>
             <Flame size={12} aria-hidden="true" /> Estimates ·{' '}
             <Timer size={12} aria-hidden="true" /> active time ·{' '}
             <Trophy size={12} aria-hidden="true" /> overall = completion, form and quality ·{' '}

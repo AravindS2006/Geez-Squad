@@ -51,3 +51,63 @@ test('a coach can defer a guest and resume without inventing a retry', async ({ 
   await press('Clear checklist');
   await expect(dialog.getByText('How many guests are here?')).toBeVisible();
 });
+
+test('coach selects a member, uses quick add, and opens optional details on demand', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/demo?view=floor');
+
+  const firstMember = page.locator('ul li button[aria-pressed]').first();
+  await expect(firstMember).toBeVisible();
+  expect((await firstMember.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const memberName = (await firstMember.locator('strong').textContent())?.trim() ?? '';
+  expect(memberName.length).toBeGreaterThan(0);
+
+  // Search narrows the list and Enter selects a single match.
+  const search = page.getByRole('searchbox', { name: 'Search members', exact: true });
+  await search.fill(memberName);
+  await search.press('Enter');
+
+  const selected = page.getByRole('complementary', { name: 'Selected member' });
+  await expect(selected).toBeVisible();
+  await expect(selected).toContainText(memberName);
+
+  const logBtn = selected.getByRole('button', { name: 'Log session' });
+  const foodBtn = selected.getByRole('button', { name: 'Food' });
+  const mobilityBtn = selected.getByRole('button', { name: 'Mobility' });
+  for (const control of [logBtn, foodBtn, mobilityBtn]) {
+    await expect(control).toBeVisible();
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  // Open Log session: quick-add is ready and advanced fields start collapsed.
+  await logBtn.click();
+  const dialog = page.getByRole('dialog', { name: `Log session · ${memberName}` });
+  await expect(dialog).toBeVisible();
+
+  const moreSummary = dialog.locator('summary').filter({ hasText: 'More details' });
+  const bodyWeightInput = dialog.getByRole('textbox', { name: 'Body weight' });
+  await expect(moreSummary).toBeVisible();
+  await expect(bodyWeightInput).toBeHidden();
+
+  const quickSquat = dialog.getByRole('button', { name: 'Bodyweight squat', exact: true });
+  const quickPlank = dialog.getByRole('button', { name: 'Plank', exact: true });
+  await quickSquat.click();
+  await quickPlank.click();
+  await expect(dialog.getByText('Set 1')).toHaveCount(2);
+
+  // Expand optional details on demand.
+  await moreSummary.click();
+  await expect(bodyWeightInput).toBeVisible();
+  await expect(dialog.getByLabel('Coach note')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Energy 4 of 5' }).click();
+  await moreSummary.click();
+  await expect(moreSummary).toContainText('Energy 4/5');
+
+  // Primary save action is enabled and completes in demo mode.
+  const saveBtn = dialog.getByRole('button', { name: 'Save to logbook' });
+  await expect(saveBtn).toBeEnabled();
+  await saveBtn.click();
+  await expect(dialog).toHaveCount(0);
+});

@@ -21,7 +21,10 @@ test('the public home introduces the studio and keeps the workspace protected', 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /^Geez Squad/ })).toBeVisible();
   await expect(page.locator('video')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Member stories' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Member stories' })
+    .click();
   // The hero's reel wall: the studio's own clips, paused on request, open in the story player.
   await page.getByRole('button', { name: 'Pause the reels' }).click();
   const reels = page.getByRole('list', { name: 'Studio reels' });

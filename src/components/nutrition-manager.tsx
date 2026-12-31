@@ -944,7 +944,7 @@ export function NutritionManager({
                           </small>
                         </div>
                         {own && (
-                          <div>
+                          <div className={s.entryActions}>
                             <button
                               className="button outline small-button"
                               disabled={busy}
@@ -1167,21 +1167,23 @@ export function NutritionManager({
                         </label>
                       ))}
                     </div>
-                    <button className="button dark" disabled={busy}>
-                      {busy ? 'Saving…' : editing ? 'Update entry' : 'Add entry'}
-                    </button>
-                    {(editing || prefill) && (
-                      <button
-                        className="text-link"
-                        type="button"
-                        onClick={() => {
-                          setEditing(null);
-                          setPrefill(null);
-                        }}
-                      >
-                        {editing ? 'Cancel editing' : 'Clear'}
+                    <div className={s.formActions}>
+                      <button className="button dark" disabled={busy}>
+                        {busy ? 'Saving…' : editing ? 'Update entry' : 'Add entry'}
                       </button>
-                    )}
+                      {(editing || prefill) && (
+                        <button
+                          className="text-link"
+                          type="button"
+                          onClick={() => {
+                            setEditing(null);
+                            setPrefill(null);
+                          }}
+                        >
+                          {editing ? 'Cancel editing' : 'Clear'}
+                        </button>
+                      )}
+                    </div>
                   </form>
                 )}
               </section>

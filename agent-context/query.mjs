@@ -35,10 +35,48 @@ const matcher = (() => {
 
 const TOPICS = [
   {
+    match: /landing|trial|showcase|visitor|enquir|directory|hero|assistant/i,
+    read: [
+      'docs/REVAMP.md',
+      'src/app/page.tsx',
+      'src/components/landing/trial.tsx',
+      'src/app/api/trials/route.ts',
+      'tests/e2e/trial-request.spec.ts',
+      'tests/e2e/landing-compact.spec.ts',
+    ],
+    rules: [
+      'Keep discovery public. Check the trial request and WhatsApp paths separately. A request is not a confirmed slot.',
+    ],
+  },
+  {
+    match: /logbook|studio floor|mobility|reassessment/i,
+    read: [
+      'docs/GEEZ_CLIENT_PLAN.md',
+      'src/components/studio-floor.tsx',
+      'src/components/coach-logbook.tsx',
+      'src/app/api/studio-floor/route.ts',
+      'tests/e2e/mobility-comparison.spec.ts',
+    ],
+    rules: [
+      'Keep online sessions distinct from visits. Check assignment, pain, first assessment and same-day retest states.',
+    ],
+  },
+  {
+    match: /message|voice note|private chat/i,
+    read: [
+      'src/components/messages.tsx',
+      'src/app/api/messages/route.ts',
+      'tests/e2e/voice-note.spec.ts',
+    ],
+    rules: [
+      'Verify both directions, late replies, reassignment and playback after access ends. Admin status alone does not grant private chat.',
+    ],
+  },
+  {
     match: /api|route|endpoint|handler|request|response|status|webhook|cron/i,
     read: ['agent-context/API.md', 'src/lib/security.ts', 'src/lib/studio-access.ts'],
     rules: [
-      'requireUser first; studio scope with requireStudio(admin|coach, studioId); trainee scope with requireTraineeAccess or participation.',
+      'For private handlers check requireUser first. Confirm public, webhook and job contracts separately. Studio scope with requireStudio(admin|coach, studioId); trainee scope with requireTraineeAccess or participation.',
       'Use readJson for JSON (origin + 16 KB cap) and checkOrigin for binary bodies; rateLimit before expensive work; return safeError(error).',
       'Scope every id by the session studio/user; never trust studioId, ownerId or role from the body. Audit mutations with AuditEvent.',
     ],
@@ -58,7 +96,8 @@ const TOPICS = [
     ],
   },
   {
-    match: /pose|camera|rep|count|mediapipe|landmark|workout|exercise|form|calibrat/i,
+    match:
+      /\bpose|camera|\breps?\b|\bcount(ing|s|ed)?\b|mediapipe|landmark|workout|exercise|\bform correction|calibrat/i,
     read: [
       'agent-context/PROJECT.md',
       'src/lib/pose-engine.ts',
@@ -81,15 +120,22 @@ const TOPICS = [
     ],
   },
   {
-    match: /ui|component|css|layout|responsive|phone|desktop|accessib|style|token/i,
-    read: ['agent-context/PROJECT.md', 'src/app/tokens.css', 'src/components/ui.tsx'],
+    match:
+      /\b(ui|ux)\b|component|css|layout|responsive|mobile|phone|desktop|accessib|style|theme|redesign|revamp|navigation/i,
+    read: [
+      'docs/REVAMP.md',
+      'src/app/tokens.css',
+      'src/components/ui.tsx',
+      'src/components/workspace.tsx',
+      'scripts/capture-screens.mjs',
+    ],
     rules: [
-      'Light-only design. Use tokens and existing primitives; edit the owning CSS module, not a global override.',
+      'Use tokens and existing primitives; edit the owning CSS module, not a global override.',
       'Keep contain sizing, safe areas, 44 px controls, visible focus and stable video DOM nodes. Verify phone, desktop and short landscape.',
     ],
   },
   {
-    match: /test|verify|lint|typecheck|format|build|ci|playwright|vitest|check/i,
+    match: /test|verify|lint|typecheck|format|build|\bci\b|playwright|vitest|check/i,
     read: ['agent-context/WORKFLOW.md', 'docs/VERIFICATION.md'],
     rules: [
       'Fastest relevant check first, then the project command. Use the pinned runtime when PATH node is older than 22.22.',
@@ -97,7 +143,7 @@ const TOPICS = [
     ],
   },
   {
-    match: /deploy|env|vercel|production|secret|neon|livekit|stripe|email|smtp|resend/i,
+    match: /deploy|\benv\b|vercel|production|secret|neon|livekit|stripe|email|smtp|resend/i,
     read: [
       'agent-context/SECURITY.md',
       'agent-context/WORKFLOW.md',
@@ -126,8 +172,8 @@ const TOPICS = [
     ],
   },
   {
-    match: /report|weekly|session report|feedback/i,
-    read: ['agent-context/PROJECT.md', 'src/lib/report-server.ts', 'src/lib/session-report.ts'],
+    match: /report|weekly|session feedback/i,
+    read: ['src/lib/report-server.ts', 'src/lib/session-report.ts', 'tests/session-report.test.ts'],
     rules: [
       'Load reports only through report-server.ts so scope is applied; trainees see their own, managers see their class.',
       'Calories are labeled MET estimates, never measurements. Corrections override measured counts without deleting the original.',
@@ -137,7 +183,7 @@ const TOPICS = [
 
 function brief() {
   const lower = text.toLowerCase();
-  const topics = TOPICS.filter((topic) => topic.match.test(lower)).slice(0, 3);
+  const topics = TOPICS.filter((topic) => topic.match.test(lower));
   console.log(`# Task brief: ${text || '(no task)'}\n`);
   if (!topics.length)
     console.log('No specific topic matched. Start with agent-context/SKILL.md.\n');

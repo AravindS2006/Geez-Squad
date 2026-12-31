@@ -24,10 +24,13 @@ struct PrivacyInfoView: View {
                     )
                 }
 
-                Section("Read-only & offline guarantee") {
-                    Text("This app requests zero write permissions, zero background delivery entitlements, and zero tracking or analytics SDKs.")
-                    Text("No data is sent over the network. Your 7-day summary stays in memory for preview until you explicitly tap Save JSON file and pick a destination in Apple's Files sheet.")
-                    Text("Data is never written to logs, UserDefaults, or iCloud automatically.")
+                Section("Manual offline export & opt-in automatic sync") {
+                    Text("This app requests zero write permissions and zero tracking or analytics SDKs.")
+                    Text("Manual export stays completely offline: your 7-day summary stays in memory until you tap Save JSON file and choose a destination in Apple's Files sheet.")
+                    Text("Optional automatic daily sync is off by default. It activates only after you paste a pairing link (https://host/api/health-sync#CODE) and explicitly check the consent toggle.")
+                    Text("When enabled, it sends a one-time pairing POST with the code after #, stores only the issued bearer token and HTTPS endpoint in this device's Keychain (AfterFirstUnlockThisDeviceOnly), blocks all HTTP redirects, and uploads the same aggregated daily totals (version, source, days) on open, resume, and HealthKit background delivery where supported.")
+                    Text("Background delivery uses read-only HKObserverQuery registrations with hourly frequency only while automatic sync is on, and stops immediately when you turn sync off or if the server returns HTTP 401 (which deletes the saved token).")
+                    Text("Health data, pairing codes, tokens, and endpoint URLs are never written to logs, UserDefaults, or iCloud automatically.")
                 }
 
                 Section("Honest empty values & Apple Health privacy") {

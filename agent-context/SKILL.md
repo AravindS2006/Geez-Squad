@@ -5,8 +5,7 @@ description: Complete project context for the Geez Squad repository (Next.js stu
 
 # Geez Squad context pack
 
-Token-efficient entry point for any AI agent (Claude, Codex, OpenCode, ...). Read this file, then
-ONE reference file, then only the source ranges you need.
+Use this map to find the source and tests behind a task.
 
 ## 60-second orientation
 
@@ -18,9 +17,9 @@ ONE reference file, then only the source ranges you need.
 ## Read order (do this)
 
 1. `node agent-context/query.mjs brief "<task>"` - prints what to read and the rules that apply.
-2. Read the ONE reference file it points to (or the one in the routing table below).
+2. Read the relevant references. For design work, check docs/REVAMP.md and docs/GEEZ_CLIENT_PLAN.md.
 3. `node agent-context/query.mjs find <symbol>` / `exports <file>` / `route <path>` / `model <name>` to locate source.
-4. Read only those files, using offset/limit for large ones.
+4. Follow imports, tests and access checks across layers as needed.
 
 ## Routing table
 
@@ -35,10 +34,9 @@ ONE reference file, then only the source ranges you need.
 | Anything surprising, before editing     | `PITFALLS.md`                      |
 | Whole product, features, architecture   | `PROJECT.md`                       |
 
-## Context budget (hard rules)
+## Scope
 
-- Never read the whole repo, `MAP.md` or `INDEX.json` in one go; query first.
-- At most ONE reference doc before acting; at most about 10 source files.
+- Start with targeted searches and widen the review when a task spans domains.
 - Prefer `git grep -n` over reading whole files.
 - Do not paste file contents into chat; cite `path:line`.
 - After adding or moving files: `node agent-context/generate.mjs` (writes only `INDEX.json` and `MAP.md` here).
@@ -51,7 +49,7 @@ ONE reference file, then only the source ranges you need.
 4. Camera: count observed frames only, close every bitmap, stop only tracks you own.
 5. Schema changes are additive with paired SQLite and PostgreSQL migrations.
 6. Never commit secrets or print environment values.
-7. Light-only UI; use tokens and the owning CSS module.
+7. Use tokens and the owning CSS module.
 8. Live sessions are never recorded.
 
 ## Verification

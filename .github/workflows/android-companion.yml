@@ -78,10 +78,8 @@ jobs:
           set -euo pipefail
           manifest="companion/android/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml"
           test -f "$manifest"
-          if grep -q 'android.permission.INTERNET' "$manifest"; then
-            echo "ERROR: Merged debug manifest unexpectedly declares android.permission.INTERNET." >&2
-            exit 1
-          fi
+          grep -Fq 'android.permission.INTERNET' "$manifest"
+          grep -Fq 'android:usesCleartextTraffic="false"' "$manifest"
           for perm in \
             'android.permission.health.READ_STEPS' \
             'android.permission.health.READ_SLEEP' \
@@ -225,10 +223,8 @@ jobs:
           manifest="companion/android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
           test -f "$apk_source"
           test -f "$manifest"
-          if grep -q 'android.permission.INTERNET' "$manifest"; then
-            echo "ERROR: Merged release manifest unexpectedly declares android.permission.INTERNET." >&2
-            exit 1
-          fi
+          grep -Fq 'android.permission.INTERNET' "$manifest"
+          grep -Fq 'android:usesCleartextTraffic="false"' "$manifest"
           for perm in \
             'android.permission.health.READ_STEPS' \
             'android.permission.health.READ_SLEEP' \

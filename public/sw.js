@@ -41,6 +41,50 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
+function safeNotificationTarget(value) {
+  if (typeof value !== 'string') return '/app';
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) return '/app';
+  try {
+    const parsed = new URL(trimmed, self.location.origin);
+    if (parsed.origin !== self.location.origin) return '/app';
+    const path = parsed.pathname;
+    if (
+      path === '/app' ||
+      path.startsWith('/app/') ||
+      path === '/demo' ||
+      path.startsWith('/demo/')
+    )
+      return `${path}${parsed.search}${parsed.hash}`;
+  } catch {}
+  return '/app';
+}
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = safeNotificationTarget(event.notification?.data?.url);
+  event.waitUntil(
+    (async () => {
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const origin = self.location.origin;
+      for (const client of list) {
+        if (!client.url) continue;
+        try {
+          const current = new URL(client.url);
+          if (current.origin !== origin || current.pathname !== '/app') continue;
+          // Avoid disrupting a camera session or an unsaved workout.
+          if (['studio', 'practice'].includes(current.searchParams.get('view'))) continue;
+        } catch {
+          continue;
+        }
+        if ('navigate' in client && client.url !== origin + target) {
+          await client.navigate(target).catch(() => {});
+        }
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    })(),
+  );
+});
 async function trim(cache, limit) {
   const keys = await cache.keys();
   await Promise.all(

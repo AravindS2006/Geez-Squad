@@ -34,7 +34,7 @@ async function walk(dir) {
     if (ignored.has(entry.name)) continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) found.push(...(await walk(full)));
-    else if (/\.(ts|tsx)$/.test(entry.name)) found.push(full);
+    else if (/\.(ts|tsx|css|mjs)$/.test(entry.name)) found.push(full);
   }
   return found;
 }
@@ -92,7 +92,9 @@ const files = {};
 const api = {};
 for (const path of sourceFiles) {
   const source = await readFile(join(root, path), 'utf8');
-  files[path] = { kind: kindOf(path), exports: exportsOf(source) };
+  files[path] = path.endsWith('.css')
+    ? { kind: 'style', exports: [] }
+    : { kind: kindOf(path), exports: exportsOf(source) };
   if (path.startsWith('src/app/api/') && path.endsWith('/route.ts')) {
     const route = '/' + path.slice('src/app/'.length).replace(/\/route\.ts$/, '');
     api[route] = {
@@ -152,7 +154,6 @@ const index = {
   api,
   models,
 };
-await writeFile(join(here, 'INDEX.json'), JSON.stringify(index) + '\n');
 
 const groups = new Map();
 for (const [path, info] of Object.entries(files)) {
@@ -174,7 +175,21 @@ for (const [group, entries] of [...groups].sort(([a], [b]) => a.localeCompare(b)
     lines.push(`- \`${path}\` - ${info.exports.join(', ') || '(no named exports)'}`);
   lines.push('');
 }
-await writeFile(join(here, 'MAP.md'), lines.join('\n'));
+if (process.argv.includes('--check')) {
+  // A new commit alone does not change the source inventory.
+  const previous = JSON.parse(await readFile(join(here, 'INDEX.json'), 'utf8'));
+  const map = (await readFile(join(here, 'MAP.md'), 'utf8')).replaceAll('\r\n', '\n');
+  if (
+    JSON.stringify({ ...previous, commit }) !== JSON.stringify(index) ||
+    map.replace(previous.commit, commit) !== lines.join('\n')
+  ) {
+    console.error('Stale context. Run node agent-context/generate.mjs');
+    process.exitCode = 1;
+  }
+} else {
+  await writeFile(join(here, 'INDEX.json'), JSON.stringify(index) + '\n');
+  await writeFile(join(here, 'MAP.md'), lines.join('\n'));
+}
 
 console.log(
   `Indexed ${stats.sourceFiles} source files, ${stats.apiRoutes} API routes, ${stats.models} models at ${commit}.`,

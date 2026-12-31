@@ -63,8 +63,7 @@ the panel (a tab) or, if it is a transient failure state, the notices row.
 - **No re-render per pointer move**: drags write `transform`, size or a CSS variable to the
   element once per animation frame and commit React state on release. Re-rendering the
   room on every move competes with pose inference on iPhones.
-- The look stays graphite (room tokens in the module). The app stays light only, with no
-  theme toggles.
+- The current room uses graphite tokens in its module.
 
 ## 4. Steps
 

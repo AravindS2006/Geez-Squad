@@ -1,12 +1,10 @@
 ## What and why
 
-<!-- One sentence. If it needs "and", consider splitting the PR. -->
+<!-- Summarize the change and its purpose. -->
 
-## Spec / done means
+## Expected behavior
 
-<!-- Paste the "Done means" lines from docs/FEATURE_SPEC_TEMPLATE.md and tick the ones verified. -->
-
-- [ ]
+<!-- Describe what changed and how you verified it. -->
 
 ## Checks actually run
 
@@ -14,7 +12,7 @@
 - [ ] `npm run lint`
 - [ ] `npm test`
 - [ ] e2e added/updated:
-- [ ] `node scripts/local-coaching-check.mjs` (camera, coaching or records)
+- [ ] `node scripts/local-coaching-check.mjs unit` (camera, coaching or records)
 - [ ] Real device (model + browser):
 - [ ] `npm run security:scan`
 

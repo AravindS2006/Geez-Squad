@@ -49,7 +49,7 @@ and `<constraints>`. Every line is phrased as an action to take. Sources:
 ## UI and layout
 
 ```xml
-<guideline area="ui">Light-only "Performance studio" look: tokens in src/app/tokens.css, shared look in src/app/theme.css, primitives in src/components/primitives/ and src/components/ui.tsx.</guideline>
+<guideline area="ui">Current studio design: tokens in src/app/tokens.css, shared look in src/app/theme.css, primitives in src/components/primitives/ and src/components/ui.tsx.</guideline>
 <guideline area="ui">Room geometry lives in meeting-workspace.module.css; practice geometry in camera-practice.module.css.</guideline>
 <constraint>Use tokens for color, type, radius, shadow and motion.</constraint>
 <constraint>Make primary controls at least 44px, honor env(safe-area-inset-*), keep focus visible, and use object-fit: contain for full-body media.</constraint>

@@ -1,7 +1,7 @@
 /*
  * Unified public header, /explore sub-navigation and accessible mobile route chooser.
  * Consumes the landing theme tokens (--lx-*) so light and dark modes stay cohesive across
- * /, /quests, /explore, /coaches and /scan without overriding global app styles.
+ * /, /quests, /explore, /coaches, /scan and /companion without overriding global app styles.
  */
 .header {
   position: sticky;
@@ -541,6 +541,35 @@
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1279px) {
+  .inner {
+    gap: 12px;
+  }
+
+  .desktopNav {
+    gap: 2px;
+  }
+
+  .navLink {
+    padding: 0 8px;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.05em;
+  }
+
+  .navLink[aria-current='page']::after {
+    left: 8px;
+    right: 8px;
+  }
+
+  .loginLink {
+    padding: 0 12px;
+  }
+
+  .trialButton {
+    padding: 0 14px;
+  }
+}
+
 @media (max-width: 1023px) {
   .desktopNav {
     display: none;

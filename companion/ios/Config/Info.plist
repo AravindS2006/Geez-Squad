@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Geez Squad Health reads your daily steps, sleep duration, and active energy for the last 7 days so you can preview them on this device and save a JSON file you choose to import into Geez Squad. This app is read-only and never sends data over the network.</string>
+	<string>Geez Squad Health reads your daily steps, sleep duration, and active energy for the last 7 days so you can preview them on this device, save a JSON file manually, or opt in to automatic HTTPS sync with your paired Geez Squad account. This app is read-only.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchScreen</key>

@@ -213,7 +213,7 @@ export function ShareBar({
   return (
     <div className={s.share}>
       {onEmail && allowNote && (
-        <label style={{ width: '100%' }}>
+        <label className={s.shareField}>
           Personal note (optional)
           <textarea
             className={s.note}
@@ -271,7 +271,7 @@ export function ShareBar({
       <button type="button" className="button outline" onClick={() => window.print()}>
         <Printer size={16} /> Print or save PDF
       </button>
-      <p className={s.fine} role="status" aria-live="polite" style={{ width: '100%' }}>
+      <p className={`${s.fine} ${s.shareStatus}`} role="status" aria-live="polite">
         {status}
         {!emailEnabled && onEmail ? ' Email delivery is not configured; use WhatsApp.' : ''}
       </p>

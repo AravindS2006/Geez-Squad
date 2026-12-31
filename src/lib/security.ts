@@ -64,6 +64,10 @@ export function checkOrigin(request: Request) {
 }
 export async function readJson(request: Request) {
   checkOrigin(request);
+  return readBoundedJson(request);
+}
+/** For bearer-only native endpoints. Cookie-authenticated handlers must use readJson. */
+export async function readBoundedJson(request: Request) {
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     throw new ApiError(415, 'Use JSON for this request.');
   if (Number(request.headers.get('content-length') || 0) > 16000)

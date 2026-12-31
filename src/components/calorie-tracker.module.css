@@ -200,7 +200,16 @@
 .estimate b {
   font-size: var(--fs-lg);
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px 20px;
+  }
+  .meals {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -209,7 +218,20 @@
   .meals {
     width: 100%;
   }
+  .meals li {
+    grid-template-columns: 20px 66px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .meals b {
+    min-width: 60px;
+    white-space: nowrap;
+  }
   .fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

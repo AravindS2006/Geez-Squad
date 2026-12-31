@@ -67,6 +67,7 @@ for (const path of [
   '/demo?view=practice',
   '/demo?view=nutrition',
   '/demo?view=floor',
+  '/demo?view=reports',
   '/demo?view=site-traffic',
   '/demo?view=weekly',
   '/login',
@@ -193,6 +194,8 @@ try {
 
   const coach = await signedIn(fixture.coach);
   await scanViews(coach, 'coach', [
+    'floor',
+    'reports',
     'coaching',
     'clients',
     'sessions',

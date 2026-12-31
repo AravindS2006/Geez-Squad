@@ -85,6 +85,7 @@ import { PlanHistory } from './plan-history';
 import { CoachTasks } from './coach-tasks';
 import { CoachReview } from './coach-review';
 import { WhatsAppPreferences } from './whatsapp-preferences';
+import { NotificationPreferences, useWorkspaceNotifications } from './workspace-notifications';
 import { coachingOverview, isUpcomingSession } from '@/lib/coaching-insights';
 import { compareSessions } from '@/lib/session-timing';
 import { StudioOperations } from './studio-operations';
@@ -446,6 +447,16 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     setSearch('');
     router.push(`${base}?view=${next}`);
   }
+  const notifications = useWorkspaceNotifications({
+    data,
+    activeView,
+    onNavigate: (url) => {
+      setModal(null);
+      setMobileMenu(false);
+      setSearch('');
+      router.push(url);
+    },
+  });
   function notify(message: string) {
     setToast(message);
     setTimeout(() => setToast(''), 5000);
@@ -488,11 +499,11 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     show('schedule');
     setSelectedSession(session);
   }
-  const [night, setNight] = useState(false);
+  const [night, setNight] = useState(true);
   useEffect(() => {
     function preferenceChanged() {
       try {
-        setNight(localStorage.getItem('geez-squad:appearance') === 'dark');
+        setNight(localStorage.getItem('geez-squad:appearance') !== 'light');
       } catch {
         /* Storage can be blocked in private browsing. */
       }
@@ -952,7 +963,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             </div>
             <button
               className="icon-button notification-button"
-              aria-label="Upcoming session notifications"
+              aria-label="Session and workspace notifications"
               onClick={() => show('notifications')}
             >
               <Bell size={19} />
@@ -2030,13 +2041,16 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
             />
           )}
           {modal === 'notifications' && (
-            <SessionRows
-              classes={upcoming.slice(0, 5)}
-              onOpen={async (c) => {
-                setModal(null);
-                await openClass(c);
-              }}
-            />
+            <>
+              <NotificationPreferences controller={notifications} demo={data.demo} />
+              <SessionRows
+                classes={upcoming.slice(0, 5)}
+                onOpen={async (c) => {
+                  setModal(null);
+                  await openClass(c);
+                }}
+              />
+            </>
           )}
           {modal === 'studioInfo' && (
             <div className="form-stack">

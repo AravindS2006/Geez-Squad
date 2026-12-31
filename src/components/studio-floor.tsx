@@ -6,7 +6,17 @@
  * (`coach-logbook.tsx`), the food logger, the six-test Geez mobility screen and their history.
  */
 import { useRef, useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ClipboardPen, Gauge, Maximize2, Search, Utensils, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronRight,
+  ClipboardPen,
+  Gauge,
+  Maximize2,
+  Search,
+  Utensils,
+  X,
+} from 'lucide-react';
 import { fetchJson } from '@/lib/client';
 import {
   MOBILITY_TESTS,
@@ -236,7 +246,15 @@ function MobilityScreen({
   );
 }
 
-function History({ member, onClose }: { member: RosterMember; onClose: () => void }) {
+function History({
+  member,
+  onClose,
+  onLogSession,
+}: {
+  member: RosterMember;
+  onClose: () => void;
+  onLogSession: () => void;
+}) {
   const [detail, setDetail] = useState<MemberDetail | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -318,6 +336,12 @@ function History({ member, onClose }: { member: RosterMember; onClose: () => voi
               );
             })}
           </section>
+          <footer className={s.sessionFoot}>
+            <span>{detail.sessions.length} logged</span>
+            <button type="button" className="button dark" onClick={onLogSession}>
+              <ClipboardPen size={16} aria-hidden="true" /> Log session
+            </button>
+          </footer>
         </div>
       )}
     </Modal>
@@ -362,6 +386,8 @@ export function StudioFloor({
   const [error, setError] = useState('');
   const [limit, setLimit] = useState(40);
   const [query, setQuery] = useState('');
+  const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'today'>('all');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<{
     kind: 'session' | 'food' | 'screen' | 'history';
     member: RosterMember;
@@ -375,6 +401,7 @@ export function StudioFloor({
       const match = next.members.find((m) => m.id === requested.current);
       if (match) {
         requested.current = null;
+        setSelectedId(match.id);
         setMode({ kind: 'session', member: match });
       }
       setError('');
@@ -387,16 +414,35 @@ export function StudioFloor({
     return () => clearTimeout(first);
   }, [load]);
   const closeKiosk = useCallback(() => setKiosk(false), []);
-  const members = (roster?.members ?? []).filter((member) =>
-    member.name.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const inToday = (roster?.members ?? []).filter((member) => member.checkedInAt);
+  const allMembers = roster?.members ?? [];
+  const inToday = allMembers.filter((member) => member.checkedInAt);
+  const normalizedQuery = query.trim().toLowerCase();
+  const activeFilter = attendanceFilter === 'today' && inToday.length > 0 ? 'today' : 'all';
+  const members = allMembers.filter((member) => {
+    if (activeFilter === 'today' && !member.checkedInAt) return false;
+    if (!normalizedQuery) return true;
+    return member.name.toLowerCase().includes(normalizedQuery);
+  });
+  const selectedMember = allMembers.find((member) => member.id === selectedId) ?? null;
+  const selectedIndex = selectedMember
+    ? Math.max(
+        0,
+        allMembers.findIndex((member) => member.id === selectedMember.id),
+      )
+    : 0;
+  const statusText = !roster
+    ? ''
+    : members.length
+      ? `Showing ${Math.min(limit, members.length)} of ${members.length} ${members.length === 1 ? 'member' : 'members'}${selectedMember ? ` · ${selectedMember.name} selected` : ''}`
+      : normalizedQuery
+        ? 'No matching members. Try another name.'
+        : '';
   return (
     <div className={s.floor}>
       <PageHeading
         eyebrow="COACHING"
         title="Coach logbook"
-        text="Find a member to review their history or log a session."
+        text="Search a member, select them, and log in a tap."
         action={<QuestHost />}
       />
       {error && (
@@ -404,6 +450,218 @@ export function StudioFloor({
           {error}
         </p>
       )}
+      <div className={s.workspace}>
+        <section className={s.roster} aria-labelledby="roster-title">
+          <header className={s.rosterHead}>
+            <div className={s.search}>
+              <Search size={16} aria-hidden="true" />
+              <label className={s.visuallyHidden} htmlFor="floor-search">
+                Search members
+              </label>
+              <input
+                id="floor-search"
+                className={s.searchInput}
+                type="search"
+                value={query}
+                onChange={(event) => {
+                  setLimit(40);
+                  setQuery(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && members.length === 1) {
+                    event.preventDefault();
+                    setSelectedId(members[0]!.id);
+                  }
+                }}
+                placeholder="Search members"
+              />
+            </div>
+            {inToday.length > 0 && (
+              <div className={s.filterChips} role="group" aria-label="Filter members">
+                <button
+                  type="button"
+                  aria-pressed={activeFilter === 'all'}
+                  onClick={() => {
+                    setLimit(40);
+                    setAttendanceFilter('all');
+                  }}
+                >
+                  All ({allMembers.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeFilter === 'today'}
+                  onClick={() => {
+                    setLimit(40);
+                    setAttendanceFilter('today');
+                  }}
+                >
+                  In today ({inToday.length})
+                </button>
+              </div>
+            )}
+          </header>
+          <div className={s.listHead}>
+            <h2 id="roster-title">Your members</h2>
+            {roster && (
+              <p role="status" className={s.hint}>
+                {statusText}
+              </p>
+            )}
+          </div>
+          {roster && !allMembers.length && (
+            <EmptyState
+              title="No members assigned yet"
+              text="Members you are the primary coach for appear here, with or without an app account."
+            />
+          )}
+          <ul className={s.list}>
+            {members.slice(0, limit).map((member, index) => {
+              const isSelected = selectedMember?.id === member.id;
+              return (
+                <li key={member.id} className={s.member}>
+                  <button
+                    type="button"
+                    className={s.memberBtn}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedId(member.id)}
+                  >
+                    <Avatar name={member.name} index={index} />
+                    <span className={s.memberText}>
+                      <strong>{member.name}</strong>
+                      <small>
+                        {member.goal || 'No goal set'}
+                        {member.lastSession
+                          ? ` · last ${member.lastSession.mode === 'online' ? 'online ' : ''}${member.lastSession.date}`
+                          : ''}
+                      </small>
+                      {(member.checkedInAt || !member.hasAccount) && (
+                        <span className={s.badges}>
+                          {member.checkedInAt && <span className={s.inBadge}>In today</span>}
+                          {!member.hasAccount && (
+                            <span className={s.plainBadge}>No app account</span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                    {member.mobility && (
+                      <span
+                        className={s.scorePill}
+                        aria-label={`Mobility score ${member.mobility.total}`}
+                      >
+                        {member.mobility.total}
+                      </span>
+                    )}
+                    <span className={s.selectMark} aria-hidden="true">
+                      {isSelected ? <Check size={18} /> : <ChevronRight size={18} />}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {limit < members.length && (
+            <button
+              className="button outline"
+              type="button"
+              onClick={() => setLimit((n) => n + 40)}
+            >
+              Show more members
+            </button>
+          )}
+        </section>
+        <aside
+          className={s.memberPane}
+          data-open={selectedMember ? 'true' : 'false'}
+          aria-label="Selected member"
+        >
+          {selectedMember ? (
+            <div className={s.selectedCard}>
+              <div className={s.selectedHead}>
+                <Avatar name={selectedMember.name} index={selectedIndex} />
+                <div className={s.memberText}>
+                  <strong>{selectedMember.name}</strong>
+                  <small>
+                    {selectedMember.goal || 'No goal set'}
+                    {selectedMember.lastSession
+                      ? ` · last ${selectedMember.lastSession.mode === 'online' ? 'online ' : ''}session ${selectedMember.lastSession.date}`
+                      : ' · no sessions logged yet'}
+                  </small>
+                  {(selectedMember.checkedInAt || !selectedMember.hasAccount) && (
+                    <span className={s.badges}>
+                      {selectedMember.checkedInAt && <span className={s.inBadge}>In today</span>}
+                      {!selectedMember.hasAccount && (
+                        <span className={s.plainBadge}>No app account</span>
+                      )}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Clear selected member"
+                  onClick={() => setSelectedId(null)}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <div className={s.selectedMeta}>
+                {selectedMember.mobility ? (
+                  <>
+                    <ScoreRing value={selectedMember.mobility.total} size={52} />
+                    <span className={s.hint}>
+                      Mobility screen {selectedMember.mobility.assessedOn}
+                    </span>
+                  </>
+                ) : (
+                  <span className={s.noScore}>No mobility screen yet</span>
+                )}
+              </div>
+              <button
+                type="button"
+                className={`button dark ${s.primaryLog}`}
+                onClick={() => setMode({ kind: 'session', member: selectedMember })}
+              >
+                <ClipboardPen size={16} aria-hidden="true" /> Log session
+              </button>
+              <div className={s.secondaryActions}>
+                <button
+                  type="button"
+                  className="button outline"
+                  onClick={() => setMode({ kind: 'food', member: selectedMember })}
+                >
+                  <Utensils size={16} aria-hidden="true" /> Food
+                </button>
+                <button
+                  type="button"
+                  className="button outline"
+                  onClick={() => setMode({ kind: 'screen', member: selectedMember })}
+                >
+                  <Gauge size={16} aria-hidden="true" /> Mobility
+                </button>
+                {!demo && (
+                  <button
+                    type="button"
+                    className="button outline"
+                    aria-label={`${selectedMember.name}: studio history`}
+                    onClick={() => setMode({ kind: 'history', member: selectedMember })}
+                  >
+                    <CalendarDays size={16} aria-hidden="true" /> History
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className={s.paneEmpty}>
+              <strong>Pick a member</strong>
+              <p>
+                Select someone from the list to log a session, record food, score mobility, or open
+                their history.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
       <details className={s.desk}>
         <summary>Front desk{roster && ` · ${inToday.length} in today`}</summary>
         <div className={s.top}>
@@ -437,106 +695,6 @@ export function StudioFloor({
           </section>
         </div>
       </details>
-      <section className={s.roster} aria-labelledby="roster-title">
-        <header>
-          <h2 id="roster-title">Your members</h2>
-          <div className={s.search}>
-            <Search size={16} aria-hidden="true" />
-            <label className={s.visuallyHidden} htmlFor="floor-search">
-              Search members
-            </label>
-            <input
-              id="floor-search"
-              className={s.searchInput}
-              type="search"
-              value={query}
-              onChange={(event) => {
-                setLimit(40);
-                setQuery(event.target.value);
-              }}
-              placeholder="Search members"
-            />
-          </div>
-        </header>
-        {roster && !roster.members.length && (
-          <EmptyState
-            title="No members assigned yet"
-            text="Members you are the primary coach for appear here, with or without an app account."
-          />
-        )}
-        {roster && (
-          <p role="status" className={s.hint}>
-            {members.length
-              ? `Showing ${Math.min(limit, members.length)} of ${members.length} members`
-              : query.trim()
-                ? 'No matching members. Try another name.'
-                : ''}
-          </p>
-        )}
-        <ul className={s.list}>
-          {members.slice(0, limit).map((member, index) => (
-            <li key={member.id} className={s.member}>
-              <Avatar name={member.name} index={index} />
-              <div className={s.memberText}>
-                <strong>{member.name}</strong>
-                <small>
-                  {member.goal || 'No goal set'}
-                  {member.lastSession
-                    ? ` · last ${member.lastSession.mode === 'online' ? 'online ' : ''}session ${member.lastSession.date}`
-                    : ''}
-                </small>
-                <span className={s.badges}>
-                  {member.checkedInAt && <span className={s.inBadge}>In today</span>}
-                  {!member.hasAccount && <span className={s.plainBadge}>No app account</span>}
-                </span>
-              </div>
-              {member.mobility ? (
-                <ScoreRing value={member.mobility.total} size={52} />
-              ) : (
-                <span className={s.noScore}>No screen yet</span>
-              )}
-              <div className={s.actions}>
-                <button
-                  type="button"
-                  className="button dark"
-                  onClick={() => setMode({ kind: 'session', member })}
-                >
-                  <ClipboardPen size={16} aria-hidden="true" /> Log session
-                </button>
-                <button
-                  type="button"
-                  className="button outline"
-                  onClick={() => setMode({ kind: 'food', member })}
-                >
-                  <Utensils size={16} aria-hidden="true" /> Food
-                </button>
-                <button
-                  type="button"
-                  className="button outline"
-                  onClick={() => setMode({ kind: 'screen', member })}
-                >
-                  <Gauge size={16} aria-hidden="true" /> Mobility
-                </button>
-                {!demo && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`${member.name}: studio history`}
-                    onClick={() => setMode({ kind: 'history', member })}
-                  >
-                    <CalendarDays size={18} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {limit < members.length && (
-          <button className="button outline" type="button" onClick={() => setLimit((n) => n + 40)}>
-            Show more members
-          </button>
-        )}
-      </section>
       {mode?.kind === 'session' && (
         <LogSession
           member={mode.member}
@@ -562,7 +720,13 @@ export function StudioFloor({
           }}
         />
       )}
-      {mode?.kind === 'history' && <History member={mode.member} onClose={() => setMode(null)} />}
+      {mode?.kind === 'history' && (
+        <History
+          member={mode.member}
+          onClose={() => setMode(null)}
+          onLogSession={() => setMode({ kind: 'session', member: mode.member })}
+        />
+      )}
       {kiosk && roster?.checkInCode && <FrontDesk code={roster.checkInCode} onClose={closeKiosk} />}
     </div>
   );

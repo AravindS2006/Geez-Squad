@@ -46,7 +46,6 @@ import {
   initialPoseState,
   skeletonConnections,
   type Analysis,
-  type Landmark,
   RULE_VERSION,
 } from '@/lib/pose-engine';
 import { exercises } from '@/lib/catalog';

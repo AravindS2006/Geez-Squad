@@ -248,7 +248,7 @@ controls and visible keyboard focus, and test short landscape screens.
 
 ## UI system
 
-The product is light-only by owner decision; do not add dark mode or theme toggles.
+The workspace uses a light theme. The public landing page defaults to light and preserves a visitor-selected dark theme. See the [revamp plan](REVAMP.md) for the proposed direction and current evidence.
 The chosen direction is "Performance studio": white surfaces, ink-black primary, volt
 lime (`--accent` #bef264) used sparingly, and a dark graphite live room.
 `src/app/theme.css` loads last and owns the shared component look (shell, buttons,

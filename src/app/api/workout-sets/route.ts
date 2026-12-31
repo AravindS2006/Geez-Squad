@@ -10,7 +10,6 @@ import {
   safeError,
 } from '@/lib/security';
 import { workoutSetSchema } from '@/lib/validation';
-import { isHoldExercise } from '@/lib/exercise-profiles';
 import { requireParticipation } from '@/lib/member-access';
 import { requireExercise } from '@/lib/exercise-access';
 import { studioAccess } from '@/lib/studio-access';

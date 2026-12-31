@@ -16,7 +16,7 @@ Target: $ARGUMENTS
    authenticated screens, use `/demo` or the e2e support helpers' `example.test` accounts on
    the isolated server only.
 3. **Edit** with tokens (`tokens.css`) and primitives (`src/components/primitives/`,
-   `src/components/ui.tsx`). Keep the theme light only, controls at least 44px, safe areas,
+   `src/components/ui.tsx`). Keep controls at least 44px, safe areas,
    `contain` for full-body media, and visible focus. Never change the analyzer video/canvas
    element tree for a layout tweak.
 4. **After**: capture the same three viewports, check that the console has no errors, and

@@ -1,13 +1,14 @@
 <resources>
-    <string name="app_name">Geez Squad Health Export</string>
-    <string name="privacy_banner">On-device only. No internet permission. Data leaves this app only when you save a JSON file.</string>
+    <string name="app_name">Geez Squad Health Sync</string>
+    <string name="privacy_banner">Manual-only by default. Optional automatic sync sends only 7-day daily totals over HTTPS after you pair and consent.</string>
     <string name="rationale_title">Why this companion requests Health Connect access</string>
-    <string name="rationale_intro">Geez Squad Health Export is an offline companion that builds a 7-day summary JSON file for manual import into the Geez Squad web dashboard.</string>
+    <string name="rationale_intro">Geez Squad Health Sync reads daily aggregated Health Connect totals (last 7 calendar days) for manual JSON export or optional HTTPS auto-sync to your paired Geez Squad web account.</string>
     <string name="rationale_steps">Steps (READ_STEPS): reads daily aggregated step counts for the last 7 calendar days including today.</string>
     <string name="rationale_sleep">Sleep (READ_SLEEP): reads daily aggregated sleep duration converted to whole minutes for the last 7 calendar days including today.</string>
     <string name="rationale_active_kcal">Active calories burned (READ_ACTIVE_CALORIES_BURNED): reads daily aggregated active energy converted to whole kilocalories for the last 7 calendar days including today.</string>
-    <string name="rationale_no_network">No network sharing: this app declares no INTERNET permission, includes no analytics or advertising SDKs, and sends zero data to any server. It does not request write, background, or historical (&gt;30 day) permissions.</string>
-    <string name="rationale_absent_values">Honest exports: days and metrics without recorded Health Connect data are omitted from the JSON file instead of filling in zeros. Automatic sleep aggregation splits sessions across midnight according to device local calendar boundaries.</string>
-    <string name="rationale_user_control">You control every step: permissions are requested only when you tap Grant permissions. Data is read only when you ask, previewed on screen, and written only to a destination you select in Android\'s system document picker. You can revoke access at any time in Health Connect settings.</string>
+    <string name="rationale_background">Background read (READ_HEALTH_DATA_IN_BACKGROUND, optional): used only if you enable automatic sync and tap Enable background sync on a supported device, allowing periodic uploads of daily totals while the app is closed.</string>
+    <string name="rationale_network">Opt-in network sync only: automatic sync is off by default. No analytics or advertising SDKs are included. Network requests run only after you paste a pairing link, accept consent, and enable sync, using exact HTTPS POST requests with redirects disabled. Your sync token is encrypted with Android Keystore and excluded from backups. A 401 response or tapping Disable &amp; disconnect forgets the token and stops syncing.</string>
+    <string name="rationale_absent_values">Honest exports: days and metrics without recorded Health Connect data are omitted from the JSON payload instead of filling in zeros. Automatic sleep aggregation splits sessions across midnight according to device local calendar boundaries.</string>
+    <string name="rationale_user_control">You control every step: permissions are requested only when you tap Grant permissions or Enable background sync. Manual JSON export stays available at all times. You can pause auto-sync, forget the sync token, or revoke access in Health Connect settings at any time.</string>
     <string name="rationale_play_note">Distribution note: before publishing on Google Play, link a hosted privacy policy matching this disclosure in the Play Console Health apps declaration.</string>
 </resources>

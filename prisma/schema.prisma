@@ -8,6 +8,7 @@ datasource db {
 model User {
   privateCoaching CoachRecord[]
   healthDays HealthDay[]
+  healthSync HealthSync?
   planVersions PlanVersion[]
   mealConfirmations MealConfirmation[]
   calendarConnections CalendarConnection[]
@@ -953,6 +954,15 @@ model CoachRecord {
   coach User @relation(fields: [coachId], references: [id], onDelete: Cascade)
   @@index([coachId, completedAt, dueOn])
   @@index([memberId, createdAt])
+}
+
+model HealthSync {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest String @unique
+  expiresAt DateTime
+  pairedAt DateTime?
+  syncedAt DateTime?
 }
 
 model HealthDay {

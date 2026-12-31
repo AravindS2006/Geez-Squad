@@ -106,6 +106,30 @@ test('a trainee on a phone sees their own camera as the main view during a live 
     await expect(join).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('dialog', { name: 'Daily check-in' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Update my check-in' })).toBeVisible();
+    const quick = page.getByRole('navigation', { name: 'Quick access' });
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(quick).toBeInViewport({ ratio: 1 });
+      expect(await quick.evaluate((bar) => bar.scrollWidth)).toBe(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const links = quick.getByRole('link');
+      await expect(links).toHaveCount(4);
+      for (const link of await links.all()) {
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect(await link.locator('span').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+          true,
+        );
+      }
+    }
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    const menu = page.getByRole('dialog', { name: 'Workspace navigation' });
+    const live = menu.getByRole('link', { name: 'Live sessions' });
+    const dot = live.locator('span[aria-hidden="true"]');
+    await expect(dot).toBeVisible();
+    const bounds = (await dot.boundingBox())!;
+    expect(bounds.width).toBe(bounds.height);
+    expect(bounds.width).toBeLessThanOrEqual(10);
+    await menu.getByRole('button', { name: 'Close navigation' }).click();
     await join.click();
     await expect(page).toHaveURL(`/studio/${session.id}`);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();

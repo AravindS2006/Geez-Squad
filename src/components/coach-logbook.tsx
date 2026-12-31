@@ -285,8 +285,13 @@ export function LogSession({
   if (energy !== null) moreParts.push(`Energy ${energy}/5`);
   if (note.trim()) moreParts.push('Note');
   return (
-    <Modal title={`Log session · ${member.name}`} onClose={onClose} wide className={s.logModal}>
-      <div className={s.modalBody}>
+    <Modal
+      title={`Log session · ${member.name}`}
+      onClose={onClose}
+      wide
+      className={`${s.logModal} ${l.dialog}`}
+    >
+      <div className={`${s.modalBody} ${l.body}`}>
         <div className={s.session}>
           <div className={s.sessionBar}>
             <div className={s.chips} role="group" aria-label="Where">
@@ -434,7 +439,7 @@ export function LogSession({
               const timed = item.sets.some((set) => set.seconds !== null);
               return (
                 <li key={`${item.exercise}-${index}`} className={s.exercise}>
-                  <header>
+                  <header className={l.exerciseHead}>
                     <strong>{item.name}</strong>
                     <button
                       type="button"
@@ -643,7 +648,7 @@ export function LogSession({
           )}
         </div>
       </div>
-      <footer className={s.sessionFoot}>
+      <footer className={`${s.sessionFoot} ${l.foot}`}>
         <span>
           {totals.sets} sets · {totals.reps} reps
           {totals.volume ? ` · ${totals.volume} kg` : ''} · ~{burn.kcal} kcal
@@ -715,81 +720,88 @@ export function MealLog({
     }
   }
   return (
-    <Modal title={`Food · ${member.name}`} onClose={onClose} wide>
-      <div className={s.session}>
-        {!member.hasAccount ? (
-          <p className={s.hint}>
-            {member.name} has no app account yet, so there is no food journal to log into. Invite
-            them to the app first.
-          </p>
-        ) : (
-          <>
-            <div className={s.sessionBar}>
-              <label className={l.inline}>
-                Day
-                <input
-                  type="date"
-                  value={date}
-                  min={daysBefore(today, 30)}
-                  max={today}
-                  onChange={(event) => event.target.value && setDate(event.target.value)}
-                />
-              </label>
-              <span className={l.dayTotal} aria-live="polite">
-                {Math.round(eaten)} kcal · {Math.round(protein)} g protein
-                {target ? ` · target ${target}` : ''}
-              </span>
-            </div>
-            <FoodWriter label="What did they eat?" busy={busy} onSave={save} />
-            {(error || loadError) && (
-              <p className="inline-error" role="alert">
-                {error || loadError}
-              </p>
-            )}
-            <section aria-label={`Food on ${date}`}>
-              {!entries.length ? (
-                <p className={s.hint}>
-                  Nothing logged for this day yet
-                  {detail?.nutrition && !detail.nutrition.shared
-                    ? '. The member’s own entries stay private unless they share their journal.'
-                    : '.'}
+    <Modal
+      title={`Food · ${member.name}`}
+      onClose={onClose}
+      wide
+      className={`${s.logModal} ${l.dialog}`}
+    >
+      <div className={`${s.modalBody} ${l.body}`}>
+        <div className={s.session}>
+          {!member.hasAccount ? (
+            <p className={s.hint}>
+              {member.name} has no app account yet, so there is no food journal to log into. Invite
+              them to the app first.
+            </p>
+          ) : (
+            <>
+              <div className={s.sessionBar}>
+                <label className={l.inline}>
+                  Day
+                  <input
+                    type="date"
+                    value={date}
+                    min={daysBefore(today, 30)}
+                    max={today}
+                    onChange={(event) => event.target.value && setDate(event.target.value)}
+                  />
+                </label>
+                <span className={l.dayTotal} aria-live="polite">
+                  {Math.round(eaten)} kcal · {Math.round(protein)} g protein
+                  {target ? ` · target ${target}` : ''}
+                </span>
+              </div>
+              <FoodWriter label="What did they eat?" busy={busy} onSave={save} />
+              {(error || loadError) && (
+                <p className="inline-error" role="alert">
+                  {error || loadError}
                 </p>
-              ) : (
-                <ul className={l.entries}>
-                  {entries.map((entry) => (
-                    <li key={entry.id}>
-                      <span>
-                        <b>{entry.meal}</b> {entry.description}
-                        {entry.byCoach ? <small> · logged by coach</small> : null}
-                      </span>
-                      <span>{entry.calories === null ? '—' : `${entry.calories} kcal`}</span>
-                      {entry.byCoach && !demo ? (
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label={`Remove ${entry.meal}: ${entry.description}`}
-                          onClick={async () => {
-                            try {
-                              await post({ action: 'removeMeal', id: entry.id });
-                              reload();
-                            } catch (e) {
-                              setError(e instanceof Error ? e.message : 'Could not remove it.');
-                            }
-                          }}
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                    </li>
-                  ))}
-                </ul>
               )}
-            </section>
-            <p className={s.hint}>Food values are typical servings, an estimate.</p>
-          </>
-        )}
+              <section aria-label={`Food on ${date}`}>
+                {!entries.length ? (
+                  <p className={s.hint}>
+                    Nothing logged for this day yet
+                    {detail?.nutrition && !detail.nutrition.shared
+                      ? '. The member’s own entries stay private unless they share their journal.'
+                      : '.'}
+                  </p>
+                ) : (
+                  <ul className={l.entries}>
+                    {entries.map((entry) => (
+                      <li key={entry.id}>
+                        <span>
+                          <b>{entry.meal}</b> {entry.description}
+                          {entry.byCoach ? <small> · logged by coach</small> : null}
+                        </span>
+                        <span>{entry.calories === null ? '—' : `${entry.calories} kcal`}</span>
+                        {entry.byCoach && !demo ? (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label={`Remove ${entry.meal}: ${entry.description}`}
+                            onClick={async () => {
+                              try {
+                                await post({ action: 'removeMeal', id: entry.id });
+                                reload();
+                              } catch (e) {
+                                setError(e instanceof Error ? e.message : 'Could not remove it.');
+                              }
+                            }}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+              <p className={s.hint}>Food values are typical servings, an estimate.</p>
+            </>
+          )}
+        </div>
       </div>
     </Modal>
   );

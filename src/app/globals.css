@@ -866,15 +866,20 @@ small {
   .mobile-quick-access {
     position: fixed;
     inset: auto 0 0;
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
     z-index: 12;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     border-top: 1px solid var(--line);
     background: var(--surface-1);
-    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+    padding: 7px max(10px, env(safe-area-inset-right, 0px))
+      calc(7px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
   }
   .mobile-quick-access a {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;

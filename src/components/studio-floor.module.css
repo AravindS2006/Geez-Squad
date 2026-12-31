@@ -830,8 +830,30 @@
   .selectedMeta {
     display: none;
   }
+  .selectedCard .secondaryActions {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .selectedCard .secondaryActions :global(.button) {
+    padding-inline: 4px;
+    gap: 4px;
+  }
 }
 @media (max-width: 760px) {
+  :global(.main-shell.has-quick-access) .memberPane {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  :global(.main-shell.has-quick-access) .selectedCard {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .selectedHead {
+    align-items: center;
+  }
+  .selectedHead .memberText small,
+  .selectedHead .badges {
+    display: none;
+  }
   .top {
     grid-template-columns: 1fr;
   }
@@ -881,10 +903,31 @@
     flex-wrap: wrap;
   }
 }
-@media (max-height: 500px) {
-  .memberPane {
-    position: static;
+@media (max-width: 380px) {
+  .secondaryActions :global(.button) svg {
+    display: none;
   }
+}
+@media (max-height: 500px) and (min-width: 560px) and (max-width: 960px) {
+  .selectedCard {
+    grid-template-columns: minmax(0, 1fr) minmax(145px, 38%);
+    align-items: center;
+    padding: 8px;
+    gap: 6px;
+  }
+  .selectedHead {
+    align-items: center;
+  }
+  .secondaryActions {
+    grid-column: 1/-1;
+  }
+  .selectedHead .memberText small,
+  .selectedHead .badges,
+  .secondaryActions :global(.button) svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
   .kiosk {
     gap: 10px;
     padding: max(12px, env(safe-area-inset-top)) 20px max(12px, env(safe-area-inset-bottom));

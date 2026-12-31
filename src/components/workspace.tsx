@@ -1771,6 +1771,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
               <Link
                 key={item.id}
                 href={`${base}?view=${item.id}`}
+                aria-label={item.label}
                 aria-current={activeView === item.id ? 'page' : undefined}
                 onClick={() => {
                   setMobileMenu(false);
@@ -1778,7 +1779,7 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
                 }}
               >
                 <item.icon size={20} aria-hidden="true" />
-                <span>{item.label}</span>
+                <span>{item.id === 'sessions' ? 'Live' : item.label}</span>
               </Link>
             ))}
           </nav>

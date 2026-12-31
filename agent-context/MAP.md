@@ -1,6 +1,6 @@
 # Source map (generated)
 
-Commit `a21961a` - 321 source files, 49 API routes, 59 Prisma models.
+Commit `debcbb6` - 446 source files, 66 API routes, 67 Prisma models.
 Regenerate with `node agent-context/generate.mjs` after adding, moving or renaming files.
 For one file, prefer `node agent-context/query.mjs exports <name>` over reading this whole map.
 
@@ -10,15 +10,29 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/app/api/auth/[...all]/route.ts` - GET, POST
 - `src/app/api/billing/route.ts` - POST
 - `src/app/api/billing/webhook/route.ts` - POST
+- `src/app/api/calendar/connections/route.ts` - GET
+- `src/app/api/calendar/disconnect/route.ts` - POST
+- `src/app/api/calendar/export/route.ts` - GET
+- `src/app/api/calendar/ics/[token]/route.ts` - GET
+- `src/app/api/calendar/ics/route.ts` - POST
+- `src/app/api/calendar/oauth/callback/[provider]/route.ts` - GET
+- `src/app/api/calendar/oauth/start/route.ts` - POST
+- `src/app/api/calendar/route.ts` - GET
+- `src/app/api/calendar/sync/route.ts` - POST
 - `src/app/api/check-ins/route.ts` - GET
 - `src/app/api/classes/[id]/route.ts` - GET
 - `src/app/api/client-errors/route.ts` - POST
+- `src/app/api/coach-day/route.ts` - GET, POST
+- `src/app/api/coach-review/route.ts` - GET, POST
+- `src/app/api/coach-tasks/route.ts` - GET, POST
 - `src/app/api/coaching-health/route.ts` - POST
 - `src/app/api/command/route.ts` - POST
 - `src/app/api/community/route.ts` - GET, POST
 - `src/app/api/exercises/route.ts` - POST
 - `src/app/api/export/route.ts` - GET
 - `src/app/api/feedback/route.ts` - GET, POST
+- `src/app/api/health-days/route.ts` - GET, POST
+- `src/app/api/health-sync/route.ts` - POST
 - `src/app/api/health/route.ts` - GET
 - `src/app/api/messages/route.ts` - GET, POST
 - `src/app/api/messages/voice/route.ts` - GET, POST
@@ -28,6 +42,8 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/app/api/my-studio/route.ts` - GET, POST
 - `src/app/api/nutrition/photo/route.ts` - POST
 - `src/app/api/nutrition/route.ts` - GET, POST
+- `src/app/api/plan-history/route.ts` - GET
+- `src/app/api/quest-progress/route.ts` - DELETE, GET, PUT
 - `src/app/api/reception/route.ts` - GET, POST
 - `src/app/api/retention/route.ts` - GET, maxDuration
 - `src/app/api/session-reminders/cron/route.ts` - GET, maxDuration
@@ -51,61 +67,101 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/app/api/video/token/route.ts` - POST
 - `src/app/api/weekly-report/cron/route.ts` - GET, maxDuration
 - `src/app/api/weekly-report/route.ts` - GET, POST
+- `src/app/api/whatsapp-consent/route.ts` - DELETE, GET, POST
 - `src/app/api/workout-history/route.ts` - GET
 - `src/app/api/workout-sets/corrections/route.ts` - GET, POST
 - `src/app/api/workout-sets/route.ts` - POST
 - `src/app/api/workspace/route.ts` - GET
 - `src/app/app/page.tsx` - default, dynamic, metadata
+- `src/app/auth.css` - (no named exports)
 - `src/app/coaches/page.tsx` - default, metadata
+- `src/app/companion/page.module.css` - (no named exports)
+- `src/app/companion/page.tsx` - default, metadata
 - `src/app/demo/page.tsx` - default, dynamic, metadata
 - `src/app/error.tsx` - default
+- `src/app/explore/page.tsx` - default
 - `src/app/global-error.tsx` - default
+- `src/app/globals.css` - (no named exports)
 - `src/app/invite/page.tsx` - default, metadata
 - `src/app/layout.tsx` - default, metadata, viewport
 - `src/app/login/page.tsx` - default, metadata
 - `src/app/manifest.ts` - default
+- `src/app/meeting.css` - (no named exports)
+- `src/app/next-phase.css` - (no named exports)
 - `src/app/not-found.tsx` - default
-- `src/app/page.tsx` - default
+- `src/app/operations.css` - (no named exports)
+- `src/app/page.tsx` - default, metadata
 - `src/app/privacy/page.tsx` - default, metadata
+- `src/app/quests/page.tsx` - default, metadata
 - `src/app/robots.ts` - default
 - `src/app/scan/page.tsx` - default, metadata
 - `src/app/sitemap.ts` - default
 - `src/app/studio/[id]/page.tsx` - default, dynamic, metadata
 - `src/app/terms/page.tsx` - default, metadata
+- `src/app/theme.css` - (no named exports)
+- `src/app/tokens.css` - (no named exports)
+- `src/app/workspace-night.css` - (no named exports)
 
 ## src/components
 
 - `src/components/account-deletion.tsx` - AccountDeletion
+- `src/components/activity-calendar.module.css` - (no named exports)
 - `src/components/activity-calendar.tsx` - ActivityCalendar, CALENDAR_LABELS
 - `src/components/app-install.tsx` - AppInstall
+- `src/components/assignments.module.css` - (no named exports)
+- `src/components/assistant/assistant.module.css` - (no named exports)
 - `src/components/assistant/assistant.tsx` - AssistantButton, AssistantPreset, AssistantProvider, useAssistant
 - `src/components/auth-form.tsx` - AuthForm
+- `src/components/body-scan/body-scan.module.css` - (no named exports)
 - `src/components/body-scan/body-scan.tsx` - BodyScan
 - `src/components/body-scan/scan-figure.tsx` - ScanFigure
 - `src/components/body-scan/scan-report.tsx` - ScanReportView
 - `src/components/body-scan/use-pose-camera.ts` - CameraStatus, usePoseCamera
 - `src/components/body-scan/use-voice-guide.ts` - VoiceStatus, useVoiceGuide
+- `src/components/calorie-tracker.module.css` - (no named exports)
 - `src/components/calorie-tracker.tsx` - CalorieTracker
 - `src/components/camera-analyzer.tsx` - CameraAnalyzer
+- `src/components/camera-practice.module.css` - (no named exports)
 - `src/components/camera-practice.tsx` - CameraPractice
-- `src/components/check-in-journal.tsx` - CheckInForm
+- `src/components/check-in-journal.module.css` - (no named exports)
+- `src/components/check-in-journal.tsx` - CheckInForm, MemberWellnessInsights
+- `src/components/check-in-register.module.css` - (no named exports)
 - `src/components/check-in-register.tsx` - CheckInRegister
 - `src/components/client-error-reporter.tsx` - ClientErrorReporter
 - `src/components/client-management.tsx` - ClientManagement
+- `src/components/coach-day.module.css` - (no named exports)
+- `src/components/coach-day.tsx` - CoachDayPanel
+- `src/components/coach-logbook.module.css` - (no named exports)
 - `src/components/coach-logbook.tsx` - LogSession, LogbookDetail, LogbookMember, MealLog, Stepper, journalEntries, useLogbookDetail
 - `src/components/coach-monitor.tsx` - CoachMonitor, freshMetric
+- `src/components/coach-review.module.css` - (no named exports)
+- `src/components/coach-review.tsx` - CoachReview
+- `src/components/coach-tasks.module.css` - (no named exports)
+- `src/components/coach-tasks.tsx` - CoachTasks
 - `src/components/coaching-follow-ups.tsx` - CoachingFollowUps
+- `src/components/community.module.css` - (no named exports)
 - `src/components/community.tsx` - Community
+- `src/components/count-corrections.module.css` - (no named exports)
 - `src/components/count-corrections.tsx` - CountCorrections
 - `src/components/country-flags.tsx` - AustraliaFlag, COUNTRIES, CountryId, IndiaFlag, UaeFlag, UkFlag, UsFlag
+- `src/components/daily-dashboard.module.css` - (no named exports)
+- `src/components/daily-dashboard.tsx` - CoachDailyHome, MemberDailyHome
+- `src/components/exercise-figure.module.css` - (no named exports)
 - `src/components/exercise-figure.tsx` - ExerciseFigure, figureFor
 - `src/components/exercise-library-manager.tsx` - ExerciseLibraryManager
+- `src/components/feedback.module.css` - (no named exports)
 - `src/components/feedback.tsx` - Feedback
+- `src/components/food-library.tsx` - FoodLibrary
 - `src/components/food-writer.tsx` - FoodMeal, FoodWriter
+- `src/components/geez-logo.module.css` - (no named exports)
 - `src/components/geez-logo.tsx` - GeezLogo
+- `src/components/geez-mark.module.css` - (no named exports)
 - `src/components/geez-mark.tsx` - GeezMark
+- `src/components/health-days.module.css` - (no named exports)
+- `src/components/health-days.tsx` - HealthDays
 - `src/components/hosted-classes.tsx` - HostedClasses
 - `src/components/in-person-trainees.tsx` - InPersonTrainees
+- `src/components/install-app-card.module.css` - (no named exports)
 - `src/components/install-app-card.tsx` - InstallAppCard
 - `src/components/invite-accept.tsx` - InviteAccept
 - `src/components/landing/burn-meter.tsx` - BurnMeter
@@ -113,60 +169,99 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/components/landing/coach-showcase.tsx` - CoachShowcase
 - `src/components/landing/figures.ts` - Pose, figurePoses, posePath
 - `src/components/landing/fitness-lab/calculators.tsx` - Calculators
+- `src/components/landing/fitness-lab/fitness-lab.module.css` - (no named exports)
 - `src/components/landing/fitness-lab/fitness-lab.tsx` - FitnessLab
+- `src/components/landing/fitness-lab/learn.module.css` - (no named exports)
 - `src/components/landing/fitness-lab/learn.tsx` - ExerciseGuide, Lessons
 - `src/components/landing/fitness-lab/mobility-screen.tsx` - MobilityScreen
 - `src/components/landing/fitness-lab/planners.tsx` - Planners
 - `src/components/landing/fitness-lab/profile.tsx` - NumberField, Profile, ProfileFields, Segmented, defaultProfile, metricProfile, num, switchUnits
+- `src/components/landing/flag-backdrop.module.css` - (no named exports)
 - `src/components/landing/flag-backdrop.tsx` - FlagBackdrop
+- `src/components/landing/front.module.css` - (no named exports)
 - `src/components/landing/hero-spotlight.tsx` - HeroSpotlight
+- `src/components/landing/landing.module.css` - (no named exports)
+- `src/components/landing/legacy-sections.tsx` - LegacySections
 - `src/components/landing/moment.tsx` - MomentProvider, MomentRibbon, ThemeToggle, useMoment, zoneLabel
 - `src/components/landing/motion-governor.tsx` - MotionGovernor
 - `src/components/landing/offering-list.tsx` - OfferingList
 - `src/components/landing/program-finder.tsx` - ProgramFinder
+- `src/components/landing/public-header.tsx` - ExploreView, ExploreViewNav, PublicHeader
+- `src/components/landing/public-menu.module.css` - (no named exports)
+- `src/components/landing/public-shell.tsx` - PublicShell
+- `src/components/landing/scan-teaser.module.css` - (no named exports)
 - `src/components/landing/scan-teaser.tsx` - ScanTeaser
 - `src/components/landing/social-icons.tsx` - FacebookGlyph, GoogleGlyph, InstagramGlyph, WhatsAppGlyph
 - `src/components/landing/story-player.tsx` - STORY_OPEN, StoryPlayer
 - `src/components/landing/studio-gallery.tsx` - StudioGallery
 - `src/components/landing/testimonials.tsx` - Testimonials
+- `src/components/landing/trial.module.css` - (no named exports)
 - `src/components/landing/trial.tsx` - TrialButton
 - `src/components/landing/video-showcase.tsx` - HeroReelWall, MemberStories, SquadLife, StarSessions
+- `src/components/landing/videos.module.css` - (no named exports)
 - `src/components/landing/world-clock.tsx` - WorldClock
+- `src/components/live-coach-kit.module.css` - (no named exports)
 - `src/components/live-coach-kit.tsx` - IntervalTimer, IntervalTimerControl, LiveTargetControls, QuickCues, useIntervalTimer
 - `src/components/meal-photo.tsx` - MealPhoto
+- `src/components/meal-planner.module.css` - (no named exports)
 - `src/components/meal-planner.tsx` - MealPlanner
 - `src/components/meeting-presentation.tsx` - Presentation, ScreenShareButton
+- `src/components/meeting-workspace.module.css` - (no named exports)
 - `src/components/member-membership.tsx` - MemberMembership
+- `src/components/membership-adjustment.module.css` - (no named exports)
 - `src/components/membership-adjustment.tsx` - MembershipAdjustment
 - `src/components/messages.tsx` - Messages
+- `src/components/mobility-comparison.module.css` - (no named exports)
 - `src/components/mobility-comparison.tsx` - MobilityComparison
 - `src/components/my-bookings.tsx` - MyBookings
+- `src/components/nutrition-manager.module.css` - (no named exports)
 - `src/components/nutrition-manager.tsx` - NutritionManager
 - `src/components/operations-insights.tsx` - OperationsInsights
+- `src/components/plan-history.module.css` - (no named exports)
+- `src/components/plan-history.tsx` - PlanHistory
+- `src/components/plan-library.module.css` - (no named exports)
 - `src/components/plan-library.tsx` - ExerciseTile, PlanCard
+- `src/components/primitives/bar-chart.module.css` - (no named exports)
 - `src/components/primitives/bar-chart.tsx` - BarChart, BarDatum
+- `src/components/primitives/toast.module.css` - (no named exports)
 - `src/components/primitives/toast.tsx` - ToastProvider, ToastTone, useToast
+- `src/components/progress-charts.module.css` - (no named exports)
+- `src/components/progress-charts.tsx` - ComparisonBars, DotScale, MiniProgressBar, ProgressRing, ReadinessStrip, SourceMixStrip, SparkLine, StackedActivityChart
 - `src/components/pwa-install-store.ts` - InstallEvent, promptInstall, useInstallState
+- `src/components/quest-experience.module.css` - (no named exports)
+- `src/components/quest-experience.tsx` - QuestExperience
+- `src/components/quest-host.module.css` - (no named exports)
+- `src/components/quest-host.tsx` - QuestHost
+- `src/components/reception.module.css` - (no named exports)
 - `src/components/reception.tsx` - Reception
 - `src/components/report-card.tsx` - CorrectivePlanCard, ExerciseBreakdown, Highlights, ScoreRing, ShareBar, Stat, whatsappNumber
+- `src/components/reports.module.css` - (no named exports)
+- `src/components/room-panel.module.css` - (no named exports)
 - `src/components/room-panel.tsx` - RoomPanel, RoomPanelTab
+- `src/components/scroll-to-top.module.css` - (no named exports)
 - `src/components/scroll-to-top.tsx` - ScrollToTop
 - `src/components/session-form.tsx` - ScheduleForm
 - `src/components/session-reports.tsx` - SessionReportCard, SessionReports
+- `src/components/showcase-manager.module.css` - (no named exports)
 - `src/components/showcase-manager.tsx` - ShowcaseManager
 - `src/components/site-tracker.tsx` - SiteTracker
+- `src/components/site-traffic.module.css` - (no named exports)
 - `src/components/site-traffic.tsx` - SiteTraffic
+- `src/components/studio-floor.module.css` - (no named exports)
 - `src/components/studio-floor.tsx` - StudioFloor
 - `src/components/studio-join-requests.tsx` - StudioJoinRequests
 - `src/components/studio-lifecycle.tsx` - StudioOwnership, StudioRequests
 - `src/components/studio-operations.tsx` - StudioOperations
 - `src/components/studio-page.tsx` - StudioPage
+- `src/components/studio-resources.module.css` - (no named exports)
 - `src/components/studio-resources.tsx` - StudioResources
 - `src/components/studio-schedule.tsx` - StudioSchedule
 - `src/components/studio-team.tsx` - StudioTeam
 - `src/components/studio.tsx` - Studio
 - `src/components/time-provider.tsx` - TimeProvider, useTimeFormat
+- `src/components/trainee-profile.module.css` - (no named exports)
 - `src/components/trainee-profile.tsx` - TraineeProfile
+- `src/components/training-progress.module.css` - (no named exports)
 - `src/components/training-progress.tsx` - ClientCoaching, TrainingProgress
 - `src/components/ui.tsx` - Avatar, Brand, EmptyState, ExerciseArt, Modal, MotionArt, PageHeading, SectionTitle, TextAction
 - `src/components/use-camera-layout.ts` - useCameraLayout
@@ -176,8 +271,14 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/components/use-visitor-zone.ts` - useVisitorZone
 - `src/components/video-devices.tsx` - DevicePreferences, VideoDevices
 - `src/components/voice-composer.tsx` - VoiceComposer
+- `src/components/week-agenda.module.css` - (no named exports)
+- `src/components/week-agenda.tsx` - WeekAgenda
 - `src/components/weekly-report.tsx` - WeeklyProgress
+- `src/components/whatsapp-preferences.module.css` - (no named exports)
+- `src/components/whatsapp-preferences.tsx` - WhatsAppPreferences
 - `src/components/workout-player.tsx` - WorkoutPlayer
+- `src/components/workspace-notifications.module.css` - (no named exports)
+- `src/components/workspace-notifications.tsx` - NotificationPreferences, WorkspaceNotificationController, useWorkspaceNotifications
 - `src/components/workspace.tsx` - Workspace
 
 ## src/instrumentation.ts
@@ -189,6 +290,7 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/account-deletion-policy.ts` - ACCOUNT_DELETION_CONFIRMATION, deletionBlocker
 - `src/lib/account-deletion.ts` - deleteOwnAccount, verifyOwnPassword
 - `src/lib/activity-series.ts` - ActivityBucket, activitySeries
+- `src/lib/apple-shortcut.ts` - ManualDayInput, SHORTCUT_SOURCE, SHORTCUT_SYNC_DAYS, SHORTCUT_SYNC_PATH, buildShortcutSample, formatShortcutSample, localIsoDate, manualHealthFile, shortcutAuthHeader, shortcutEndpoint
 - `src/lib/assistant-flow.ts` - AssistantAnswers, AssistantIntent, AssistantOption, AssistantStep, BODY_STEP, DIAL_CODES, INTENTS, NAME_STEP, PHONE_STEP, QUICK_ANSWERS, QuickAction, QuickAnswerId, SLOTS, assistantCheer, assistantGreeting, assistantMessage, assistantSteps, assistantSummary, assistantTip, cleanBody, cleanName, dialCodeForZone, formatStudioDay, guessTopic, matchQuickAnswer, normalizePhone, quickAnswer, slotOptions, slotOptionsForDay, studioDays, studioMapsLink, studioOpensLabel
 - `src/lib/auth-client.ts` - authClient
 - `src/lib/auth.ts` - SESSION_COOKIE_CACHE_SECONDS, auth, emailPolicy
@@ -196,11 +298,18 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/billing-policy.ts` - ENTITLED_STATUSES, billingEnabled, hasStudioEntitlement, shouldReconcileSubscription
 - `src/lib/body-check.ts` - ADVICE, CATEGORY, CategoryId, Finding, Fix, Framing, J, Landmark, Live, Metric, MetricId, RATING_LABEL, Rating, SCAN_STEPS, ScanFrame, ScanProfile, ScanReport, ScanSnapshot, ScanStep, StepId, StepResult, analyzeStep, bodyContext, buildReport, checkFraming, facingRatio, higherIsBetter, liveProgress, lowerIsBetter, median, parseSnapshot, percentile, rating, reportMessage, sideView, snapshotOf, squatReps, stepById
 - `src/lib/brand-moments.ts` - BRAND_EVENT_IDS, BrandEvent, BrandEventId, BrandMoment, DayPart, STUDIO_TIME_ZONE, brandMoment, dayPart, eventById, eventOn, untilMonthEnd, zonedParts
+- `src/lib/browser-notifications.ts` - BrowserNotificationCandidate, BrowserNotificationEnvironment, BrowserNotificationPermission, BrowserNotificationPrefs, BrowserNotificationStatus, NOTIFICATION_DEDUPE_TTL_MS, NOTIFICATION_ICON_URL, NOTIFICATION_MAX_SEEN_IDS, NOTIFICATION_RECENT_CHECK_IN_MS, NOTIFICATION_SOON_WINDOW_MS, NotificationDeliveryResult, NotificationRuntime, NotificationStorageLike, buildNotificationCandidates, collectWorkspaceUpdateIds, defaultNotificationPrefs, deliverBrowserNotification, detectNotificationEnvironment, getBrowserNotificationStatus, markNotificationIdsSeen, opaqueNotificationKey, readNotificationPrefs, readSeenNotificationIds, requestBrowserNotificationPermission, safeNotificationUrl, writeNotificationPrefs
 - `src/lib/browser-preferences.ts` - readBrowserPreference
+- `src/lib/calendar-crypto.ts` - CalendarKeyPurpose, calendarAad, createPkcePair, generateRandomToken, hashIcsSecret, isCalendarEncryptionConfigured, safeEqualStrings, sealCalendarJson, sealOAuthHandshake, unsealCalendarJson, unsealOAuthHandshake, usingDedicatedCalendarKey, verifyIcsSecret
+- `src/lib/calendar-server.ts` - CalendarQueryOptions, MAX_CALENDAR_EVENTS, readAuthorizedCalendarEvent, readCalendarAgenda
+- `src/lib/calendar-sync-server.ts` - appBaseOrigin, buildClearHandshakeCookie, completeOAuthCallback, createOAuthStartHandshake, disconnectCalendarProvider, isOAuthProviderConfigured, listCalendarConnections, manageAppleIcsFeed, oauthCallbackUrl, oauthHandshakeCookieName, renderAppleIcsSubscription, runCalendarSync
+- `src/lib/calendar-sync.ts` - CALENDAR_PROVIDERS, CalendarConflict, CalendarConnectionsResponse, CalendarProvider, CalendarSyncStatus, CalendarSyncSummary, ConflictKind, GOOGLE_CALENDAR_SCOPE, GOOGLE_IDENTITY_SCOPES, ICS_REFRESH_INTERVAL, MAX_CALENDAR_CONFLICTS_VIEW, MAX_SYNC_ITEMS_RETAINED, MICROSOFT_CALENDAR_SCOPES, MICROSOFT_EXTENDED_PROP_ID, MICROSOFT_UID_EXTENDED_PROP_ID, OAUTH_PROVIDERS, OAuthCalendarProvider, PublicAppleConnectionView, PublicOAuthConnectionView, RemoteNormalizedEvent, SealedAppleState, SealedOAuthSyncState, SyncedItemRecord, appleIcsActionSchema, buildGoogleCalendarEventBody, buildOutlookCalendarEventBody, buildSubscriptionIcs, calendarDisconnectSchema, calendarEventDescription, calendarEventSummary, calendarProviderSchema, calendarSyncRequestSchema, canonicalEventPayload, emptyOAuthSyncState, formatIcsFeedUrls, hasRemoteDrift, isAppleFeedEvent, isCancelledCalendarEvent, isCommittedCalendarEvent, oauthProviderSchema, oauthStartSchema, parseGoogleRemoteEvent, parseIcsFeedToken, parseOutlookRemoteEvent, pruneSyncItems, stableEventFingerprint
+- `src/lib/calendar.ts` - BuildCalendarIcsOptions, CalendarBookingStatus, CalendarEvent, CalendarEventKind, CalendarEventStatus, CalendarResponse, CalendarRosterEntry, EventCollision, addCalendarDays, buildCalendarIcs, calendarEventKey, calendarEventUid, calendarExportFilename, detectEventCollisions, escapeIcsText, eventDaysInZone, eventOverlapsWeek, eventRangeInZone, foldIcsLine, formatDayHeading, formatIcsDate, formatWeekRangeLabel, formatWeekdayShort, groupEventsByDay, isValidDateKey, isValidTimeZone, normalizeEventStatus, onlineEventsFromWorkspace, parseEventKey, physicalEventsFromDemo, shiftWeek, sortWaitlistQueue, validTimeZone, weekDays, weekQueryBounds, weekStartDay, zoneDayKey
 - `src/lib/calorie-math.ts` - ACTIVITIES, ACTIVITY_FACTORS, Activity, ActivityLevel, CalorieDay, CalorieGoal, FOOD_EQUIVALENTS, GOAL_ADJUST, GROUP_MET, Sex, burnedKcal, calorieDay, calorieWeek, estimateDailyCalories, foodEquivalents
 - `src/lib/camera-access.ts` - requestCamera
 - `src/lib/catalog.ts` - exerciseName, exercises, starterBlocks
 - `src/lib/challenge-pass.ts` - CHALLENGE_LEVELS, CHALLENGE_MODES, ChallengeLevel, ChallengeMode, ChallengePass, KICKOFF_SLOTS, KickoffSlot, formatKickoffDay, kickoffDays, kickoffInstant, passCalendar, passCode, passMessage, slotLabel
+- `src/lib/check-in-insights.ts` - AuthorizationScope, BodyweightTrend, CHECK_IN_LOADED_CAP, CheckInInsights, DailyWellnessPoint, DayCohortMetrics, INSIGHT_WINDOWS, InsightWindowDays, LATE_CAFFEINE_MINUTES, LifestyleMetricId, LifestyleRate, MIN_COMPARISON_SAMPLES, MetricAverage, MetricDelta, RecurringSignal, RegisterFilter, RegisterSort, SLEEP_PAIRING_THRESHOLD_HOURS, SleepEnergyPairing, TraineePattern, computeCheckInInsights, computeDayCohortMetrics, countAnsweredOptional, dedupeLatestPerStudioDay, filterAndSortRegisterRows, filterAuthorizedCheckIns, findRecurringPatterns, formatSignedDelta, isLateCaffeineTime
 - `src/lib/check-in-register.ts` - AlertColumn, CheckInAlert, REGISTER_DAYS, RegisterRow, checkInAlerts, journalCells, registerDate, registerRows, registerSummary, studioDayRange
 - `src/lib/class-completion.ts` - CompletionResult, LIFECYCLE_ACTOR, autoCompleteClass, closeClassRoom, completeAbandonedClasses, completeLiveClass, isRoomMissing, recordClassPresence, videoRoomService
 - `src/lib/class-lifecycle.ts` - AutoCompleteReason, COACH_CONTROL_LIMIT, COACH_CUE_LIMIT, COMMAND_LIMITS, ClassRateBucket, HOST_ABSENCE_GRACE_MS, HOST_PRESENCE_WRITE_INTERVAL_MS, IN_CLASS_ACTIONS, LIVE_OVERRUN_MS, LiveClassClock, MAX_LIVE_MS, ROOM_REVOCATION_CONCURRENCY, TARGET_CLASS_TRAINEES, autoCompleteReason, classRateBuckets, hostPresenceDue, liveClassDeadline, settleBounded
@@ -210,22 +319,30 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/client-error-report.ts` - ANONYMOUS_BUCKET, CLIENT_ERROR_LIMITS, CLIENT_ERROR_MAX_BYTES, ClientErrorInput, clientAddress, clientAddressKey, clientErrorLogContext, clientErrorSchema, readBoundedBody
 - `src/lib/client-error-reporter.ts` - CLIENT_ERROR_ENDPOINT, ClientErrorReport, ClientErrorSource, MAX_REPORTS_PER_PAGE, beaconSend, buildClientErrorReport, createClientErrorReporter, reportClientError
 - `src/lib/client.ts` - ApiClientError, apiCommand, fetchJson
+- `src/lib/coach-day.ts` - CoachDay, agendaStats, recordCommand, studioRange
 - `src/lib/coach-logbook.ts` - ASSUMED_WEIGHT_KG, DEFAULT_REST_SECONDS, LogbookSummary, LoggedExercise, LoggedSession, NotesParse, REST_MET, SessionEnergy, describeSets, lastTime, logbookSummary, matchExercise, parseWorkoutLine, parseWorkoutNotes, progressionHint, sessionEnergy, setWorkSeconds, splitNotes
+- `src/lib/coach-review-ai.ts` - coachAiStatus, generateDeidentifiedAiDraft
+- `src/lib/coach-review-server.ts` - loadCoachReview, loadSingleClientReview
+- `src/lib/coach-review.ts` - AiDraftOutput, ClientReview, CoachAiStatus, CoachReviewApiResponse, CoachReviewCohort, CoachReviewDailyPoint, CoachReviewDraft, CoachReviewDraftRequest, CoachReviewSummary, DeidentifiedReviewPayload, ExerciseProgressionInsight, ProgressionTrend, REVIEW_ACTIVITY_DROP_MIN_PRIOR_SETS, REVIEW_DRAFT_CONSENT_VERSION, REVIEW_FOCUS_OPTIONS, REVIEW_PROGRESSION_MIN_SETS, REVIEW_RECOVERY_WINDOW_MS, REVIEW_RETENTION_INACTIVE_DAYS, REVIEW_WINDOWS, RetentionSignal, RetentionSignalCode, ReviewActivitySummary, ReviewClientInput, ReviewConsent, ReviewFocus, ReviewLoggedSession, ReviewPriority, ReviewRecoverySummary, ReviewSuggestedAction, ReviewWindowDays, STANDARD_DRAFT_CAVEATS, aiDraftOutputSchema, assertDeidentifiedPayload, buildClientReview, buildCoachReview, buildDeidentifiedDraftPayload, buildDeterministicDraft, buildWorkspaceReview, coachReviewDraftRequestSchema, normalizeAiDraftResponse, reviewConsentSchema
+- `src/lib/coach-tasks.ts` - CoachTaskClient, CoachTaskCommand, CoachTaskView, CoachTasksResponse, DailyHistoryBucket, SUGGESTION_ACTIVITY_DAYS, SUGGESTION_CHECKIN_MS, SUGGESTION_MOBILITY_INITIAL_DAYS, SUGGESTION_MOBILITY_STALE_DAYS, SuggestionSource, SuggestionSourceClient, TASK_HISTORY_DAYS, TASK_HISTORY_WINDOW, TASK_MAX_FUTURE_DAYS, TASK_MAX_OPEN_PER_COACH, TASK_PRIORITIES, TASK_PRIORITY_LABELS, TaskPriority, TaskSuggestion, buildDailyHistory, buildTaskSuggestions, coachTaskCommandSchema, compareCompletedTasks, compareOpenTasks, isTaskInAssignmentWindow, isValidIsoDate, isoDayDiff, normalizePriority, taskHistoryDate, taskIdSchema, validateTaskDueOn
 - `src/lib/coaching-features.ts` - CoachingFeatures, coachingFeatures
 - `src/lib/coaching-health-scope.ts` - HealthScope, healthScope
 - `src/lib/coaching-health.ts` - CoachingHealthDetails, CoachingHealthEvent, healthBody, reportCoachingHealth
 - `src/lib/coaching-insights.ts` - coachingOverview, isUpcomingSession, traineeInsight
 - `src/lib/community-access.ts` - CommunityAccess, Contact, messageContacts, requireCommunity, requireMessagePeer
 - `src/lib/community.ts` - CHALLENGE_UNITS, ChallengeView, CommunityCommand, CommunityFeed, CommunityPostView, ContactView, MessageView, POST_KINDS, POST_KIND_LABEL, PostKind, REACTIONS, REACTION_EMOJI, Reaction, communityCommandSchema, leaderboard, messageSendSchema, timeAgo
+- `src/lib/companion-release.ts` - latestAndroid, publishedAndroid, repository
 - `src/lib/contact.ts` - mailLink, phoneLink, studioContact, whatsappLink
 - `src/lib/content-security-policy.ts` - CspOptions, buildContentSecurityPolicy, createNonce, liveKitSources
 - `src/lib/corrective-plan.ts` - CorrectivePlan, ISSUE_LABEL, Weakness, WeaknessIssue, correctivePlan, estimateMinutes, familyOf
 - `src/lib/count-totals.ts` - CountTotals, CountedSet, clampCount, countLimit, countTotals, effectiveCount
 - `src/lib/daily-check-in.ts` - CheckInJournal, checkInJournalSchema, clockLabel, clockMinutes, dailyCheckInSkipKey, emptyJournal, isEmptyJournal, journalSummary, normalizeJournal, parseJournal, shouldOpenDailyCheckIn
+- `src/lib/daily-workspace.ts` - CoachDailyView, CoachPrepItem, CoachRosterRow, MemberDailyView, MemberNextAction, SessionPrepGap, TodayNutritionSummary, TrackedMetric, buildCoachDailyView, buildMemberDailyView, summarizeTodayNutrition
 - `src/lib/db-provider.ts` - DatabaseProvider, databaseProvider, isSqliteDatabase
 - `src/lib/db.ts` - databaseProvider, db, isSqliteDatabase, type DatabaseProvider
 - `src/lib/demo-reports.ts` - sampleSessionSets, sampleWeekSets
 - `src/lib/demo.ts` - demoData
+- `src/lib/email-policy.mjs` - getEmailPolicy
 - `src/lib/email-templates.ts` - RenderedEmail, coachInvitationEmail, emailFonts, emailPalette, escapeHtml, existingAccountEmail, membershipSetupEmail, passwordResetEmail, renderEmail, verificationEmail
 - `src/lib/energy-server.ts` - loadBurned
 - `src/lib/exercise-access.ts` - customDefinition, requireExercise, validateBlocks
@@ -237,6 +354,8 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/feedback.ts` - Answers, Command, Feed, Review, Visit, dimensions, editWindow, feedbackCommand, improvements, outcomes, positives, satisfaction
 - `src/lib/fitness-tools.ts` - AREA_LABEL, BMI_LABEL, BmiBand, CM_PER_IN, EQUIPMENT_LABEL, Equipment, GOAL_LABEL, HR_ZONES, LB_PER_KG, LEVEL_LABEL, Level, MobilityAnswers, MobilityArea, PROTEIN_PER_KG, PlannedDay, RANGES, SELF_SCREEN, TEST_AREA, TrainingGoal, UnitSystem, bmi, bmr, bodyFatBand, bodyFatNavy, energyPlan, fromKg, heartRateZones, idealWeight, inRange, mobilityRoutine, oneRepMax, percentTable, selfScreenResult, toCm, toKg, waistToHeight, waterIntake, workoutPlan
 - `src/lib/food-model.ts` - FOODS, Food, FoodParse, Nutrients, ParsedFood, addNutrients, describeFoods, likelyMeal, parseFoodPhrase, parseFoodText, parseWater, splitFoodText
+- `src/lib/health-import.ts` - HealthChange, HealthFile, healthChange, healthFile
+- `src/lib/health-sync.ts` - digestSecret, importDays, issueSecret
 - `src/lib/health.ts` - HealthChecks, LIVEKIT_TIMEOUT_MS, LiveKitStatus, MailStatus, expectedSchema, failingChecks, hasHealthToken, livekitStatus, mailStatus, resetHealthCache, schemaProbeSql
 - `src/lib/history-totals.ts` - historyAccumulator
 - `src/lib/install-platform.ts` - AndroidBrowser, InstallPlatform, androidBrowser, chromeIntentUrl, installInChrome, installPlatform, installSteps, installsRealApp, mayPromptInstall
@@ -265,9 +384,11 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/movement-calibration.ts` - MovementCalibration, advanceMovementCalibration, beginMovementCalibration
 - `src/lib/nutrition-access.ts` - requireNutritionAccess
 - `src/lib/nutrition-foods.ts` - MEAL_EMOJI, MEAL_ORDER, Meal, QUICK_FOODS, QuickFood, loggingStreak, macroSplit, mealForHour
-- `src/lib/nutrition.ts` - MealWeek, NutritionData, NutritionEntry, NutritionProfile, emptyNutritionProfile, mealWeekSchema, nutritionCommandSchema, nutritionEntrySchema, nutritionProfileSchema, nutritionTotals
+- `src/lib/nutrition-insights.ts` - DailyNutritionPoint, MealBreakdownRow, MealDayEstimate, NutritionInsight, NutritionWindowSummary, PlanTargetComparison, buildNutritionInsights, compareEstimateToTargets, dailyMetricSeries, formatKcal, formatShortDate, formatWaterGlasses, mealBreakdown, mealPlanDayEstimate, recentRepeatableEntries, scaleQuickFood, summarizeNutritionWindow, yesterdayFoodEntries
+- `src/lib/nutrition.ts` - DEFAULT_MEAL_TIMES, MEAL_PLAN_SLOTS, MEAL_TEMPLATES, MealAdherenceSummary, MealApplyScope, MealConfirmationItem, MealCopyTarget, MealDay, MealDayAdherence, MealPlanSlot, MealSlotAdherence, MealSlotStatus, MealTemplate, MealTimes, MealWeek, NutritionData, NutritionEntry, NutritionProfile, applyMealTemplate, copyMealDay, emptyNutritionProfile, fillDefaultMealTimes, mealAdherence, mealDaySchema, mealPlanSlotSchema, mealTimeSchema, mealTimesSchema, mealWeekSchema, normalizeMealWeek, nutritionCommandSchema, nutritionEntrySchema, nutritionProfileSchema, nutritionTotals, parseStoredMealWeek, plannedMealForDate, setMealSlotTime, sortedTimedSlots, weekdayIndexForDate
 - `src/lib/origins.ts` - allowedOrigins, isAllowedOrigin
 - `src/lib/pilot-evaluation.ts` - PilotResult, ReleaseGate, pilotReleaseGates
+- `src/lib/plan-history.ts` - PlanHistoryResponse, PlanVersionView, decodePlanHistoryCursor, encodePlanHistoryCursor, parsePlanVersionBlocks, planHistoryQuerySchema, planVersionView, referencedCustomExerciseIds
 - `src/lib/pose-assets.ts` - POSE_ASSET_BASE
 - `src/lib/pose-browser.ts` - BrowserPoseTask, PoseFrame, PoseModel, appleTouchBrowser, captureCanvasFrame, closePoseFrame, initialPoseModel
 - `src/lib/pose-continuity.ts` - PoseContinuityResult, PoseContinuityState, initialPoseContinuity, validatePoseContinuity
@@ -281,6 +402,8 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/pose-replay.ts` - matchRepEvents, replayPoseReport
 - `src/lib/program-finder.ts` - FINDER_QUESTIONS, FinderAnswers, FinderGoal, FinderLevel, FinderPlace, FinderResult, findProgram
 - `src/lib/progress-metrics.ts` - csvCell, effectiveWorkoutSet, groupExerciseBreakdown, loadVolume, ruleVersionNumber, showsRepTempo, summarizeWorkouts, supportsLoadVolume, workoutCsv
+- `src/lib/progress-visuals.ts` - ActivitySourceBucket, ActivitySourceSeries, CheckInSeriesPoint, CheckInTrends, ClientLookup, CohortRow, CohortStatus, ComparisonItem, ExerciseTrend, ExerciseTrendPoint, MeasurementBucket, MetricMean, SOURCE_META, SourceBreakdownResult, SourceStats, WindowTrendSplit, activitySourceSeries, checkInTrends, classifySource, coachCohortRows, exerciseTrend, sourceBadgeText, sourceBreakdown, targetRate, weekComparisonMetrics, windowTrendSplit
+- `src/lib/quest-participation.ts` - QUEST_DAILY_POINTS, QUEST_LEVELS, QUEST_REMINDER_SLOTS, QUEST_STREAK_BONUS, QUEST_STREAK_STEP, QuestLevel, QuestMonthWindow, QuestProgress, QuestProgressSyncInput, QuestReminderSlot, QuestScoreSummary, QuestSource, buildQuestReferralUrl, buildQuestReminderCalendar, buildQuestShareText, buildQuestShareUrl, buildQuestWhatsAppShareUrl, computeQuestScore, emptyQuestProgress, formatQuestDay, formatQuestMonth, hasQuestProgressActivity, isDayInQuestMonth, isExpiredQuestLink, isValidQuestDay, isValidQuestMonth, mergeQuestProgress, parseQuestProgressRecord, parseStoredQuestState, questDaySchema, questLevelSchema, questMonthSchema, questMonthWindow, questProgressSyncSchema, questStorageKey, resolveQuestSource, serializeQuestState, setQuestLevel, studioDayKey, toggleQuestDay, toggleQuestDrill
 - `src/lib/rate-window.ts` - FixedWindows, METRIC_STEADY_INTERVAL_MS, fixedWindow, latestUserMetricAt, metricNeedsSharedLimit
 - `src/lib/redact.ts` - redactPath, redactText, stackFrames
 - `src/lib/rep-events.ts` - ArmSummary, Arms, RepCoordinator, RepEvent, coordinateReps, emptyArm, initialRepCoordinator
@@ -294,10 +417,10 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/scan-coach.ts` - Band, COACH_STEP_ORDER, CoachMemory, HINT_SETTLE_MS, LOST_LINE, MAX_RECORDED_REP, REPORT_LINE, RESET_LINE, RETRY_LINE, SKIP_OFFER, VOICE_ON_LINE, WELCOME_BACK_LINE, allCoachLines, coachClipName, correction, countLine, freshMemory, goLine, hintKey, introLine, numberWord, pick, progressLine, readyLine, repLine, resultLines
 - `src/lib/screen-wake-lock.ts` - holdScreenAwake
 - `src/lib/scroll-top.ts` - scrollProgress, showScrollTop
-- `src/lib/security.ts` - ApiError, checkOrigin, localRateLimit, rateLimit, readJson, requireClass, requireSessionUser, requireUser, resetRateWindows, safeError
+- `src/lib/security.ts` - ApiError, checkOrigin, localRateLimit, rateLimit, readBoundedJson, readJson, requireClass, requireSessionUser, requireUser, resetRateWindows, safeError
 - `src/lib/session-management.ts` - sessionEditVersion
 - `src/lib/session-reminder-sender.ts` - sendDueSessionReminders, sessionRemindersEnabled
-- `src/lib/session-reminders.ts` - DAY_WINDOW_MS, HOUR_WINDOW_MS, LOOKAHEAD_MS, REMINDER_KINDS, ReminderKind, SessionReminderInput, dueReminder, sessionReminderEmail, sessionTimeLabel
+- `src/lib/session-reminders.ts` - DAY_WINDOW_MS, HOUR_WINDOW_MS, LOOKAHEAD_MS, ReminderKind, SessionReminderInput, dueReminder, sessionReminderEmail, sessionTimeLabel
 - `src/lib/session-report.ts` - ASSUMED_BODYWEIGHT_KG, Calories, ExerciseSummary, ProgressDelta, ReportCheckIn, ReportLogbookSession, ReportMeal, ReportSet, SessionReport, WeekNutrition, WeekStats, WeeklyReport, buildSessionReport, buildWeeklyReport, dayKey, estimateCalories, findStrengths, findWeaknesses, sessionReportText, summarizeExercises, weekNutrition, weeklyReportText
 - `src/lib/session-timing.ts` - compareSessions, localDateTime, parseSessionTime, sessionElapsedSeconds
 - `src/lib/showcase-server.ts` - landingStudioId, loadPublicShowcase, loadShowcaseEntries
@@ -319,14 +442,16 @@ For one file, prefer `node agent-context/query.mjs exports <name>` over reading 
 - `src/lib/studio-team.ts` - mutateTeam, readTeam, teamCommand
 - `src/lib/studio-time.ts` - CLIENT_CITIES, STUDIO_ZONE, dualTime, formatTime, formatWeekday, isStudioOpen, isStudioZone, nextStudioOpening, studioHour, studioHours, studioInstant, studioWindowInZone, visitorZone, zoneCity, zoneDay
 - `src/lib/summary-sharing.ts` - METRICS_RATE_LIMIT_PER_MINUTE, SUMMARY_HEARTBEAT_MS, SUMMARY_MIN_INTERVAL_MS, SummaryGate, nextSummaryDelay, summaryChanged, summaryDue, summaryUrgentKey, summaryWait
-- `src/lib/teaching-availability.ts` - requirePhysicalClassAvailability
+- `src/lib/teaching-availability.ts` - HostAvailabilityOptions, UNAVAILABLE_STAFF_STATES, hostUnavailableDates, requireHostAvailability, requireHostNotOnLeave, requirePhysicalClassAvailability
 - `src/lib/training-metrics.ts` - TrainingMetrics, initialTrainingMetrics, observeTrainingMetrics, pauseTrainingMetrics, trainingMetricsSummary
-- `src/lib/trial.ts` - goals, trialPhone, trialSchema
+- `src/lib/trial.ts` - Quest, goals, questGoals, trialPhone, trialSchema
 - `src/lib/types.ts` - AssignmentView, Block, CheckInView, ClassView, ClientView, ExerciseId, MessageView, MetricView, Person, Plan, WorkoutSetRecord, WorkoutSetView, WorkspaceData
 - `src/lib/validation.ts` - commandSchema, exerciseSchema, maxPlausibleReps, metricSchema, workoutSetSchema
 - `src/lib/verification-throttle.ts` - EXISTING_ACCOUNT_EMAIL_WINDOW_MS, RateLimitStore, VERIFICATION_EMAIL_WINDOW_MS, claimExistingAccountEmail, claimVerificationEmail, releaseExistingAccountEmail, releaseVerificationEmail
 - `src/lib/video-grants.ts` - classVideoGrant
 - `src/lib/voice-note.ts` - encodeVoice, voiceLimit, voiceRate, voiceSeconds, waveAudio
+- `src/lib/whatsapp-server.ts` - consumeWhatsAppWindowLimit, generateWhatsAppOtpCode, sendWhatsAppSessionReminder, sendWhatsAppTemplateMessage, sendWhatsAppVerificationCode, whatsAppCodeSecret, whatsAppConfigured, whatsAppRemindersEnabled
+- `src/lib/whatsapp.ts` - MetaTemplateComponent, MetaTemplatePayload, WHATSAPP_API_DEFAULT_VERSION, WHATSAPP_CODE_RE, WHATSAPP_CODE_TTL_MS, WHATSAPP_DAY_MS, WHATSAPP_PHONE_SEND_LIMIT_PER_DAY, WHATSAPP_REMINDER_DAILY_PER_USER, WHATSAPP_REMINDER_PREFIX, WHATSAPP_SEND_LIMIT_PER_DAY, WHATSAPP_SEND_LIMIT_PER_WINDOW, WHATSAPP_SEND_WINDOW_MS, WHATSAPP_VERIFY_MAX_ATTEMPTS, WHATSAPP_VERIFY_WINDOW_MS, WhatsAppAction, WhatsAppConsentStatus, WhatsAppDeliveryMode, WhatsAppPolicy, WhatsAppSessionReminderInput, WhatsAppTemplates, buildSessionReminderTemplatePayload, buildVerifyTemplatePayload, extractWhatsAppReminderKinds, getWhatsAppPolicy, hashPhoneForLimit, hashVerificationCode, isWhatsAppReminderKind, maskWhatsAppPhone, normalizeWhatsAppPhone, sanitizeTemplateParam, toMetaRecipient, verifyCodeHash, whatsAppActionSchema, whatsAppPhoneSchema, whatsappReminderKind
 - `src/lib/workout-config.ts` - DEFAULTS_GENERATION, SavedWorkoutConfig, THRESHOLD_GENERATION, WorkoutConfig, defaultWorkoutConfig, migrateSavedThresholds, normalizeWorkoutConfig, stampWorkoutConfig
 - `src/lib/workout-feedback.ts` - setFeedback, workoutFeedback
 - `src/lib/workout-history.ts` - HISTORY_TOTALS_MAX_DAYS, HISTORY_TOTALS_MAX_ROWS, HistoryRow, decodeHistoryCursor, historyInclude, historyTotals, workoutView, workoutVisibility

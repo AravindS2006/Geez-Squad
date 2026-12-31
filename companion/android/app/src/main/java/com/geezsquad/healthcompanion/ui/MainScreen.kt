@@ -11,18 +11,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,21 +36,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.geezsquad.healthcompanion.R
 import com.geezsquad.healthcompanion.export.DailyHealthMetric
+import com.geezsquad.healthcompanion.health.BackgroundReadStatus
 import com.geezsquad.healthcompanion.health.HealthConnectAvailability
 import com.geezsquad.healthcompanion.health.HealthMetricType
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     state: MainUiState,
     onRequestPermissions: () -> Unit,
+    onRequestBackgroundPermission: () -> Unit,
     onReadData: () -> Unit,
     onSaveJson: () -> Unit,
     onClearPreview: () -> Unit,
+    onPairingInputChanged: (String) -> Unit,
+    onSyncConsentChanged: (Boolean) -> Unit,
+    onPairAndEnableSync: () -> Unit,
+    onToggleAutoSync: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    onDisableAndDisconnect: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInstallHealthConnect: () -> Unit,
     onOpenRationale: () -> Unit,
@@ -54,7 +71,7 @@ fun MainScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Health Connect Export") },
+                title = { Text("Health Connect Sync") },
                 actions = {
                     TextButton(onClick = onOpenRationale) {
                         Text("Rationale")
@@ -81,6 +98,17 @@ fun MainScreen(
                 onClearPreview = onClearPreview,
                 onOpenSettings = onOpenSettings,
                 onOpenInstallHealthConnect = onOpenInstallHealthConnect,
+            )
+
+            AutoSyncCard(
+                state = state,
+                onPairingInputChanged = onPairingInputChanged,
+                onSyncConsentChanged = onSyncConsentChanged,
+                onPairAndEnableSync = onPairAndEnableSync,
+                onToggleAutoSync = onToggleAutoSync,
+                onSyncNow = onSyncNow,
+                onRequestBackgroundPermission = onRequestBackgroundPermission,
+                onDisableAndDisconnect = onDisableAndDisconnect,
             )
 
             state.statusError?.let { message ->
@@ -203,7 +231,7 @@ private fun StatusAndActionsCard(
                     if (!state.allPermissionsGranted) {
                         Button(
                             onClick = onRequestPermissions,
-                            enabled = !state.isReading && !state.isSaving,
+                            enabled = !state.isReading && !state.isSaving && !state.isSyncing,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -219,7 +247,7 @@ private fun StatusAndActionsCard(
                     if (state.hasAnyPermissionGranted) {
                         Button(
                             onClick = onReadData,
-                            enabled = !state.isReading && !state.isSaving,
+                            enabled = !state.isReading && !state.isSaving && !state.isSyncing,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -236,14 +264,14 @@ private fun StatusAndActionsCard(
                     if (summary != null) {
                         OutlinedButton(
                             onClick = onSaveJson,
-                            enabled = !state.isReading && !state.isSaving && summary.payload.days.isNotEmpty(),
+                            enabled = !state.isReading && !state.isSaving && !state.isSyncing && summary.payload.days.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text("Save JSON file")
                         }
                         TextButton(
                             onClick = onClearPreview,
-                            enabled = !state.isReading && !state.isSaving,
+                            enabled = !state.isReading && !state.isSaving && !state.isSyncing,
                             modifier = Modifier.align(Alignment.End),
                         ) {
                             Text("Clear preview")
@@ -295,6 +323,219 @@ private fun PermissionList(grantedMetrics: Set<HealthMetricType>) {
         }
     }
 }
+
+@Composable
+private fun AutoSyncCard(
+    state: MainUiState,
+    onPairingInputChanged: (String) -> Unit,
+    onSyncConsentChanged: (Boolean) -> Unit,
+    onPairAndEnableSync: () -> Unit,
+    onToggleAutoSync: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    onRequestBackgroundPermission: () -> Unit,
+    onDisableAndDisconnect: () -> Unit,
+) {
+    val sync = state.syncState
+    val busy = state.isPairing || state.isSyncing || state.isReading || state.isSaving
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Automatic sync (optional)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            if (!sync.isPaired) {
+                Text(
+                    text = "Off by default. Paste the single pairing link from the Geez Squad web dashboard (https://host/api/health-sync#CODE). Manual JSON export always remains available.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                OutlinedTextField(
+                    value = state.pairingInput,
+                    onValueChange = onPairingInputChanged,
+                    label = { Text("Pairing link") },
+                    placeholder = { Text("https://host/api/health-sync#CODE") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                state.pendingPairingDestination?.let { destination ->
+                    Text(
+                        text = "Destination: $destination",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Checkbox(
+                        checked = state.syncConsentChecked,
+                        onCheckedChange = onSyncConsentChanged,
+                        enabled = !busy,
+                    )
+                    Text(
+                        text = "I consent to sending daily totals (steps, sleep minutes, active kcal for the last 7 days) over HTTPS to my paired Geez Squad server on app open/resume and periodically in the background where supported.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                if (state.isPairing) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.height(18.dp).width(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            text = "Pairing over HTTPS…",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = onPairAndEnableSync,
+                    enabled = !busy && state.syncConsentChecked && state.pairingInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Connect & enable auto-sync")
+                }
+            } else {
+                Text(
+                    text = "Paired with ${sync.endpointDestination ?: sync.endpointHost ?: "your Geez Squad server"} (token encrypted in Android Keystore).",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Auto-sync on open/resume",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Switch(
+                        checked = sync.autoSyncEnabled,
+                        onCheckedChange = onToggleAutoSync,
+                        enabled = !busy,
+                    )
+                }
+
+                when {
+                    state.backgroundReadStatus == BackgroundReadStatus.Unavailable -> {
+                        Text(
+                            text = "Periodic background sync is not supported by Health Connect on this device. Sync runs when you open or resume the app.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    !state.hasBackgroundPermission -> {
+                        Text(
+                            text = "Grant background read access to allow periodic uploads while the app is closed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(
+                            onClick = onRequestBackgroundPermission,
+                            enabled = !busy && state.availability == HealthConnectAvailability.Available,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Enable background sync")
+                        }
+                    }
+                    sync.autoSyncEnabled && state.hasAnyPermissionGranted -> {
+                        Text(
+                            text = "Periodic background sync is enabled (every ~6 hours when connected).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
+                sync.lastSyncEpochMs?.let { epochMs ->
+                    Text(
+                        text = "Last successful sync: ${formatEpochMs(epochMs)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                if (state.isSyncing) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.height(18.dp).width(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            text = "Syncing daily totals…",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = onSyncNow,
+                    enabled = !busy &&
+                        state.availability == HealthConnectAvailability.Available &&
+                        state.hasAnyPermissionGranted,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Sync now")
+                }
+
+                OutlinedButton(
+                    onClick = onDisableAndDisconnect,
+                    enabled = !state.isPairing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Disable & disconnect (forget token)")
+                }
+            }
+
+            state.syncError?.let { message ->
+                MessageCard(message = message, isError = true)
+            }
+
+            val noticeToShow = state.syncNotice ?: sync.lastSyncMessage?.takeUnless { sync.lastSyncIsError }
+            noticeToShow?.let { message ->
+                if (state.syncError == null) {
+                    MessageCard(message = message, isError = false)
+                }
+            }
+            if (state.syncError == null && sync.lastSyncIsError && sync.lastSyncMessage != null) {
+                MessageCard(message = sync.lastSyncMessage, isError = true)
+            }
+        }
+    }
+}
+
+private fun formatEpochMs(epochMs: Long): String =
+    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        .withZone(ZoneId.systemDefault())
+        .format(Instant.ofEpochMilli(epochMs))
 
 @Composable
 private fun MessageCard(

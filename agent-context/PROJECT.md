@@ -117,7 +117,7 @@ LiveKit.
 
 ## UI system
 
-Light only. White surfaces, ink primary, volt lime accent, graphite live room. `src/app/tokens.css`
+The public landing page defaults to light and remembers a dark preference. The workspace uses white surfaces, ink primary, volt lime accent, graphite live room. `src/app/tokens.css`
 defines tokens; `theme.css` owns shared component look; live-room geometry lives in
 `meeting-workspace.module.css`, practice in `camera-practice.module.css`. Use
 `src/components/primitives/` and `src/components/ui.tsx`. Keep `contain` sizing, safe areas,
@@ -126,7 +126,7 @@ landscape.
 
 ## Numbers
 
-- 321 TypeScript source files under `src/`, 49 API routes, 59 Prisma models.
+- Run `node agent-context/query.mjs stats` for indexed source, API route and Prisma model counts. Use `node agent-context/generate.mjs --check` to detect inventory drift.
 - 27 migration directories per provider (the init name differs; the other 26 are paired).
 - 119 unit test files, 38 Playwright specs, 8 API integration suites.
 

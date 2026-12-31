@@ -4,8 +4,7 @@ Coding agents: start with [AGENTS.md](AGENTS.md) and the current
 [project handoff](docs/AI_HANDOFF.md) for architecture, safe local setup, feature
 contracts, UI ownership and verification. Older dated audits are historical context.
 
-The [camera workspace and meeting repair](docs/archive/UI_CAMERA_REPAIR_2026-10-24.md)
-documents the current responsive layout and camera lifecycle changes.
+See the [revamp plan](docs/REVAMP.md) for current screen findings, client decisions and proposed work. The [October camera repair](docs/archive/UI_CAMERA_REPAIR_2026-10-24.md) records earlier layout and lifecycle changes.
 
 A fitness studio management and coaching product built with Next.js, Better Auth, Prisma, LiveKit, and MediaPipe. Includes a public landing page, operations dashboard, member register, membership plans and renewals, payment ledger and receipts, physical attendance, in-studio class booking rosters, enquiry follow-ups, staff directory, and studio details, alongside the existing coach and trainee workspaces, video sessions, workout plans and progress tools. See the [studio product guide](docs/STUDIO_PRODUCT.md) for workflows, database migrations, verification and release boundaries.
 
@@ -66,7 +65,7 @@ The [24 October coaching phase](docs/COACHING_PHASE_2026-10-24.md) adds explicit
 
 MediaPipe Pose Landmarker Heavy detects 33 landmarks in a worker using local model/WASM assets. Sustained slow inference switches from Heavy to Full, then to Lite when needed. Analysis is capped at 20 frames/sec with one inference in flight. GPU initialization or runtime stalls recover through CPU. One-person VIDEO tracking provides native temporal smoothing. Abrupt body relocation requires stable reacquisition; isolated limb jumps and relocating uncertain joints are hidden. Keep a single trainee in view; crowded views are unsupported. Each annotated display pairs the analyzed image with its corresponding landmarks. Workers, bitmaps and owned tracks are released on stop/unmount.
 
-The profile-v10 engine uses image/world geometry, confidence gates, stable limb selection, adaptive movement-signal smoothing, exercise profiles, state transitions, endpoint tolerance, range and duration validation, time-weighted alignment rules, cooldown, and completed-rep quality. Bilateral movements keep both limbs in the same coordinate space. Curl alignment uses the upper arm relative to the torso, including trustworthy depth and changes from the starting torso orientation. It supports squat, push-up, curl, plank, lunge, shoulder press, lateral raise, jumping jack, glute bridge, crunch, row, and side plank. Guided calibration preserves the measured side and geometry as well as the endpoints. Five-second hands-free starting tolerates small posture changes and pauses for temporary tracking uncertainty. Bridge, crunch, and row retain counting, range, and tempo but show no unsupported numeric form/quality score. See the [pose reliability correction report](docs/archive/POSE_RELIABILITY_2026-10-13.md).
+The profile-v12 engine uses image/world geometry, confidence gates, stable limb selection, adaptive movement-signal smoothing, exercise profiles, state transitions, endpoint tolerance, range and duration validation, time-weighted alignment rules, cooldown, and completed-rep quality. Bilateral movements keep both limbs in the same coordinate space. Curl alignment uses the upper arm relative to the torso, including trustworthy depth and changes from the starting torso orientation. Supported movements include squat, push-up, curl, plank, lunge, shoulder press, lateral raise, jumping jack, glute bridge, crunch, row, and side plank. Guided calibration preserves the measured side and geometry as well as the endpoints. Five-second hands-free starting tolerates small posture changes and pauses for temporary tracking uncertainty. Bridge, crunch, and row retain counting, range, and tempo but show no unsupported numeric form/quality score. See the [pose reliability correction report](docs/archive/POSE_RELIABILITY_2026-10-13.md).
 
 Scores estimate visible movement rather than proving safe or perfect technique. Signed-in trainees can save practice history explicitly; live training uses join consent. Set records retain reps/holds, observed active and tracked time, form and rep quality, range, tempo, confidence, rejection counts, and optional reported load. Failed saves queue by account and can be retried without duplicate rows. Reports show a labeled calorie estimate (MET × bodyweight × active time); no heart rate, injury predictions or body-fat estimates are inferred. Since profile-v12 a rep that reaches 65% of the coach-approved range counts (flagged as partial) so beginners are not frustrated.
 
@@ -78,11 +77,8 @@ Live sessions are 1-on-1 by default and never exceed five trainees. Trainees see
 
 - [Codebase audit, fixes, and remaining validation — 12 October 2026](docs/archive/CODEBASE_AUDIT_2026-10-12.md)
 - [Current accuracy and Geez Squad release](docs/GEEZ_SQUAD_RELEASE.md)
-- [Professional coaching phase plan](docs/archive/PHASE_2_PLAN.md)
-- [Research and implementation plan](docs/archive/IMPLEMENTATION_PLAN.md)
 - [Vercel and LiveKit deployment](docs/DEPLOYMENT.md)
 - [Test as a coach and trainee](docs/TESTING_GUIDE.md)
-- [Review of the proposed pose implementation](docs/archive/PROPOSAL_REVIEW.md)
 - [Release status and verification](docs/VERIFICATION.md)
 - [Security, retention, and operations](docs/OPERATIONS.md)
 - [Dependency and asset provenance](docs/THIRD_PARTY.md)

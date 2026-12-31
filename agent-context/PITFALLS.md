@@ -50,7 +50,7 @@ Project-specific traps. Each one has caused (or would cause) a real defect here.
 
 ## UI
 
-32. **Adding dark mode or a theme toggle.** Light only.
+32. **Unrequested theme changes.** Preserve the current theme unless the brief changes it.
 33. **Global CSS overrides instead of the owning module.** Room geometry lives in `meeting-workspace.module.css`, practice in `camera-practice.module.css`.
 34. **Covering the video or moving its DOM node.** Stable nodes, `contain` sizing, safe areas, 44 px controls.
 35. **A route `loading.tsx` above a redirecting page.** Streaming turns a 307 into a 200.

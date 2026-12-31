@@ -1,49 +1,86 @@
 .practice:global(.meeting-practice) {
-  --practice-line: #373734;
+  --practice-bg: #131210;
+  --practice-surface: #1c1c19;
+  --practice-surface-2: #242422;
+  --practice-line: #3b3b37;
+  --practice-line-strong: #5c5c56;
+  --practice-text: #f4f3f0;
+  --practice-muted: #c8c7c2;
+  --practice-accent: var(--accent, #bef264);
+  --practice-accent-ink: #131210;
+  color-scheme: dark;
   position: relative;
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   height: 100dvh;
   min-height: 480px;
-  padding: 12px 20px max(8px, env(safe-area-inset-bottom));
-  gap: 10px;
-  background: #131210;
-  color: #f4f3f0;
+  max-width: 100%;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  gap: 8px;
+  background: var(--practice-bg);
+  color: var(--practice-text);
+  overflow-x: clip;
 }
 .practice .heading {
-  min-height: 52px;
-  gap: 14px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
   flex: 0 0 auto;
+  min-width: 0;
 }
-.heading > div {
-  flex: 1;
+.headingText {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .heading :global(.eyebrow) {
-  color: #ade74e;
-  font-size: 9px;
+  display: block;
+  color: var(--practice-accent);
+  font-size: 10px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
 }
 .practice .heading h1 {
-  font-size: clamp(18px, 2vw, 26px);
-  margin: 3px 0 0;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.05;
+  margin: 2px 0 0;
   color: #f6f5f2;
   font-family: var(--font-athletic);
   font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.practice .heading label {
-  color: #c4c3c0;
-  gap: 3px;
-  min-width: 160px;
+.practice .movementPicker {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--practice-muted);
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.movementPicker > span {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .heading select,
 .options select {
   min-height: 44px;
-  max-width: 260px;
-  border: 1px solid var(--practice-line);
+  min-width: 0;
+  width: clamp(170px, 20vw, 280px);
+  max-width: 100%;
+  border: 1px solid var(--practice-line-strong);
   border-radius: 10px;
-  background: #242422;
-  color: #f5f4f1;
+  background: var(--practice-surface-2);
+  color: var(--practice-text);
+  font-size: 14px;
   padding: 8px 12px;
 }
 .back,
@@ -51,89 +88,167 @@
 .guideHeading button {
   min-height: 44px;
   min-width: 44px;
-  padding: 10px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid var(--practice-line);
+  flex-shrink: 0;
+  border: 1px solid var(--practice-line-strong);
   border-radius: 10px;
-  color: #f4f3f0;
-  background: #242422;
+  color: var(--practice-text);
+  background: var(--practice-surface-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.back {
+  padding: 0;
+}
+.back:hover,
+.guideToggle:hover {
+  background: #2e2e2a;
+  border-color: #777770;
 }
 .guideToggle[aria-expanded='true'] {
-  color: #bcf860;
-  border-color: #91ad6e;
+  color: var(--practice-accent);
+  border-color: #8eb456;
+  background: #222a19;
 }
 .practice .options {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   padding: 0;
   min-height: 28px;
   background: transparent;
   border: 0;
-  gap: 8px;
+  gap: 8px 16px;
   flex-shrink: 0;
 }
 .options :global(.history-consent) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  color: #cccbc8;
+  max-width: none;
+  min-height: 28px;
+  color: var(--practice-muted);
   font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
 }
 .options :global(.history-consent) input {
   width: 20px;
   height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--practice-accent);
+  cursor: pointer;
 }
 .options > label {
-  color: #d7d7d4;
+  color: #e2e1dd;
 }
 .practice .studio {
   position: relative;
   display: flex;
   min-height: 0;
-  flex: 1;
+  min-width: 0;
+  flex: 1 1 auto;
   gap: 0;
 }
 .practice .session {
   width: 100%;
+  min-width: 0;
   min-height: 0;
   display: flex;
+}
+.practice .session :global(.camera-placeholder .button) {
+  min-height: 44px;
 }
 .session :global(.workout-player) {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   gap: 6px;
 }
 .session :global(.workout-capability) {
-  padding: 0 4px;
-  gap: 12px;
-  color: #bbbab7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 0;
+  color: var(--practice-muted);
   flex-shrink: 0;
-  min-height: 32px;
+  min-height: 36px;
+}
+.session :global(.workout-capability > span:first-child) {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(190 242 100 / 34%);
+  background: rgb(190 242 100 / 10%);
+  color: #d2fa82;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .session :global(.workout-capability > span:nth-child(2)) {
   display: none;
 }
 .session :global(.workout-capability .text-link) {
-  color: #b4ef57;
-  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--practice-line-strong);
+  border-radius: 999px;
+  background: var(--practice-surface-2);
+  color: var(--practice-text);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.session :global(.workout-capability > span:first-child) {
-  color: #b4ef57;
-  border-color: #595956;
+.session :global(.workout-capability .text-link:hover) {
+  border-color: var(--practice-accent);
+  color: var(--practice-accent);
+  background: #212619;
+}
+.session :global(.workout-player > .inline-notice) {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #262417;
+  border: 1px solid #7c763c;
+  color: #f0edc0;
+  font-size: 12px;
+  line-height: 1.45;
+  flex-shrink: 0;
 }
 .practice .session :global(.meeting-analyzer) {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
-  border-color: var(--practice-line);
+  border: 1px solid var(--practice-line);
   border-radius: 14px;
+  background: #171715;
 }
 .practice .session :global(.camera-view) {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 220px;
   height: auto;
 }
@@ -145,15 +260,66 @@
   min-height: 44px;
 }
 .session :global(.analyzer-footer) {
-  background: #1f1f1c;
+  background: #1d1d1a;
+  border-top: 1px solid var(--practice-line);
   padding: 8px 12px;
   flex-shrink: 0;
-  max-height: 40%;
+  max-height: 42%;
   overflow-y: auto;
 }
-.session :global(.analyzer-cue p) {
-  color: #dcdbd8;
+.session :global(.set-completion) {
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  border: 1px solid #6b963d;
+  border-radius: 10px;
+  background: #1c2815;
+  color: #f2f5eb;
+}
+.session :global(.set-completion svg) {
+  color: var(--practice-accent);
+}
+.session :global(.set-completion strong) {
+  font-size: 14px;
+}
+.session :global(.set-completion p) {
+  margin: 2px 0 0;
   font-size: 12px;
+  color: #cbe0b1;
+}
+.session :global(.workout-save-status) {
+  color: var(--practice-muted);
+  margin: 0 0 6px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.session :global(.workout-save-status.save-pending) {
+  color: #ffe2bd;
+  background: #2d2416;
+  border: 1px solid #7a5f37;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.session :global(.workout-save-status button) {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #8a6c40;
+  background: #3a2e1c;
+  color: #fff0d8;
+  cursor: pointer;
+}
+.session :global(.analyzer-cue) {
+  background: #282825;
+  border-color: var(--practice-line-strong);
+  border-radius: 10px;
+  padding: 4px 8px;
+  margin-bottom: 6px;
+}
+.session :global(.analyzer-cue p) {
+  color: #eae9e5;
+  font-size: 12px;
+  line-height: 1.4;
 }
 /* Retry tracking shares the cue row with the paused-camera message. */
 .session :global(.analyzer-cue .cue-retry) {
@@ -163,73 +329,223 @@
   gap: 6px;
   white-space: nowrap;
 }
+.session :global(.analyzer-cue .cue-expand) {
+  min-width: 32px;
+  min-height: 32px;
+  background: transparent;
+  border: 0;
+  color: #e4e3df;
+}
 .session :global(.analyzer-progress) {
-  padding: 8px 4px 0;
+  padding: 4px 2px 0;
+  gap: 8px 12px;
+}
+.session :global(.analyzer-progress progress) {
+  height: 6px;
+  border-radius: 999px;
+  accent-color: var(--practice-accent);
+}
+.session :global(.analyzer-progress .arm-mode-setup) {
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--practice-line);
+  gap: 8px 16px;
+}
+.session :global(.analyzer-progress .arm-mode-setup label) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--practice-muted);
+  max-width: 320px;
+}
+.session :global(.analyzer-progress .arm-mode-setup select) {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--practice-line-strong);
+  border-radius: 8px;
+  background: #161614;
+  color: var(--practice-text);
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.session :global(.analyzer-progress .arm-mode-setup > small) {
+  color: var(--practice-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.session :global(.analyzer-progress .arm-counters strong) {
+  color: var(--practice-accent);
+  font-size: 22px;
+}
+.session :global(.analyzer-progress .arm-counters span) {
+  color: var(--practice-muted);
 }
 .session :global(.set-progress > div > strong),
 .session :global(.set-progress > div > span) {
-  color: #e4e3e0;
+  color: #e8e7e3;
+}
+.session :global(.analyzer-tools .icon-button) {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
 }
 .session :global(.manual-workout) {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
-  overflow: auto;
-  background: #1f1f1c;
-  color: #f4f3f0;
-  border-color: var(--practice-line);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--practice-surface);
+  color: var(--practice-text);
+  border: 1px solid var(--practice-line);
+  border-radius: 14px;
 }
 .practice .session :global(.manual-camera) {
   min-height: 180px;
-  flex: 1;
-  padding: 12px;
+  flex: 1 1 auto;
+  padding: 20px;
+  gap: 14px;
+  background: #0d0d0b;
+  text-align: center;
+}
+.practice .session :global(.manual-camera > div) {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
+.practice .session :global(.manual-camera strong) {
+  font-size: 18px;
+  color: #f6f5f2;
+}
+.practice .session :global(.manual-camera p) {
+  color: var(--practice-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
 }
 .practice .session :global(.manual-camera video) {
-  height: clamp(180px, 48dvh, 700px);
-  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  max-height: min(50dvh, 620px);
+  object-fit: contain;
+}
+.practice .session :global(.manual-camera .button.outline) {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--practice-surface-2);
+  color: var(--practice-text);
+  border: 1px solid var(--practice-line-strong);
 }
 .session :global(.manual-instructions) {
   display: none;
 }
-.session :global(.manual-counter),
 .session :global(.manual-workout .set-progress) {
-  color: #f4f3f0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-top: 1px solid var(--practice-line);
+  border-radius: 0;
+  background: var(--practice-surface-2);
+  color: var(--practice-text);
 }
-.session :global(.manual-workout .set-progress) {
-  background: #242422;
+.session :global(.manual-counter) {
+  color: var(--practice-accent);
+  font-size: clamp(38px, 5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
-.session :global(.manual-camera p) {
-  color: #cfcecb;
+.session :global(.manual-counter small) {
+  color: var(--practice-muted);
+  font-size: 14px;
+  font-weight: 400;
 }
-.session :global(.manual-workout .set-progress :is(p, label)) {
-  color: #cfcecb;
+.session :global(.manual-workout .set-progress p) {
+  color: var(--practice-muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+}
+.session :global(.manual-workout .set-progress label) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #e4e3df;
+  font-size: 13px;
+  font-weight: 500;
 }
 .session :global(.manual-workout .set-progress :is(input, select)) {
-  background: #191816;
-  color: #f4f3f0;
-  border-color: #60605d;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--practice-line-strong);
+  background: #161614;
+  color: var(--practice-text);
+  padding: 8px 12px;
+  font-size: 16px;
+}
+.session :global(.manual-workout .set-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.session :global(.manual-workout .set-actions > strong) {
+  flex: 1 1 100%;
+  font-size: 14px;
+  color: #d2fa82;
+}
+.session :global(.manual-workout .set-actions .button) {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  flex: 1 1 130px;
+  justify-content: center;
 }
 .session :global(.manual-workout .button.outline) {
-  background: #2c2b29;
-  color: #f4f3f0;
-  border-color: #60605d;
+  background: #2e2e2a;
+  color: var(--practice-text);
+  border-color: var(--practice-line-strong);
+}
+.session :global(.manual-workout > p[role='status']) {
+  margin: 0;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--practice-line);
+  background: #181815;
+  color: #e8e7e3;
+  font-size: 13px;
+  line-height: 1.45;
 }
 .practice .guide {
   position: absolute;
-  top: 38px;
+  top: 8px;
   right: 8px;
   bottom: 8px;
-  width: min(350px, calc(100% - 16px));
+  width: min(360px, calc(100% - 16px));
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: 18px;
   gap: 10px;
-  border: 1px solid #4f4e4c;
+  border: 1px solid var(--practice-line-strong);
   border-radius: 14px;
   overflow-y: auto;
-  background: #f8f7f4;
-  color: #292926;
+  background: #1b1b19;
+  color: var(--practice-text);
   z-index: 8;
-  box-shadow: 0 12px 40px #0006;
+  box-shadow: 0 14px 42px rgb(0 0 0 / 55%);
 }
 .practice .guide[hidden] {
   display: none;
@@ -238,24 +554,36 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.guideHeading :global(.eyebrow) {
+  color: var(--practice-accent);
+  font-size: 10px;
+  letter-spacing: 0.08em;
 }
 .guideHeading button {
-  color: #343432;
-  background: #ecebe9;
-  border-color: #d0d0cd;
+  padding: 0;
+  color: var(--practice-text);
+  background: #272724;
+  border-color: var(--practice-line-strong);
+}
+.guideHeading button:hover {
+  background: #33332f;
 }
 .guideFigure {
   display: grid;
   place-items: center;
-  height: 110px;
+  height: 112px;
   width: 100%;
   flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;
+  border: 1px solid var(--practice-line);
   background:
-    radial-gradient(60% 80% at 50% 70%, rgb(190 242 100 / 22%), transparent 70%),
+    radial-gradient(60% 80% at 50% 70%, rgb(190 242 100 / 20%), transparent 70%),
     var(--surface-inverse);
-  color: var(--accent);
+  color: var(--practice-accent);
 }
 .guideFigure .guideSvg {
   width: auto;
@@ -263,81 +591,157 @@
   height: 96px;
 }
 .guide h2 {
-  font-size: 24px;
-  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  color: #f8f7f4;
+  margin: 2px 0 0;
 }
 .guide h3 {
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f2f1ed;
   margin: 8px 0 0;
 }
 .guide p,
 .guide li {
-  color: #4a4a47;
+  color: #d2d1cc;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   margin: 0;
 }
 .guide ol {
   display: grid;
   gap: 8px;
   padding-left: 18px;
+  margin: 0;
 }
 .guide :global(.practice-steps) {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--practice-line);
+  background: #232320;
+  color: #e4e3df;
   font-size: 12px;
+  line-height: 1.45;
 }
 .practice .privacy {
-  color: #b3b2af;
+  color: #b6b5b0;
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.35;
   margin: 0;
   flex-shrink: 0;
 }
-.practice :is(button, a, input, select):focus-visible {
+.practice :is(button, a, input, select, summary):focus-visible {
   outline: 3px solid #b9f55d;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
-.practice .guide :is(button, a):focus-visible {
-  outline-color: #486b27;
-}
-.practice :global(.workout-queue) {
-  max-height: 30dvh;
-  overflow: auto;
-  background: #242422;
-  padding: 12px;
-  color: #f2f2ef;
-}
-.practice :global(.workout-queue li) {
-  color: #d3d2cf;
-}
-.practice :global(.workout-queue li[aria-current='step']) {
-  color: #252523;
+.practice :global(.modal) :is(button, a, input, select):focus-visible {
+  outline-color: #42672d;
 }
 .sequence {
   position: relative;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .sequence summary {
+  list-style: revert;
   cursor: pointer;
-  min-height: 32px;
-  padding: 6px 8px;
-  color: #dcdbd8;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1px solid var(--practice-line-strong);
+  border-radius: 10px;
+  background: var(--practice-surface);
+  color: var(--practice-text);
+  font-weight: 500;
+}
+.sequence[data-ready='true'] summary {
+  border-color: #7ea646;
+  background: #1f2918;
+  color: #dcfb94;
 }
 .sequence > section {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 100%;
+  bottom: calc(100% + 6px);
   z-index: 9;
   margin: 0;
-  border: 1px solid #51514e;
-  box-shadow: 0 -8px 24px #0005;
+  border: 1px solid var(--practice-line-strong);
+  border-radius: 12px;
+  box-shadow: 0 -10px 28px rgb(0 0 0 / 50%);
+}
+.practice :global(.workout-queue) {
+  max-height: min(50dvh, 320px);
+  overflow-y: auto;
+  background: var(--practice-surface-2);
+  padding: 16px;
+  color: var(--practice-text);
+}
+.practice :global(.workout-queue h3) {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: #f6f5f2;
+}
+.practice :global(.workout-queue ol) {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.practice :global(.workout-queue li) {
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--practice-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.practice :global(.workout-queue li[aria-current='step']) {
+  background: rgb(190 242 100 / 14%);
+  border: 1px solid rgb(190 242 100 / 35%);
+  color: #dcfb94;
+  font-weight: 600;
+}
+.practice :global(.workout-queue .button) {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.practice :global(.workout-queue p[role='status']) {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #dcfb94;
+  line-height: 1.45;
+}
+@media (min-width: 900px) {
+  .session :global(.manual-workout) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 420px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .practice .session :global(.manual-camera) {
+    min-height: 0;
+    height: 100%;
+  }
+  .practice .session :global(.manual-camera video) {
+    max-height: 100%;
+  }
+  .session :global(.manual-workout .set-progress) {
+    border-top: 0;
+    border-left: 1px solid var(--practice-line);
+    overflow-y: auto;
+    justify-content: center;
+    padding: 24px;
+  }
+  .session :global(.manual-workout > p[role='status']) {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 760px) {
   .practice:global(.meeting-practice) {
-    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+    padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     gap: 6px;
     min-height: 460px;
   }
@@ -346,58 +750,103 @@
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 6px 10px;
   }
-  .heading > div {
+  .headingText {
     grid-column: 2;
     grid-row: 1;
   }
   .practice .heading h1 {
     font-size: 20px;
   }
-  .practice .heading label {
+  .practice .movementPicker {
     grid-column: 1 / -1;
     grid-row: 2;
-    flex: 1;
-    min-width: 0;
-    flex-direction: row;
-    align-items: center;
+    width: 100%;
+    font-size: 12px;
   }
   .heading select {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     width: auto;
     max-width: none;
-    font-size: 13px;
+    font-size: 14px;
   }
   .guideToggle {
     grid-column: 3;
     grid-row: 1;
-    padding: 10px;
+    padding: 0;
   }
   .guideToggle > span {
     display: none;
   }
   .session :global(.workout-capability) {
-    gap: 8px;
-    font-size: 11px;
-    min-height: 32px;
+    gap: 6px;
+    min-height: 36px;
+  }
+  .session :global(.workout-capability > span:first-child) {
+    margin-right: 0;
+  }
+  .session :global(.workout-capability .text-link) {
+    font-size: 12px;
+    padding: 4px 10px;
   }
   .session :global(.analyzer-footer) {
     padding: 6px 8px;
-    max-height: 43%;
+    max-height: 44%;
   }
   .session :global(.analyzer-cue p) {
     font-size: 11px;
   }
+  .session :global(.manual-workout .set-progress) {
+    padding: 14px;
+  }
   .practice .privacy {
-    font-size: 10px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 600px) {
+  .session :global(.analyzer-progress) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+  .session :global(.analyzer-progress .analyzer-tools) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+  }
+  .session :global(.analyzer-progress:has(.arm-mode-setup) .analyzer-tools) {
+    grid-row: 2;
+  }
+  .session :global(.analyzer-progress .set-actions) {
+    grid-column: 1 / -1;
+    max-width: none;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .session :global(.analyzer-progress .set-actions .button) {
+    flex: 1 1 auto;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .practice .guide {
+    inset: 0;
+    width: 100%;
+    border-radius: 12px;
   }
 }
 @media (max-height: 550px) {
   .practice:global(.meeting-practice) {
     min-height: 0;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .practice .heading {
+    gap: 8px;
   }
   .practice .heading h1 {
-    font-size: 17px;
+    font-size: 18px;
+    margin: 0;
   }
   .heading :global(.eyebrow) {
     display: none;
@@ -405,7 +854,53 @@
   .practice .session :global(.camera-view) {
     min-height: 100px;
   }
+  .practice .session :global(.manual-camera) {
+    min-height: 120px;
+    padding: 12px;
+  }
+  .practice .session :global(.manual-camera video) {
+    max-height: 48dvh;
+  }
   .practice .privacy {
     display: none;
+  }
+}
+@media (max-height: 550px) and (min-width: 700px) {
+  .session :global(.manual-workout) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 360px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  .practice .session :global(.manual-camera) {
+    min-height: 0;
+    height: 100%;
+  }
+  .practice .session :global(.manual-camera video) {
+    max-height: 100%;
+  }
+  .session :global(.manual-workout .set-progress) {
+    border-top: 0;
+    border-left: 1px solid var(--practice-line);
+    overflow-y: auto;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .session :global(.manual-workout > p[role='status']) {
+    grid-column: 1 / -1;
+  }
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .options :global(.history-consent),
+  .session :global(.workout-capability .text-link),
+  .session :global(.analyzer-cue .cue-retry),
+  .session :global(.analyzer-cue .cue-expand),
+  .session :global(.analyzer-tools .icon-button),
+  .session :global(.workout-save-status button) {
+    min-height: 44px;
+  }
+  .session :global(.analyzer-cue .cue-expand),
+  .session :global(.analyzer-tools .icon-button) {
+    min-width: 44px;
   }
 }

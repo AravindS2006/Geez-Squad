@@ -3,6 +3,7 @@ package com.geezsquad.healthcompanion.health
 import android.content.Context
 import android.os.RemoteException
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -48,9 +49,16 @@ sealed interface HealthConnectAvailability {
     data object Unavailable : HealthConnectAvailability
 }
 
+sealed interface BackgroundReadStatus {
+    data object Available : BackgroundReadStatus
+    data object Unavailable : BackgroundReadStatus
+}
+
 data class HealthConnectSnapshot(
     val availability: HealthConnectAvailability,
     val grantedMetrics: Set<HealthMetricType>,
+    val backgroundReadStatus: BackgroundReadStatus = BackgroundReadStatus.Unavailable,
+    val hasBackgroundPermission: Boolean = false,
     val statusError: String? = null,
 )
 
@@ -110,6 +118,40 @@ class AndroidHealthConnectDataReader(
             else -> HealthConnectAvailability.Unavailable
         }
 
+    fun checkBackgroundReadStatus(): BackgroundReadStatus {
+        if (checkAvailability() != HealthConnectAvailability.Available) {
+            return BackgroundReadStatus.Unavailable
+        }
+        return try {
+            val client = HealthConnectClient.getOrCreate(context)
+            val status = client.features.getFeatureStatus(
+                HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND,
+            )
+            if (status == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE) {
+                BackgroundReadStatus.Available
+            } else {
+                BackgroundReadStatus.Unavailable
+            }
+        } catch (_: Exception) {
+            BackgroundReadStatus.Unavailable
+        }
+    }
+
+    suspend fun hasBackgroundReadPermission(): Boolean {
+        if (checkAvailability() != HealthConnectAvailability.Available) {
+            return false
+        }
+        return try {
+            val client = HealthConnectClient.getOrCreate(context)
+            val granted = client.permissionController.getGrantedPermissions()
+            HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND in granted
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun loadSnapshot(): HealthConnectSnapshot {
         val availability = checkAvailability()
         if (availability != HealthConnectAvailability.Available) {
@@ -119,9 +161,14 @@ class AndroidHealthConnectDataReader(
         return try {
             val client = HealthConnectClient.getOrCreate(context)
             val grantedPermissions = client.permissionController.getGrantedPermissions()
+            val bgStatus = checkBackgroundReadStatus()
+            val hasBgPermission =
+                HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND in grantedPermissions
             HealthConnectSnapshot(
                 availability = availability,
                 grantedMetrics = grantedMetricsFrom(grantedPermissions),
+                backgroundReadStatus = bgStatus,
+                hasBackgroundPermission = hasBgPermission,
             )
         } catch (e: CancellationException) {
             throw e

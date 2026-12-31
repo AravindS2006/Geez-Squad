@@ -3,6 +3,13 @@ import { shouldSubscribe, cameraQuality, COACH_PAGE_SIZE } from '../src/lib/meet
 
 describe('large class media delivery', () => {
   const trainees = Array.from({ length: 100 }, (_, i) => `trainee-${i}`);
+  it('promotes a single visible trainee without changing group or classmate quality', () => {
+    const solo = { isCoach: true, coachId: 'coach', cameraIds: ['a'] };
+    expect(cameraQuality(solo, 'a')).toBe(2);
+    expect(cameraQuality({ ...solo, cameraIds: ['a', 'b'] }, 'a')).toBe(1);
+    expect(cameraQuality({ ...solo, isCoach: false }, 'a')).toBe(0);
+    expect(shouldSubscribe(solo, 'b', 'camera', false)).toBe(false);
+  });
   it('caps a 30-person overview at thumbnail quality while promoting the selected trainee', () => {
     const policy = {
       isCoach: true,

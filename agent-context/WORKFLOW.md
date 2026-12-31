@@ -90,3 +90,13 @@ other suites honour `GEEZ_TEST_PORT`.
 
 Keep a short record: outcome, files (`path:line`), commands with exit codes, and remaining risk.
 Never claim a result you did not run. Do not commit test artifacts, traces or databases.
+
+## Reviewing a redesign locally
+
+Use Node 22.22.x from this checkout. In PowerShell, if needed, prepend the bundled runtime with `$env:Path = "$PWD\test-results\runtime22;$env:Path"` in each terminal, then confirm with `node -v`. Use a free port 3000 for browser suites. Some fixtures explicitly require it.
+
+1. In the first terminal run `node scripts/local-coaching-check.mjs build`, then `node scripts/local-coaching-check.mjs serve`. Stop the isolated server before rebuilding. Do not use an existing development or hosted server with these fixtures.
+2. In the second terminal run `node scripts/local-coaching-check.mjs screens`. Edge captures 46 public and signed-in destinations at 390×844 and 1440×900, with reduced motion. The local owner, coach and member come from the accessibility fixture and are cleaned up after the run. Use the same port and isolated DB in both terminals.
+3. Inspect the JPEGs in `test-results/screens/` and review `summary.json`. A non-200 response, unexpected destination, uncaught page error or document overflow greater than one pixel fails the check. The logged-out invite intentionally lands at login. A 200 can still show an empty state or an in-app fallback. Confirm headings and role-specific actions visually. The first trainee Home visit can show the once-daily journal over Home. Screens in the same role share browser storage. Preserve before images separately locally if comparing runs. Do not commit or publish these artifacts.
+4. The height is document height, not interaction cost. The count of small controls uses intersecting bounding boxes under 44 CSS pixels in either dimension, including links. Check clipped, covered, inline and disabled controls manually. This is a triage aid. Run `node scripts/local-coaching-check.mjs a11y` for axe and `node scripts/local-coaching-check.mjs e2e <spec-name>.spec.ts` for task behavior. Add keyboard, zoom, short landscape, device and network checks as relevant. The capture script does not exercise a call, record media or prove authorization.
+5. Stop the server when finished. For a focused handoff, report role, entry path, changed behavior, screenshots, tests, failures and unknowns. Track follow-ups against the acceptance criteria in [the plan](../docs/REVAMP.md).

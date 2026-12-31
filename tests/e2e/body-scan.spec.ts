@@ -170,7 +170,10 @@ test('the landing page leads to the body scan', async ({ page }) => {
     'href',
     '/scan',
   );
-  await page.getByRole('link', { name: 'Fitness Lab' }).click();
+  await page
+    .getByRole('navigation', { name: 'Direct shortcuts' })
+    .getByRole('link', { name: 'Fitness Lab' })
+    .click();
   const section = page.locator('#scan');
   await expect(section.getByRole('heading', { name: /checked in 4 minutes/i })).toBeVisible();
   await expect(section.getByRole('link', { name: /start my fitness check/i })).toHaveAttribute(

@@ -1,14 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   ArrowUpRight,
   Compass,
   Flame,
   Home,
   Menu,
+  PlayCircle,
   ScanLine,
   Users,
   X,
@@ -24,7 +25,7 @@ type RouteItem = {
   label: string;
   detail: string;
   icon: LucideIcon;
-  match: (pathname: string) => boolean;
+  match: (pathname: string, view: string | null) => boolean;
 };
 
 const PRIMARY_ROUTES: RouteItem[] = [
@@ -45,9 +46,16 @@ const PRIMARY_ROUTES: RouteItem[] = [
   {
     href: '/explore',
     label: 'Explore',
-    detail: 'Coaching, stories & Fitness Lab',
+    detail: 'Coaching, plans & Fitness Lab',
     icon: Compass,
-    match: (p) => p === '/explore' || p.startsWith('/explore/'),
+    match: (p, view) => (p === '/explore' || p.startsWith('/explore/')) && view !== 'stories',
+  },
+  {
+    href: '/explore?view=stories',
+    label: 'Member stories',
+    detail: 'Real results, reels & squad wins',
+    icon: PlayCircle,
+    match: (p, view) => p === '/explore' && view === 'stories',
   },
   {
     href: '/coaches',
@@ -66,12 +74,11 @@ const PRIMARY_ROUTES: RouteItem[] = [
 ];
 
 const PUBLIC_TOOLS = [
-  { href: '/companion', label: 'Phone companion' },
   { href: '/explore?view=lab', label: 'Fitness Lab' },
+  { href: '/scan', label: 'Free fitness check' },
   { href: '/explore#programs', label: 'Programs' },
   { href: '/explore#plans', label: 'Plans' },
-  { href: '/explore?view=stories', label: 'Member stories' },
-  { href: '/scan', label: 'Free fitness check' },
+  { href: '/companion', label: 'Phone companion' },
   { href: '/explore#visit', label: 'Visit the studio' },
 ];
 
@@ -81,7 +88,7 @@ export type ExploreView = 'coaching' | 'stories' | 'lab';
 export function ExploreViewNav({ active }: { active: ExploreView }) {
   const items: { href: string; label: string; key: ExploreView | 'scan' | 'visit' }[] = [
     { href: '/explore', label: 'Coaching', key: 'coaching' },
-    { href: '/explore?view=stories', label: 'Stories', key: 'stories' },
+    { href: '/explore?view=stories', label: 'Member stories', key: 'stories' },
     { href: '/explore?view=lab', label: 'Fitness Lab', key: 'lab' },
     { href: '/scan', label: 'Body scan', key: 'scan' },
     { href: '#visit', label: 'Visit', key: 'visit' },
@@ -105,10 +112,83 @@ export function ExploreViewNav({ active }: { active: ExploreView }) {
 }
 
 /**
- * Shared public navigation header for /, /quests, /explore, /coaches and /scan.
- * Desktop exposes all five primary routes inline; phones, tablets and short-landscape screens
+ * Shared public navigation header for /, /quests, /explore, /coaches, /scan and /companion.
+ * Desktop exposes all six primary routes inline; phones, tablets and short-landscape screens
  * use one accessible modal route chooser with direct links to every public tool.
  */
+function DesktopNavLinks({ pathname, view }: { pathname: string; view: string | null }) {
+  return (
+    <nav className={m.desktopNav} aria-label="Main navigation">
+      {PRIMARY_ROUTES.map((route) => {
+        const active = route.match(pathname, view);
+        return (
+          <Link
+            key={route.href}
+            href={route.href}
+            className={m.navLink}
+            aria-current={active ? 'page' : undefined}
+          >
+            {route.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function DrawerRouteLinks({
+  pathname,
+  view,
+  onNavigate,
+}: {
+  pathname: string;
+  view: string | null;
+  onNavigate: () => void;
+}) {
+  return (
+    <nav aria-label="Public pages" className={m.routeList}>
+      {PRIMARY_ROUTES.map((route) => {
+        const Icon = route.icon;
+        const active = route.match(pathname, view);
+        return (
+          <Link
+            key={route.href}
+            href={route.href}
+            className={m.routeCard}
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            <span className={m.routeIcon} aria-hidden="true">
+              <Icon size={18} />
+            </span>
+            <span className={m.routeCopy}>
+              <strong>{route.label}</strong>
+              <small>{route.detail}</small>
+            </span>
+            <ArrowUpRight className={m.routeArrow} size={17} aria-hidden="true" />
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function ActiveViewDesktopNav({ pathname }: { pathname: string }) {
+  const view = useSearchParams().get('view');
+  return <DesktopNavLinks pathname={pathname} view={view} />;
+}
+
+function ActiveViewDrawerNav({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const view = useSearchParams().get('view');
+  return <DrawerRouteLinks pathname={pathname} view={view} onNavigate={onNavigate} />;
+}
+
 export function PublicHeader() {
   const pathname = usePathname() || '/';
   const [open, setOpen] = useState(false);
@@ -153,21 +233,9 @@ export function PublicHeader() {
           <GeezLogo tone="light" size="md" variant="flags" label="" />
         </Link>
 
-        <nav className={m.desktopNav} aria-label="Main navigation">
-          {PRIMARY_ROUTES.map((route) => {
-            const active = route.match(pathname);
-            return (
-              <Link
-                key={route.href}
-                href={route.href}
-                className={m.navLink}
-                aria-current={active ? 'page' : undefined}
-              >
-                {route.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Suspense fallback={<DesktopNavLinks pathname={pathname} view={null} />}>
+          <ActiveViewDesktopNav pathname={pathname} />
+        </Suspense>
 
         <div className={m.actions}>
           <ThemeToggle />
@@ -229,30 +297,17 @@ export function PublicHeader() {
             </div>
 
             <div className={m.drawerBody}>
-              <nav aria-label="Public pages" className={m.routeList}>
-                {PRIMARY_ROUTES.map((route) => {
-                  const Icon = route.icon;
-                  const active = route.match(pathname);
-                  return (
-                    <Link
-                      key={route.href}
-                      href={route.href}
-                      className={m.routeCard}
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => closeMenu(false)}
-                    >
-                      <span className={m.routeIcon} aria-hidden="true">
-                        <Icon size={18} />
-                      </span>
-                      <span className={m.routeCopy}>
-                        <strong>{route.label}</strong>
-                        <small>{route.detail}</small>
-                      </span>
-                      <ArrowUpRight className={m.routeArrow} size={17} aria-hidden="true" />
-                    </Link>
-                  );
-                })}
-              </nav>
+              <Suspense
+                fallback={
+                  <DrawerRouteLinks
+                    pathname={pathname}
+                    view={null}
+                    onNavigate={() => closeMenu(false)}
+                  />
+                }
+              >
+                <ActiveViewDrawerNav pathname={pathname} onNavigate={() => closeMenu(false)} />
+              </Suspense>
 
               <div className={m.toolsBlock}>
                 <p className={m.groupLabel}>Public tools &amp; studio</p>

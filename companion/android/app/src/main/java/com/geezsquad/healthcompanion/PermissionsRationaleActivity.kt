@@ -74,9 +74,10 @@ private fun PermissionsRationaleScreen(onClose: () -> Unit) {
             Text(text = stringResource(R.string.rationale_steps), style = MaterialTheme.typography.bodyMedium)
             Text(text = stringResource(R.string.rationale_sleep), style = MaterialTheme.typography.bodyMedium)
             Text(text = stringResource(R.string.rationale_active_kcal), style = MaterialTheme.typography.bodyMedium)
+            Text(text = stringResource(R.string.rationale_background), style = MaterialTheme.typography.bodyMedium)
 
-            SectionHeading("Privacy & local-only design")
-            Text(text = stringResource(R.string.rationale_no_network), style = MaterialTheme.typography.bodyMedium)
+            SectionHeading("Privacy, manual export & opt-in sync")
+            Text(text = stringResource(R.string.rationale_network), style = MaterialTheme.typography.bodyMedium)
             Text(text = stringResource(R.string.rationale_absent_values), style = MaterialTheme.typography.bodyMedium)
             Text(text = stringResource(R.string.rationale_user_control), style = MaterialTheme.typography.bodyMedium)
             Text(

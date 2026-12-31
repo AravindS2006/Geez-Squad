@@ -84,11 +84,12 @@ export default function PrivacyPage() {
       </p>
       <h2>Phone activity</h2>
       <p>
-        If you import a file, we store the source, dates and supplied daily totals for steps, sleep
-        and active calories. They start private. You can share the displayed records with your
-        current assigned coach. Replacing a record makes it private again. Stop sharing or delete
-        all imported records from Phone activity. Deleting them here leaves the original file and
-        phone data intact.
+        If you enable automatic phone sync or import a file, we store the source, dates and supplied
+        daily totals for steps, sleep and active calories. They start private. You can share the
+        displayed records with your current assigned coach. Replacing a record makes it private
+        again. Stop sharing or delete all imported records from Phone activity. Deleting them here
+        leaves the original file and phone data intact. Deleting all imports also disconnects
+        automatic sync. You can disconnect a paired phone separately without deleting your records.
       </p>
       <h2>Session feedback</h2>
       <p>

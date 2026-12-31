@@ -113,13 +113,36 @@ try {
     action: 'import',
     file: { version: 1, source: 'Health Connect', days: [{ date: '2026-01-01', steps: 351 }] },
   };
+  const sync = async (secret, body, status = 200) => {
+    const response = await fetch(base + '/api/health-sync', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, status, 'Native sync');
+    return response.json();
+  };
+  await sync('invalid', upload.file, 401);
+  const expired = await call(trainee, { action: 'connect' });
+  await db.healthSync.update({ where: { userId }, data: { expiresAt: new Date(0) } });
+  await sync(expired.code, { action: 'pair' }, 401);
+  const { code } = await call(trainee, { action: 'connect' });
+  await sync(code, upload.file, 401);
+  const { token } = await sync(code, { action: 'pair' });
+  await sync(code, { action: 'pair' }, 401);
+  await sync(token, { ...upload.file, userId: coach.id }, 400);
+  await sync(token, upload.file);
+  assert.equal((await call(coach)).sync, null);
+  assert.equal((await call(trainee)).days.length, 1);
   await call(trainee, upload);
   assert.equal((await call(coach)).days.length, 0);
   await call(owner, undefined, 404);
   const share = { action: 'share', coachId: coach.id, ids: [(await call(trainee)).days[0].id] };
   await call(trainee, share);
   assert.equal((await call(coach)).days[0].steps, 351);
-  await call(trainee, upload);
+  await sync(token, upload.file);
+  assert.equal((await call(coach)).days[0].steps, 351);
+  await sync(token, { ...upload.file, days: [{ date: '2026-01-01', steps: 352 }] });
   assert.equal((await call(coach)).days.length, 0);
   await call(trainee, share, 409);
   const current = await call(trainee);
@@ -137,7 +160,51 @@ try {
   assert.equal((await call(owner)).days.length, 0);
   await call(trainee, { action: 'delete' });
   assert.equal((await call(trainee)).days.length, 0);
-  console.log('Phone activity privacy and replacement checks passed');
+  await sync(token, upload.file, 401);
+  // Apple Shortcuts upload-only credential flow
+  const shortcut = await call(trainee, { action: 'shortcut' });
+  assert.match(shortcut.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(Date.parse(shortcut.expiresAt) > Date.now() + 89 * 86400000);
+  const ownerState = await call(trainee);
+  assert.ok(ownerState.sync?.pairedAt);
+  assert.ok(ownerState.sync?.expiresAt);
+  assert.equal('token' in ownerState.sync, false);
+  assert.equal('digest' in ownerState.sync, false);
+  assert.equal((await call(owner)).sync, null);
+  await sync(shortcut.token, { action: 'pair' }, 401);
+  const browserOriginAttempt = await fetch(base + '/api/health-sync', {
+    method: 'POST',
+    headers: {
+      Origin: base,
+      Authorization: 'Bearer ' + shortcut.token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ version: 1, source: 'Apple Health', days: [{ date, steps: 500 }] }),
+  });
+  assert.equal(browserOriginAttempt.status, 401, 'Shortcut bearer endpoint rejects Origin header');
+  const browserCookieAttempt = await fetch(base + '/api/health-sync', {
+    method: 'POST',
+    headers: {
+      Cookie: trainee.cookie,
+      Authorization: 'Bearer ' + shortcut.token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ version: 1, source: 'Apple Health', days: [{ date, steps: 500 }] }),
+  });
+  assert.equal(browserCookieAttempt.status, 401, 'Shortcut bearer endpoint rejects Cookie header');
+  const applePayload = {
+    version: 1,
+    source: 'Apple Health',
+    days: [{ date, steps: 6420, sleepMinutes: 430, activeKcal: 290 }],
+  };
+  await sync(shortcut.token, applePayload, 200);
+  assert.equal((await call(trainee)).days[0].source, 'Apple Health');
+  assert.equal((await call(trainee)).days[0].steps, 6420);
+  assert.equal((await call(owner)).days.length, 0);
+  await call(trainee, { action: 'disconnect' });
+  await sync(shortcut.token, applePayload, 401);
+  await call(trainee, { action: 'delete' });
+  console.log('Phone activity privacy, shortcut credential and replacement checks passed');
 } finally {
   await fixture?.cleanup();
   await db.$disconnect();

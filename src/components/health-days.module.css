@@ -18,6 +18,12 @@
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+.subHeading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -47,23 +53,118 @@
 }
 .card fieldset {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   border: 0;
   min-width: 0;
   padding: 0;
   margin: 0;
 }
+.panel {
+  display: grid;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  min-width: 0;
+}
+.secretBox {
+  display: grid;
+  gap: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  min-width: 0;
+}
+.warning {
+  background: var(--warm-soft);
+  color: var(--text-1);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: 0;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.inlineRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+.inlineRow .input {
+  flex: 1 1 180px;
+  width: auto;
+}
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gridFour {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
 .card input,
+.card select,
 .card button {
   max-width: 100%;
   min-height: 44px;
   height: auto;
   white-space: normal;
   overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
-.card input {
+.card input[type='file'] {
   display: block;
   padding: 10px 0;
+}
+.input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: inherit;
+}
+.input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.code {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  overflow-x: auto;
+  max-width: 100%;
+}
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.steps code {
+  color: var(--text-1);
 }
 .row {
   border-top: 1px solid var(--border-1);
@@ -73,4 +174,23 @@
 .card p {
   color: var(--text-2);
   font-size: var(--fs-sm);
+  margin: 0;
+  line-height: 1.5;
+}
+.card a {
+  text-decoration: underline;
+  font-size: var(--fs-sm);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .gridFour {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .gridTwo {
+    grid-template-columns: 1fr;
+  }
 }

@@ -2,15 +2,12 @@
 
 # Claude Code in this repo
 
-Operate as a literal-minded senior web developer and system design engineer (output style
-`Geez Engineer`, `.claude/output-styles/geez-engineer.md`). Do exactly what was asked, prove
-it with checks you ran, and list anything you noticed but left alone as out of scope.
+Use the following tools when relevant.
 
 | When | Use |
 | --- | --- |
 | Turn a plain request into a structured XML task prompt, then do it | `/prompt-architect <request>` (`--only` to just print it) |
-| Request is vague or has no "done means" | `/spec` |
-| Change spans layers, schema, live rooms or auth | `system-architect` subagent first |
+| Change spans layers, schema, live rooms or auth | `system-architect` subagent |
 | Next.js API in doubt | `/next-docs` (installed docs beat memory) |
 | New or changed API handler | `/api-route`, then `authz-auditor` |
 | Prisma schema | `/schema-change` (paired, additive) |

@@ -27,14 +27,32 @@ enum HealthKitReaderError: LocalizedError, Sendable {
     }
 }
 
+enum HealthKitBackgroundDeliveryStatus: Equatable, Sendable {
+    case active
+    case partial(enabledCount: Int, totalCount: Int)
+    case unavailable
+    case failed
+}
+
 /// Strictly read-only HealthKit reader for steps, asleep duration, and active energy.
 /// Never requests write permissions and never writes, logs, or transmits health data.
 actor HealthKitDataReader {
     private let store = HKHealthStore()
+    private var observerQueries: [HKObserverQuery] = []
+    private var lastBackgroundStatus: HealthKitBackgroundDeliveryStatus?
+    private var desiredBackgroundDeliveryEnabled = false
+    private var backgroundDeliveryGeneration: UInt64 = 0
+    private var backgroundDeliveryTail: Task<Void, Never>?
 
     private static let stepType = HKQuantityType(.stepCount)
     private static let activeEnergyType = HKQuantityType(.activeEnergyBurned)
     private static let sleepType = HKCategoryType(.sleepAnalysis)
+
+    private static let sampleTypes: [HKSampleType] = [
+        stepType,
+        sleepType,
+        activeEnergyType,
+    ]
 
     private static let readObjectTypes: Set<HKObjectType> = [
         stepType,
@@ -281,5 +299,139 @@ actor HealthKitDataReader {
             windowDates: windowDates,
             calendar: calendar
         )
+    }
+
+    /// Registers read-only `HKObserverQuery` observers and hourly background delivery.
+    /// Serialized and generation-guarded across actor suspension points so duplicate launch
+    /// calls do not stack observers and a concurrent disable cannot be overridden.
+    func enableBackgroundDelivery(
+        onUpdate: @escaping @Sendable () async -> Void
+    ) async -> HealthKitBackgroundDeliveryStatus {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            return .unavailable
+        }
+        if !desiredBackgroundDeliveryEnabled {
+            desiredBackgroundDeliveryEnabled = true
+            backgroundDeliveryGeneration &+= 1
+        }
+        let generation = backgroundDeliveryGeneration
+        let previous = backgroundDeliveryTail
+        let task = Task<HealthKitBackgroundDeliveryStatus, Never> {
+            await previous?.value
+            return await self.performEnableBackgroundDelivery(
+                generation: generation,
+                onUpdate: onUpdate
+            )
+        }
+        backgroundDeliveryTail = Task { _ = await task.value }
+        return await task.value
+    }
+
+    /// Stops all observer queries and disables HealthKit background delivery for read-only scopes.
+    /// Invalidates any in-flight enable immediately and serializes teardown behind prior operations.
+    func disableBackgroundDelivery() async {
+        desiredBackgroundDeliveryEnabled = false
+        backgroundDeliveryGeneration &+= 1
+        stopObserverQueries()
+        lastBackgroundStatus = nil
+        let previous = backgroundDeliveryTail
+        let task = Task<Void, Never> {
+            await previous?.value
+            await self.performDisableBackgroundDelivery()
+        }
+        backgroundDeliveryTail = task
+        await task.value
+    }
+
+    private func performEnableBackgroundDelivery(
+        generation: UInt64,
+        onUpdate: @escaping @Sendable () async -> Void
+    ) async -> HealthKitBackgroundDeliveryStatus {
+        guard desiredBackgroundDeliveryEnabled, backgroundDeliveryGeneration == generation else {
+            return .failed
+        }
+        guard HKHealthStore.isHealthDataAvailable() else {
+            return .unavailable
+        }
+        if observerQueries.count == Self.sampleTypes.count, let lastBackgroundStatus {
+            return lastBackgroundStatus
+        }
+
+        stopObserverQueries()
+        lastBackgroundStatus = nil
+
+        var enabledCount = 0
+        for sampleType in Self.sampleTypes {
+            guard desiredBackgroundDeliveryEnabled, backgroundDeliveryGeneration == generation else {
+                stopObserverQueries()
+                lastBackgroundStatus = nil
+                return .failed
+            }
+
+            let query = HKObserverQuery(sampleType: sampleType, predicate: nil) { _, completionHandler, error in
+                guard error == nil else {
+                    completionHandler()
+                    return
+                }
+                Task {
+                    await onUpdate()
+                    completionHandler()
+                }
+            }
+            store.execute(query)
+            observerQueries.append(query)
+
+            do {
+                try await store.enableBackgroundDelivery(for: sampleType, frequency: .hourly)
+                guard desiredBackgroundDeliveryEnabled, backgroundDeliveryGeneration == generation else {
+                    stopObserverQueries()
+                    lastBackgroundStatus = nil
+                    return .failed
+                }
+                enabledCount += 1
+            } catch {
+                guard desiredBackgroundDeliveryEnabled, backgroundDeliveryGeneration == generation else {
+                    stopObserverQueries()
+                    lastBackgroundStatus = nil
+                    return .failed
+                }
+                continue
+            }
+        }
+
+        guard desiredBackgroundDeliveryEnabled, backgroundDeliveryGeneration == generation else {
+            stopObserverQueries()
+            lastBackgroundStatus = nil
+            return .failed
+        }
+
+        let status: HealthKitBackgroundDeliveryStatus
+        if enabledCount == Self.sampleTypes.count {
+            status = .active
+        } else if enabledCount > 0 {
+            status = .partial(enabledCount: enabledCount, totalCount: Self.sampleTypes.count)
+        } else {
+            status = .failed
+        }
+        lastBackgroundStatus = status
+        return status
+    }
+
+    private func performDisableBackgroundDelivery() async {
+        stopObserverQueries()
+        lastBackgroundStatus = nil
+        guard HKHealthStore.isHealthDataAvailable() else {
+            return
+        }
+        for sampleType in Self.sampleTypes {
+            try? await store.disableBackgroundDelivery(for: sampleType)
+        }
+    }
+
+    private func stopObserverQueries() {
+        for query in observerQueries {
+            store.stop(query)
+        }
+        observerQueries.removeAll()
     }
 }

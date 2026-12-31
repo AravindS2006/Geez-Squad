@@ -8,9 +8,11 @@ import {
   ArrowUpRight,
   Clock3,
   Compass,
+  Flame,
   Gauge,
   MapPin,
   Phone,
+  PlayCircle,
   ScanLine,
   ShieldCheck,
   Smartphone,
@@ -29,7 +31,7 @@ import s from '@/components/landing/front.module.css';
 export const metadata = {
   title: 'Personal coaching in Chennai & online',
   description:
-    'Build strength and mobility with a Geez Squad coach in Saligramam or live online. Request a trial, join a free quest, or explore the offline Android companion.',
+    'Build strength and mobility with a Geez Squad coach in Saligramam or live online. Request a trial, join a free quest, or explore the phone companion.',
 };
 
 const OVERRIDES = new Set<string>([
@@ -71,25 +73,39 @@ const QUEST_STEPS = [
   },
 ];
 
+const HERO_QUICK_LINKS = [
+  { href: '/explore?view=lab', label: 'Fitness Lab', icon: Gauge },
+  { href: '/scan', label: 'Fitness Check', icon: ScanLine },
+  { href: '/explore?view=stories', label: 'Member Stories', icon: PlayCircle },
+];
+
 const PATHWAYS = [
   {
     index: '01',
     href: '/scan',
-    title: 'Body scan',
+    title: 'Fitness check',
     text: '4-minute on-device posture, mobility, balance and strength check. No video uploaded.',
-    action: 'Start body scan',
+    action: 'Start fitness check',
     icon: ScanLine,
   },
   {
     index: '02',
     href: '/explore?view=lab',
-    title: 'Calculators & mobility',
+    title: 'Fitness Lab',
     text: 'Calorie, body-fat, heart-rate and strength tools beside the six-test mobility screen.',
-    action: 'Open tools',
+    action: 'Open Fitness Lab',
     icon: Gauge,
   },
   {
     index: '03',
+    href: '/explore?view=stories',
+    title: 'Member stories',
+    text: 'Real results, studio reels and transformations from Chennai to Auckland.',
+    action: 'Watch member stories',
+    icon: PlayCircle,
+  },
+  {
+    index: '04',
     href: '/explore',
     title: 'Coaching & formats',
     text: 'Strength, mobility, transformation, private hours, remote time zones and plans.',
@@ -97,12 +113,20 @@ const PATHWAYS = [
     icon: Compass,
   },
   {
-    index: '04',
+    index: '05',
     href: '/coaches',
     title: 'Coach directory',
     text: 'Search specialties across the squad and ask about availability with a coach you like.',
     action: 'View coaches',
     icon: Users,
+  },
+  {
+    index: '06',
+    href: '/quests',
+    title: 'Monthly free quest',
+    text: 'Try this month’s coached focus free on your own device — no account needed.',
+    action: 'Try free quest',
+    icon: Flame,
   },
 ];
 
@@ -112,7 +136,7 @@ const COMPANION_METRICS = [
   { name: 'Active kcal', scope: 'READ_ACTIVE_CALORIES_BURNED', unit: 'Rounded kcal' },
 ];
 
-const COMPANION_FLOW = ['Export JSON', 'Preview & import', 'Share by choice'];
+const COMPANION_FLOW = ['Choose data', 'Sync or import', 'Share by choice'];
 
 function renderScope(scope: string) {
   const parts = scope.split('_');
@@ -207,6 +231,20 @@ export default async function Home({
             No account or payment needed. Requesting sends an enquiry — the studio confirms your
             time.
           </p>
+          <nav className={s.heroQuickNav} aria-label="Direct shortcuts">
+            {HERO_QUICK_LINKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={item.href} className={s.heroQuickLink}>
+                  <span className={s.heroQuickIcon} aria-hidden="true">
+                    <Icon size={16} />
+                  </span>
+                  <span className={s.heroQuickLabel}>{item.label}</span>
+                  <ArrowUpRight className={s.heroQuickArrow} size={14} aria-hidden="true" />
+                </Link>
+              );
+            })}
+          </nav>
           <dl className={s.heroLedger} aria-label="Studio highlights">
             {HERO_LEDGER.map((item) => (
               <div key={item.label}>
@@ -219,6 +257,7 @@ export default async function Home({
 
         <div className={s.portraitWrap}>
           <div className={s.portraitAura} aria-hidden="true" />
+          <span className={s.portraitCorner} aria-hidden="true" />
           <figure className={s.portrait}>
             <Image
               src={heroShot.src}
@@ -371,7 +410,7 @@ export default async function Home({
           <div className={s.companionCopy}>
             <p className={s.kicker}>
               <Smartphone size={14} aria-hidden="true" />
-              Android companion · Offline-only
+              Android and iPhone
             </p>
             <h2 id="companion-title" className={s.companionTitle}>
               Your daily numbers,
@@ -379,19 +418,17 @@ export default async function Home({
               <em>under your control.</em>
             </h2>
             <p className={s.companionLead}>
-              Our minimal Android Health Connect companion reads your last 7 days of steps, sleep
-              and active calories with zero network permission. Save a JSON file when you choose,
-              preview before importing, and keep every day private until you share it with your
-              assigned coach.
+              Bring steps, sleep and active calories into your dashboard from Health Connect or
+              Apple Health. Choose automatic sync or import a file. Only you decide what your coach
+              sees.
             </p>
             <div className={s.companionActions}>
               <Link href="/companion" className={s.companionCta}>
-                Explore Android companion <ArrowUpRight size={18} aria-hidden="true" />
+                Explore phone companion <ArrowUpRight size={18} aria-hidden="true" />
               </Link>
             </div>
             <p className={s.companionNote}>
-              Android 8+ (API 26) with Health Connect. Manual file import only — no background sync
-              or automatic upload.
+              Automatic sync requires a compatible companion build and your permission.
             </p>
           </div>
 
@@ -402,7 +439,7 @@ export default async function Home({
                 <p className={s.companionCardSub}>7-day local preview · v1 JSON export</p>
               </div>
               <span className={s.offlineBadge}>
-                <ShieldCheck size={14} aria-hidden="true" /> No internet
+                <ShieldCheck size={14} aria-hidden="true" /> Private by default
               </span>
             </div>
 

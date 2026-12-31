@@ -19,6 +19,9 @@ export const healthFile = z
   .refine((f) => new Set(f.days.map((d) => d.date)).size === f.days.length);
 export type HealthFile = z.infer<typeof healthFile>;
 export const healthChange = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('connect') }),
+  z.strictObject({ action: z.literal('shortcut') }),
+  z.strictObject({ action: z.literal('disconnect') }),
   z.strictObject({ action: z.literal('import'), file: healthFile }),
   z.strictObject({
     action: z.literal('share'),
@@ -28,3 +31,4 @@ export const healthChange = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('revoke') }),
   z.strictObject({ action: z.literal('delete') }),
 ]);
+export type HealthChange = z.infer<typeof healthChange>;

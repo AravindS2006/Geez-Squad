@@ -44,7 +44,7 @@
 }
 
 .callout[data-tone='attention'] .calloutIcon {
-  background: #fff;
+  background: var(--surface-1);
   color: var(--danger);
 }
 
@@ -114,7 +114,7 @@
 
 .metricDelta[data-tone='down'] {
   background: var(--warm-soft);
-  color: #7c4d00;
+  color: var(--data-amber);
 }
 
 /* ---------- Activity summary chips ---------- */
@@ -168,7 +168,7 @@
 
 .sourceTag[data-source='manual'] {
   background: var(--info-soft);
-  color: #1d4ed8;
+  color: var(--data-blue);
 }
 
 .sourceTag[data-source='legacy'] {
@@ -183,7 +183,7 @@
   padding: 1px 7px;
   border-radius: var(--radius-full);
   background: var(--violet-soft);
-  color: #5b21b6;
+  color: var(--data-violet);
   font-size: var(--fs-2xs);
   font-weight: 600;
   white-space: nowrap;
@@ -329,12 +329,12 @@
 
 .statusBadge[data-status='watch'] {
   background: var(--warm-soft);
-  color: #7c4d00;
+  color: var(--data-amber);
 }
 
 .statusBadge[data-status='new'] {
   background: var(--info-soft);
-  color: #1d4ed8;
+  color: var(--data-blue);
 }
 
 .statusBadge[data-status='steady'] {

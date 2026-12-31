@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.permission.HealthPermission
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +38,14 @@ class MainActivity : ComponentActivity() {
                     mainViewModel.onPermissionsResult(grantedPermissions)
                 }
 
+                val requestBackgroundPermissionLauncher = rememberLauncherForActivityResult(
+                    contract = PermissionController.createRequestPermissionResultContract(),
+                ) { grantedPermissions ->
+                    mainViewModel.onBackgroundPermissionResult(
+                        HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND in grantedPermissions,
+                    )
+                }
+
                 val createDocumentLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.CreateDocument("application/json"),
                 ) { destinationUri ->
@@ -58,6 +67,17 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     },
+                    onRequestBackgroundPermission = {
+                        try {
+                            requestBackgroundPermissionLauncher.launch(
+                                setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND),
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            mainViewModel.reportError(
+                                "Could not open the Health Connect background permission screen on this device.",
+                            )
+                        }
+                    },
                     onReadData = mainViewModel::readLast7Days,
                     onSaveJson = {
                         try {
@@ -69,6 +89,12 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onClearPreview = mainViewModel::clearPreview,
+                    onPairingInputChanged = mainViewModel::onPairingInputChanged,
+                    onSyncConsentChanged = mainViewModel::onSyncConsentChanged,
+                    onPairAndEnableSync = mainViewModel::pairAndEnableSync,
+                    onToggleAutoSync = mainViewModel::setAutoSyncEnabled,
+                    onSyncNow = { mainViewModel.syncNow(isAutoResume = false) },
+                    onDisableAndDisconnect = mainViewModel::disableAndDisconnect,
                     onOpenSettings = { openHealthConnectSettings(mainViewModel) },
                     onOpenInstallHealthConnect = { openHealthConnectInstallPage(mainViewModel) },
                     onOpenRationale = {

@@ -15,8 +15,7 @@ Read first: `AGENTS.md`, then the sections of `docs/AI_HANDOFF.md` relevant to t
 Your training data predates this Next.js version, so check `node_modules/next/dist/docs/`
 for any routing or data API you rely on.
 
-Be literal. Design exactly what the request asks for. If the request has no checkable
-"done means", return a draft spec in the `docs/FEATURE_SPEC_TEMPLATE.md` format and stop.
+Derive observable success criteria from the request and identify any unresolved decisions.
 
 ## Output (this exact structure, terse)
 

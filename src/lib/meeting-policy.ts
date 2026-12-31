@@ -13,6 +13,8 @@ export type MediaSubscription = {
 // can still pause hidden video or select a smaller layer under this ceiling.
 export function cameraQuality(policy: MediaSubscription, identity: string): 0 | 1 | 2 {
   if (identity === policy.focusId || (!policy.isCoach && identity === policy.coachId)) return 2;
+  // With only one trainee in view, let adaptive streaming use the full camera layer.
+  if (policy.isCoach && policy.cameraIds.length === 1 && policy.cameraIds[0] === identity) return 2;
   return policy.isCoach && policy.cameraIds.length <= 16 ? 1 : 0;
 }
 

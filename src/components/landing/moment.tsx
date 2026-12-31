@@ -20,7 +20,7 @@ const MomentContext = createContext<{
 export function MomentProvider({
   initial,
   override,
-  initialTheme = 'light',
+  initialTheme = 'dark',
   children,
 }: {
   initial: BrandMoment;

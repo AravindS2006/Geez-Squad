@@ -14,10 +14,6 @@ const pinned = 'test-results/runtime22/node.exe';
 const lines = [
   `Geez Squad session: branch ${branch}, ${dirty} uncommitted path(s)${dirty ? " (preserve the user's work; read git diff before editing)" : ''}.`,
 ];
-if (/^(master|main)$/.test(branch))
-  lines.push(
-    'On the default branch: create a feature branch before committing (one spec, one PR).',
-  );
 if (major !== 22 || minor < 22)
   lines.push(
     existsSync(resolve(projectDir, pinned))

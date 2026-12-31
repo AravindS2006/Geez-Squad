@@ -5,6 +5,7 @@ const PUBLIC_ROUTES = [
   { path: '/', label: 'Home' },
   { path: '/quests', label: 'Quests' },
   { path: '/explore', label: 'Explore' },
+  { path: '/explore?view=stories', label: 'Member stories' },
   { path: '/coaches', label: 'Coaches' },
   { path: '/scan', label: 'Scan' },
 ] as const;
@@ -18,7 +19,7 @@ const MOBILE_VIEWPORTS = [
 test('all public routes share one accessible mobile route chooser without overflow', async ({
   page,
 }) => {
-  // Fifteen route/viewport combinations plus an axe scan in one browser.
+  // Eighteen route/viewport combinations plus an axe scan in one browser.
   test.setTimeout(180_000);
   for (const route of PUBLIC_ROUTES) {
     for (const vp of MOBILE_VIEWPORTS) {
@@ -68,7 +69,6 @@ test('all public routes share one accessible mobile route chooser without overfl
         'Fitness Lab',
         'Programs',
         'Plans',
-        'Member stories',
         'Free fitness check',
         'Visit the studio',
         'Phone companion',
@@ -120,7 +120,7 @@ test('the phone menu leads to a verified APK or the release list', async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
-test('desktop header exposes all five routes, preserves theme choice, and /explore switches views', async ({
+test('desktop header exposes all six routes, preserves theme choice, and /explore switches views', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -149,10 +149,10 @@ test('desktop header exposes all five routes, preserves theme choice, and /explo
   }
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
-  await page.goto('/coaches');
-  await expect(page.getByRole('button', { name: 'Switch to the white theme' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to the white theme' }).click();
+  await page.goto('/coaches');
+  await expect(page.getByRole('button', { name: 'Switch to the dark theme' })).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
 
   for (const vp of [
     { width: 390, height: 844 },
@@ -163,6 +163,12 @@ test('desktop header exposes all five routes, preserves theme choice, and /explo
     const subNav = page.getByRole('navigation', { name: 'Explore sections' });
     await expect(subNav).toBeVisible();
     await expect(subNav.getByRole('link', { name: 'Coaching', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await subNav.getByRole('link', { name: 'Member stories', exact: true }).click();
+    await expect(page).toHaveURL(/\/explore\?view=stories$/);
+    await expect(subNav.getByRole('link', { name: 'Member stories', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -193,6 +199,19 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
       await expect(control).toBeInViewport({ ratio: 1 });
       expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
+    const shortcuts = page.getByRole('navigation', { name: 'Direct shortcuts' });
+    await expect(shortcuts).toBeVisible();
+    for (const shortcut of [
+      { label: 'Fitness Lab', href: '/explore?view=lab' },
+      { label: 'Fitness Check', href: '/scan' },
+      { label: 'Member Stories', href: '/explore?view=stories' },
+    ]) {
+      const link = shortcuts.getByRole('link', { name: shortcut.label, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await expect(link).toHaveAttribute('href', shortcut.href);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       vp.width,
     );
@@ -202,7 +221,14 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
   await expect(page.locator('main')).toContainText(/confirms your time/i);
   await expect(page.locator('main')).toContainText(/pending until confirmed/i);
 
-  for (const href of ['/scan', '/explore?view=lab', '/explore', '/coaches']) {
+  for (const href of [
+    '/scan',
+    '/explore?view=lab',
+    '/explore?view=stories',
+    '/explore',
+    '/coaches',
+    '/quests',
+  ]) {
     await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
   }
 
@@ -245,7 +271,7 @@ test('landing exposes trial, quest, tools and honest confirmation copy with lega
       ).violations,
     ).toEqual([]);
   }
-  await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
+  await page.getByRole('button', { name: 'Switch to the white theme' }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     (

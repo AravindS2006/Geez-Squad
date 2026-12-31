@@ -9,7 +9,7 @@ paths:
 
 # UI rules
 
-- **Light only.** No dark mode, no theme toggle, no `prefers-color-scheme` branches.
+- Preserve the current light theme unless the request changes the design.
 - **Tokens** from `src/app/tokens.css`: `--fs-2xs..--fs-lg`, `--surface-*`, `--text-1..3`
   (tertiary text no lighter than `--text-3`), `--border-*`, `--brand*`, `--accent`
   (volt lime, use sparingly), `--success/--warning/--danger`, `--radius-*`, `--shadow-*`,

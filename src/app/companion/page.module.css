@@ -47,6 +47,28 @@
   gap: 8px;
   margin: 0 14px 12px 0;
 }
+.callout {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--lx-line-2);
+  background: var(--lx-card);
+  max-width: 51ch;
+  display: grid;
+  gap: 8px;
+}
+.callout strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.callout a {
+  text-decoration: underline;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
 .steps {
   padding: clamp(20px, 4vw, 48px);
   background: var(--lx-card);

@@ -1,3 +1,5 @@
+import { SHORTCUT_SYNC_DAYS } from '@/lib/apple-shortcut';
+import { digestSecret, issueSecret, importDays } from '@/lib/health-sync';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
@@ -26,6 +28,12 @@ async function get(request: Request) {
       const own = actor.id === userId;
       if (!own && link?.coachId !== actor.id)
         throw new ApiError(404, 'No shared activity available.');
+      const sync = own
+        ? await tx.healthSync.findUnique({
+            where: { userId },
+            select: { pairedAt: true, syncedAt: true, expiresAt: true },
+          })
+        : null;
       const days = await tx.healthDay.findMany({
         where: {
           userId,
@@ -38,6 +46,7 @@ async function get(request: Request) {
       });
       return NextResponse.json(
         {
+          sync: sync && sync.expiresAt > new Date() ? sync : null,
           coach: own && link ? { id: link.coachId, name: link.coach.name } : null,
           days: days.map(
             ({
@@ -77,27 +86,43 @@ async function post(request: Request) {
     const { id: userId } = await requireUser();
     await rateLimit(userId, 'health-days', 20);
     const change = healthChange.parse(await readJson(request));
+    const code = change.action === 'connect' ? issueSecret() : undefined;
+    const token = change.action === 'shortcut' ? issueSecret() : undefined;
+    let expiresAt: string | undefined;
     const clear = { sharedCoachId: null, assignedAt: null, assignmentId: null };
     await db.$transaction(
       async (tx) => {
         if (change.action === 'import') {
-          const { source, days } = change.file;
+          await importDays(tx, userId, change.file);
+        } else if (change.action === 'connect') {
+          const data = {
+            digest: digestSecret(code!),
+            expiresAt: new Date(Date.now() + 600000),
+            pairedAt: null,
+            syncedAt: null,
+          };
+          await tx.healthSync.upsert({
+            where: { userId },
+            create: { userId, ...data },
+            update: data,
+          });
+        } else if (change.action === 'shortcut') {
           const now = new Date();
-          for (const day of days) {
-            if (Date.parse(day.date) > now.getTime() + 14 * 3600000)
-              throw new ApiError(400, 'Check the dates in your file.');
-            const values = {
-              steps: null,
-              sleepMinutes: null,
-              activeKcal: null,
-              ...day,
-              ...clear,
-              importedAt: now,
-            };
-            // New IDs prevent an old preview in another tab from sharing replacement data.
-            await tx.healthDay.deleteMany({ where: { userId, source, date: day.date } });
-            await tx.healthDay.create({ data: { userId, source, ...values } });
-          }
+          const expiry = new Date(now.getTime() + SHORTCUT_SYNC_DAYS * 86400000);
+          const data = {
+            digest: digestSecret(token!),
+            pairedAt: now,
+            expiresAt: expiry,
+            syncedAt: null,
+          };
+          await tx.healthSync.upsert({
+            where: { userId },
+            create: { userId, ...data },
+            update: data,
+          });
+          expiresAt = expiry.toISOString();
+        } else if (change.action === 'disconnect') {
+          await tx.healthSync.deleteMany({ where: { userId } });
         } else if (change.action === 'share') {
           const link = await recipient(tx, userId);
           if (!link || link.coachId !== change.coachId)
@@ -114,14 +139,20 @@ async function post(request: Request) {
             throw new ApiError(409, 'Refresh your activity first.');
         } else if (change.action === 'revoke')
           await tx.healthDay.updateMany({ where: { userId }, data: clear });
-        else await tx.healthDay.deleteMany({ where: { userId } });
+        else {
+          await tx.healthSync.deleteMany({ where: { userId } });
+          await tx.healthDay.deleteMany({ where: { userId } });
+        }
         await tx.auditEvent.create({
           data: { actorId: userId, targetId: userId, action: 'health.' + change.action },
         });
       },
       { isolationLevel: 'Serializable' },
     );
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(
+      { ok: true, code, ...(token ? { token, expiresAt } : {}) },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
   } catch (error) {
     return safeError(error);
   }

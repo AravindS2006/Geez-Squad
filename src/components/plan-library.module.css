@@ -1,3 +1,8 @@
+/* Keep the lime artwork on a graphite surface in either theme. */
+.planCover {
+  --surface-inverse: #111;
+  --text-inverse: #fafaf9;
+}
 /* Workout plan cards and movement library tiles. */
 .plan {
   display: grid;
@@ -177,7 +182,7 @@
 }
 .badge[data-capability='beta'],
 .badge[data-capability='validated'] {
-  background: var(--surface-inverse);
+  background: var(--brand);
   color: var(--accent);
 }
 .tileBody {

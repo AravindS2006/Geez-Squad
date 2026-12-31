@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { healthFile } from '../src/lib/health-import';
+import { healthFile, healthChange } from '../src/lib/health-import';
 const day = { date: '2026-12-01', steps: 0 };
 const parse = (...days: unknown[]) =>
   healthFile.safeParse({ source: 'Health Connect', version: 1, days });
@@ -16,4 +16,11 @@ it('rejects duplicate dates and unrequested fields', () => {
     { steps: undefined },
   ])
     expect(parse({ ...day, ...bad }).success).toBe(false);
+});
+
+it('binds phone connections to the session owner', () => {
+  for (const action of ['connect', 'shortcut', 'disconnect']) {
+    expect(healthChange.safeParse({ action }).success).toBe(true);
+    expect(healthChange.safeParse({ action, userId: 'other' }).success).toBe(false);
+  }
 });

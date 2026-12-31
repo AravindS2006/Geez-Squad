@@ -171,7 +171,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full);
   background: var(--danger-soft);
-  color: #8a1c15;
+  color: var(--danger);
   font-weight: 600;
 }
 
@@ -286,13 +286,13 @@
 .bannerError {
   border: 1px solid #f3c7c3;
   background: var(--danger-soft);
-  color: #8a1c15;
+  color: var(--danger);
 }
 
 .bannerConflict {
   border: 1px solid #f3c7c3;
   background: var(--danger-soft);
-  color: #8a1c15;
+  color: var(--danger);
 }
 
 .bannerInfo {
@@ -432,7 +432,7 @@
 
 .badgeOnline {
   background: var(--accent-soft);
-  color: #1a2e05;
+  color: var(--success);
 }
 
 .badgePhysical {
@@ -452,7 +452,7 @@
 
 .badgeConflict {
   background: var(--danger-soft);
-  color: #8a1c15;
+  color: var(--danger);
 }
 
 .badgeMine {
@@ -586,7 +586,7 @@
 }
 
 .actionDanger {
-  color: #8a1c15;
+  color: var(--danger);
   border-color: #eab3b0;
 }
 
@@ -755,7 +755,7 @@
 
 .providerError {
   margin: 0;
-  color: #8a1c15;
+  color: var(--danger);
   font-size: var(--fs-xs);
   overflow-wrap: anywhere;
 }
@@ -821,7 +821,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: #8a1c15;
+  color: var(--danger);
   font-size: var(--fs-sm);
   font-weight: 700;
 }

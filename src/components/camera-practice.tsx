@@ -61,12 +61,12 @@ export function CameraPractice({
         >
           <ArrowLeft size={20} />
         </Link>
-        <div>
-          <span className="eyebrow">{coach ? 'CAMERA PRACTICE' : 'PRACTICE'}</span>
+        <div className={styles.headingText}>
+          <span className="eyebrow">Solo workout</span>
           <h1>{coach ? 'Camera practice' : 'Practice'}</h1>
         </div>
-        <label>
-          Movement
+        <label className={styles.movementPicker}>
+          <span>Movement</span>
           <select
             aria-label="Exercise to practice"
             value={assignedBlock >= 0 ? `plan:${assignedBlock}` : exercise}
@@ -99,6 +99,7 @@ export function CameraPractice({
           </select>
         </label>
         <button
+          type="button"
           className={styles.guideToggle}
           aria-label="Movement guide"
           onClick={() => setGuideOpen(!guideOpen)}
@@ -146,7 +147,11 @@ export function CameraPractice({
         >
           <div className={styles.guideHeading}>
             <span className="eyebrow">MOVEMENT GUIDE</span>
-            <button onClick={() => setGuideOpen(false)} aria-label="Close movement guide">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(false)}
+              aria-label="Close movement guide"
+            >
               <X size={18} />
             </button>
           </div>
@@ -190,7 +195,7 @@ export function CameraPractice({
         </aside>
       </div>
       {plan && assignedBlock >= 0 && (
-        <details className={styles.sequence}>
+        <details className={styles.sequence} data-ready={readyNext ? 'true' : undefined}>
           <summary>
             {plan.name} · Exercise {assignedBlock + 1} of {plan.blocks.length}
             {readyNext ? ' · Ready for next exercise' : ' · Workout sequence'}
@@ -211,7 +216,8 @@ export function CameraPractice({
             </ol>
             {assignedBlock < plan.blocks.length - 1 ? (
               <button
-                className="button dark"
+                type="button"
+                className="button lime"
                 onClick={() => {
                   const next = assignedBlock + 1;
                   setAssignedBlock(next);

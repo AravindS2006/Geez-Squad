@@ -25,6 +25,10 @@ test('phone totals reach only the chosen coach and a weekly calendar downloads',
     const page = await member.newPage();
     await page.goto('/app?view=dashboard');
     await page.getByText('Manage activity', { exact: true }).click();
+    await page.getByRole('button', { name: 'Create pairing code' }).click();
+    await expect(page.getByRole('button', { name: 'Copy pairing code' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel pairing' }).click();
+    await expect(page.getByRole('button', { name: 'Create pairing code' })).toBeVisible();
     await page.locator('input[type=file][accept*="json"]').setInputFiles({
       name: 'health.json',
       mimeType: 'application/json',
@@ -38,7 +42,6 @@ test('phone totals reach only the chosen coach and a weekly calendar downloads',
     });
     await page.getByRole('button', { name: 'Save privately' }).click();
     await expect(page.getByText('Health Connect · Private').first()).toBeVisible();
-    await page.getByText('Manage activity', { exact: true }).click();
     await page.getByRole('button', { name: /Share all 1 displayed records with Coach/ }).click();
     await expect(page.getByText('Health Connect · Shared with coach')).toBeVisible();
     const review = await coach.newPage();

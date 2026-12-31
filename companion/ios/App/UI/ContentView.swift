@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-    @StateObject private var viewModel = HealthExportViewModel()
+    @ObservedObject var viewModel: HealthExportViewModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var isShowingPrivacy = false
     @State private var isJSONExpanded = false
@@ -20,6 +20,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     privacyBanner
                     actionsSection
+                    autoSyncSection
 
                     if let errorMessage = viewModel.errorMessage {
                         BannerCard(
@@ -78,12 +79,12 @@ struct ContentView: View {
                 viewModel.handleExportResult(result)
             }
             .task {
-                await viewModel.refreshAvailabilityOnly()
+                await viewModel.handleAppOpenOrResume()
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     Task {
-                        await viewModel.refreshAvailabilityOnly()
+                        await viewModel.handleAppOpenOrResume()
                     }
                 }
             }
@@ -99,7 +100,7 @@ struct ContentView: View {
                 Text("Read-only & on-device")
                     .font(.headline)
             }
-            Text("Reads daily steps, sleep, and active energy for the last 7 local calendar days. Nothing leaves this device until you preview the totals and save a JSON file.")
+            Text("Reads daily steps, sleep, and active energy for the last 7 local calendar days. Manual JSON export stays offline. Optional automatic daily sync is off by default until you pair and consent.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button("View permissions & privacy details") {
@@ -169,6 +170,181 @@ struct ContentView: View {
                     .buttonStyle(.bordered)
                     .disabled(viewModel.isBusy)
                 }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var autoSyncSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Automatic daily sync")
+                    .font(.headline)
+                Spacer()
+                Text(viewModel.isSyncEnabled && viewModel.isSyncConfigured ? "On" : "Off")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(viewModel.isSyncEnabled && viewModel.isSyncConfigured ? Color.accentColor : .secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        (viewModel.isSyncEnabled && viewModel.isSyncConfigured ? Color.accentColor : Color.secondary)
+                            .opacity(0.14)
+                    )
+                    .clipShape(Capsule())
+            }
+
+            if viewModel.isSyncEnabled && viewModel.isSyncConfigured {
+                let destination = viewModel.syncDestinationDisplay.isEmpty
+                    ? viewModel.syncHostDisplay
+                    : viewModel.syncDestinationDisplay
+                Text("Syncs your last 7 days of aggregated totals over HTTPS to \(destination) when you open or resume the app and during HealthKit background updates where supported.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+
+                if let lastSyncedAt = viewModel.lastSyncedAt {
+                    Text("Last synced \(Self.timeFormatter.string(from: lastSyncedAt))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Not synced yet.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let note = viewModel.backgroundDeliveryNote {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let syncError = viewModel.syncErrorMessage {
+                    BannerCard(
+                        systemImage: "exclamationmark.triangle.fill",
+                        tint: .red,
+                        text: syncError
+                    )
+                }
+
+                if let syncStatus = viewModel.syncStatusMessage {
+                    BannerCard(
+                        systemImage: "checkmark.circle.fill",
+                        tint: .accentColor,
+                        text: syncStatus
+                    )
+                }
+
+                Button {
+                    Task { await viewModel.syncNow() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if viewModel.isSyncBusy {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                        }
+                        Text("Sync now")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(viewModel.isSyncBusy || !viewModel.isHealthAvailable)
+
+                Button(role: .destructive) {
+                    Task { await viewModel.disableSync() }
+                } label: {
+                    Text("Disable & remove token")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .disabled(viewModel.isSyncBusy)
+            } else {
+                Text("Optional and off by default. Paste the pairing link from Geez Squad (`https://host/api/health-sync#CODE`) to send only aggregated steps, sleep minutes, and active energy over HTTPS with no redirects. Manual JSON export below always remains available.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+                SecureField("https://host/api/health-sync#CODE", text: $viewModel.pairingInput)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel("Pairing link")
+
+                Text("Hidden on screen and cleared from memory right after pairing. The issued bearer token is stored only in this device's Keychain.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if let destination = viewModel.pairingDestinationPreview {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "network")
+                            .foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
+                        Text("Destination: \(destination)")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.primary)
+                            .textSelection(.enabled)
+                    }
+                }
+
+                Toggle(isOn: $viewModel.syncConsentAccepted) {
+                    if let destination = viewModel.pairingDestinationPreview {
+                        Text("I consent to send my last 7 days of aggregated steps, sleep minutes, and active energy to \(destination) on open, resume, and HealthKit background updates.")
+                            .font(.footnote)
+                    } else {
+                        Text("I consent to send my last 7 days of aggregated steps, sleep minutes, and active energy to this HTTPS endpoint on open, resume, and HealthKit background updates.")
+                            .font(.footnote)
+                    }
+                }
+                .frame(minHeight: 44)
+
+                if viewModel.hasPendingCredentialDeletion {
+                    Button(role: .destructive) {
+                        Task { await viewModel.disableSync() }
+                    } label: {
+                        Text("Retry removing saved token")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(viewModel.isSyncBusy)
+                }
+
+                if let syncError = viewModel.syncErrorMessage {
+                    BannerCard(
+                        systemImage: "exclamationmark.triangle.fill",
+                        tint: .red,
+                        text: syncError
+                    )
+                }
+
+                if let syncStatus = viewModel.syncStatusMessage {
+                    BannerCard(
+                        systemImage: "checkmark.circle.fill",
+                        tint: .accentColor,
+                        text: syncStatus
+                    )
+                }
+
+                Button {
+                    Task { await viewModel.enableAndPairSync() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if viewModel.isSyncBusy {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "link.badge.plus")
+                        }
+                        Text("Pair & enable automatic sync")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!viewModel.canEnableSync)
             }
         }
         .padding(16)
@@ -389,5 +565,5 @@ private struct BannerCard: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(viewModel: HealthExportViewModel())
 }

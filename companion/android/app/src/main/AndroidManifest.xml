@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Read-only Health Connect permissions. Intentionally NO INTERNET, NO write,
-         NO background read, and NO broad storage permissions. -->
+    <!-- Read-only Health Connect permissions. Background read is requested only if the user
+         opts in to periodic automatic sync on a supported device. INTERNET is used only when the
+         user explicitly pairs and enables HTTPS automatic sync. No write, history (>30d), or
+         broad storage permissions. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <!-- Required on Android 13 and lower to inspect Health Connect availability. -->
     <queries>
@@ -18,7 +22,8 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.GeezSquadHealthCompanion">
+        android:theme="@style/Theme.GeezSquadHealthCompanion"
+        android:usesCleartextTraffic="false">
 
         <activity
             android:name=".MainActivity"

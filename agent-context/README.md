@@ -24,6 +24,8 @@ A portable, token-efficient context pack for AI coding agents working on Geez Sq
 - **Claude Code:** `CLAUDE.md` imports `AGENTS.md`, so it inherits the pointer. A skill-aware setup can also load `SKILL.md` directly.
 - **Anything else:** paste `SKILL.md` as the system/context seed, or put this folder in the agent's skill search path.
 
+Run `node agent-context/generate.mjs --check` to compare the saved inventory with the working tree. The index includes styles and MJS. It uses text matching for route metadata. Confirm authorization and validation in source. A commit change alone does not make the inventory stale.
+
 ## Usage
 
 ```sh

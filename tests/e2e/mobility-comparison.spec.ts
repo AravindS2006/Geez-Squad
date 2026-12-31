@@ -13,6 +13,7 @@ for (const width of [390, 1280]) {
 
 test('coach sees referral guidance as soon as a test hurts', async ({ page }) => {
   await page.goto('/demo?view=floor');
+  await page.locator('ul li button[aria-pressed]').first().click();
   await page.getByRole('button', { name: 'Mobility', exact: true }).first().click();
   const squat = page.getByRole('radiogroup', { name: 'Deep squat' });
   await squat.getByRole('radio', { name: /Pain/ }).click();

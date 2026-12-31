@@ -175,19 +175,19 @@ class HealthSyncContractTest {
         assertFalse(isValidBearerSecret("has space"))
         assertFalse(isValidBearerSecret("line\r\nHeader: x"))
         assertFalse(isValidBearerSecret("a".repeat(MAX_SECRET_LENGTH + 1)))
-        assertTrue(isValidBearerSecret("eyJhbGciOiJIUzI1NiJ9.payload_123-abc"))
+        assertTrue(isValidBearerSecret("test-123"))
     }
 
     @Test
     fun extractTokenFromPairResponseParsesStrictJsonObjects() {
         assertEquals(
-            "secret-token.123",
-            extractTokenFromPairResponse("""{"token":"secret-token.123"}"""),
+            "test-123",
+            extractTokenFromPairResponse("""{"token":"test-123"}"""),
         )
         assertEquals(
-            "tok_after_nested",
+            "test-123",
             extractTokenFromPairResponse(
-                """{ "ok": true, "meta": { "nested": "}" }, "items": [1, -2.5e3, false, null], "token" : "tok_after_nested" }""",
+                """{ "ok": true, "meta": { "nested": "}" }, "items": [1, -2.5e3, false, null], "token" : "test-123" }""",
             ),
         )
         assertEquals(

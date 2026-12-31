@@ -329,7 +329,7 @@
 
 .statusBadge[data-status='watch'] {
   background: var(--warm-soft);
-  color: var(--data-amber);
+  color: color-mix(in srgb, var(--data-amber) 85%, var(--text-1));
 }
 
 .statusBadge[data-status='new'] {

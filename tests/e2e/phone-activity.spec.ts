@@ -36,14 +36,25 @@ test('phone totals reach only the chosen coach and a weekly calendar downloads',
         JSON.stringify({
           version: 1,
           source: 'Health Connect',
-          days: [{ date: studioToday(), steps: 4201, sleepMinutes: 428 }],
+          days: [
+            { date: studioToday(), steps: 4201, sleepMinutes: 428 },
+            {
+              date: new Date(Date.parse(studioToday()) - 86400000).toISOString().slice(0, 10),
+              steps: 9876,
+            },
+          ],
         }),
       ),
     });
     await page.getByRole('button', { name: 'Save privately' }).click();
     await expect(page.getByText('Health Connect · Private').first()).toBeVisible();
-    await page.getByRole('button', { name: /Share all 1 displayed records with Coach/ }).click();
-    await expect(page.getByText('Health Connect · Shared with coach')).toBeVisible();
+
+    const share = page.getByRole('button', { name: /Share .* with Coach/ });
+    await expect(share).toBeDisabled();
+    await page.getByRole('checkbox', { name: new RegExp(studioToday()) }).check();
+    await expect(share).toContainText('1 selected');
+    await share.click();
+    await expect(page.getByText('Health Connect · Shared with coach').first()).toBeVisible();
     const review = await coach.newPage();
     await review.goto('/app?view=coaching');
     await review
@@ -52,6 +63,8 @@ test('phone totals reach only the chosen coach and a weekly calendar downloads',
       .first()
       .click();
     await expect(review.getByRole('dialog').getByText('7h 8m').first()).toBeVisible();
+    await expect(review.getByRole('dialog').locator('figure')).toContainText('4,201');
+    await expect(review.getByRole('dialog')).not.toContainText('9,876');
     await page.goto('/app?view=sessions');
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: /Export week/ }).click();

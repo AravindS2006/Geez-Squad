@@ -560,6 +560,34 @@ export function QuestExperience({
     source,
   };
 
+  const monthComplete = summary.totalDays >= daysInMonth;
+  const lastDay = today === monthDays.at(-1);
+  const allDrillsTicked = drills.length > 0 && drillsDoneToday.length === drills.length;
+  const earnedBonusToday =
+    summary.loggedToday &&
+    summary.currentStreak > 0 &&
+    summary.currentStreak % QUEST_STREAK_STEP === 0;
+  const nextActionText = monthComplete
+    ? `Month complete — all ${daysInMonth} days logged.`
+    : summary.loggedToday
+      ? lastDay
+        ? 'Today is complete. Review any missed check-ins before the month ends.'
+        : earnedBonusToday
+          ? `+${QUEST_STREAK_BONUS} bonus earned for your ${summary.currentStreak}-day run. Come back tomorrow.`
+          : `Today is complete. ${summary.daysToNextBonus} more ${summary.daysToNextBonus === 1 ? 'day' : 'days'} for the next +${QUEST_STREAK_BONUS} bonus.`
+      : allDrillsTicked
+        ? `All ${drills.length} drills ticked — tap Log today’s check-in below.`
+        : drillsDoneToday.length > 0
+          ? `${drillsDoneToday.length} of ${drills.length} drills ticked — log today’s check-in when you finish.`
+          : summary.currentStreak > 0 && summary.daysToNextBonus === 1
+            ? `Log today to hit a ${summary.currentStreak + 1}-day run (+${QUEST_STREAK_BONUS} bonus).`
+            : 'Finish today’s drills, then log your check-in.';
+  const completionBadge = monthComplete
+    ? 'Month complete'
+    : summary.loggedToday
+      ? 'Today done'
+      : 'Pending today';
+
   return (
     <div className={s.page}>
       {preview && (
@@ -600,10 +628,18 @@ export function QuestExperience({
                   Join for free <ArrowUpRight size={20} aria-hidden="true" />
                 </TrialButton>
                 <a className={s.secondaryBtn} href="#participate">
-                  {summary.totalDays > 0
-                    ? `Continue today · ${summary.totalDays}d`
-                    : 'Start today’s check-in'}
-                  <ArrowDown size={18} aria-hidden="true" />
+                  {monthComplete
+                    ? 'Month complete · review'
+                    : summary.loggedToday
+                      ? `Today complete · ${summary.totalDays}d`
+                      : summary.totalDays > 0
+                        ? `Continue today · ${summary.totalDays}d`
+                        : 'Start today’s check-in'}
+                  {summary.loggedToday ? (
+                    <CheckCircle2 size={18} aria-hidden="true" />
+                  ) : (
+                    <ArrowDown size={18} aria-hidden="true" />
+                  )}
                 </a>
               </div>
               <p className={s.trustNote}>
@@ -797,6 +833,14 @@ export function QuestExperience({
                 )}
 
                 <div className={s.checkInRow}>
+                  <p className={s.nextStep} data-done={summary.loggedToday || undefined}>
+                    {summary.loggedToday ? (
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                    ) : (
+                      <Flame size={16} aria-hidden="true" />
+                    )}
+                    <span>{nextActionText}</span>
+                  </p>
                   <button
                     type="button"
                     className={s.checkInBtn}
@@ -827,43 +871,56 @@ export function QuestExperience({
               </div>
 
               <div className={s.card}>
-                <div className={s.statGrid} role="group" aria-label="Your monthly quest totals">
-                  <div className={s.statTile}>
-                    <span>Points</span>
-                    <strong>{summary.score}</strong>
-                  </div>
-                  <div className={s.statTile}>
-                    <span>Days logged</span>
-                    <strong>
-                      {summary.totalDays} / {daysInMonth}
-                    </strong>
-                  </div>
-                  <div className={s.statTile}>
-                    <span>Current run</span>
-                    <strong>{summary.currentStreak}d</strong>
-                  </div>
-                  <div className={s.statTile}>
-                    <span>Next +{QUEST_STREAK_BONUS} bonus</span>
-                    <strong>{summary.daysToNextBonus}d</strong>
-                  </div>
-                </div>
-
-                <div className={s.meterWrap}>
-                  <div className={s.meterHead}>
-                    <span>{monthLabel} progress</span>
-                    <span>
-                      {summary.completionPct}% · best run {summary.bestStreak}d
+                <div
+                  className={s.progressSummary}
+                  role="group"
+                  aria-label="Your monthly quest totals"
+                >
+                  <div className={s.progressHead}>
+                    <div className={s.progressTitle}>
+                      <span className={s.fieldLabel}>{monthLabel} progress</span>
+                      <strong>
+                        {summary.totalDays} of {daysInMonth} days
+                      </strong>
+                    </div>
+                    <span
+                      className={s.progressBadge}
+                      data-done={summary.loggedToday || monthComplete || undefined}
+                    >
+                      {completionBadge}
                     </span>
                   </div>
-                  <div
-                    className={s.meter}
-                    role="progressbar"
-                    aria-label={`${monthLabel} quest progress`}
-                    aria-valuemin={0}
-                    aria-valuemax={daysInMonth}
-                    aria-valuenow={summary.totalDays}
-                  >
-                    <span style={{ width: `${summary.completionPct}%` }} />
+
+                  <div className={s.meterWrap}>
+                    <div
+                      className={s.meter}
+                      role="progressbar"
+                      aria-label={`${monthLabel} quest progress`}
+                      aria-valuemin={0}
+                      aria-valuemax={daysInMonth}
+                      aria-valuenow={summary.totalDays}
+                    >
+                      <span style={{ width: `${summary.completionPct}%` }} />
+                    </div>
+                    <div className={s.meterHead}>
+                      <span>{summary.completionPct}% complete</span>
+                      <span>best run {summary.bestStreak}d</span>
+                    </div>
+                  </div>
+
+                  <div className={s.statGrid}>
+                    <div className={s.statTile}>
+                      <span>Points</span>
+                      <strong>{summary.score}</strong>
+                    </div>
+                    <div className={s.statTile}>
+                      <span>Current run</span>
+                      <strong>{summary.currentStreak}d</strong>
+                    </div>
+                    <div className={s.statTile}>
+                      <span>Next bonus</span>
+                      <strong>{summary.daysToNextBonus}d</strong>
+                    </div>
                   </div>
                 </div>
 
@@ -898,31 +955,37 @@ export function QuestExperience({
                   </div>
                 </details>
 
-                <div className={s.reminderBox}>
-                  <span className={s.fieldLabel} id="reminder-slot-label">
-                    Set a self-guided return reminder
-                  </span>
-                  <div className={s.slotRow} role="group" aria-labelledby="reminder-slot-label">
-                    {QUEST_REMINDER_SLOTS.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={s.slotBtn}
-                        aria-pressed={reminderSlot === item.id}
-                        onClick={() => setReminderSlot(item.id)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
+                <details className={s.calendarDisclosure}>
+                  <summary>
+                    <span>Return reminder (.ics)</span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </summary>
+                  <div className={s.reminderBody}>
+                    <span className={s.fieldLabel} id="reminder-slot-label">
+                      Set a self-guided return reminder
+                    </span>
+                    <div className={s.slotRow} role="group" aria-labelledby="reminder-slot-label">
+                      {QUEST_REMINDER_SLOTS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={s.slotBtn}
+                          aria-pressed={reminderSlot === item.id}
+                          onClick={() => setReminderSlot(item.id)}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className={s.ghostBtn} onClick={handleDownloadReminder}>
+                      <CalendarPlus size={16} aria-hidden="true" /> Save calendar reminder (.ics)
+                    </button>
+                    <p className={s.fineNote}>
+                      Bookmark this page to return each day. Reminders are personal calendar
+                      entries, not studio bookings.
+                    </p>
                   </div>
-                  <button type="button" className={s.ghostBtn} onClick={handleDownloadReminder}>
-                    <CalendarPlus size={16} aria-hidden="true" /> Save calendar reminder (.ics)
-                  </button>
-                  <p className={s.fineNote}>
-                    Bookmark this page to return each day. Reminders are personal calendar entries,
-                    not studio bookings.
-                  </p>
-                </div>
+                </details>
 
                 <div className={s.resetRow}>
                   {confirmReset ? (

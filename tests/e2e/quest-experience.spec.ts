@@ -8,6 +8,7 @@ test('quest page stays usable with zero overflow across phone, short landscape a
   page,
 }) => {
   const viewports = [
+    { width: 360, height: 740 },
     { width: 390, height: 844 },
     { width: 844, height: 390 },
     { width: 1440, height: 900 },
@@ -45,12 +46,24 @@ test('visitor can participate locally, reload with persisted score, and share wi
   expect(shareUrl).not.toContain('preview');
 
   const logToday = page.getByRole('button', { name: /Log today’s check-in/ });
+  await expect(page.getByText('Pending today')).toBeVisible();
+  await expect(page.getByText('Finish today’s drills, then log your check-in.')).toBeVisible();
   await logToday.click();
   await expect(page.getByRole('button', { name: /Logged today/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await expect(page.getByText('Today done')).toBeVisible();
+  await expect(page.getByText(/Today is complete\./)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Today complete/ })).toBeVisible();
   await expect(page.getByLabel('Your monthly quest totals')).toContainText('10');
+
+  // Return reminder stays tucked behind a disclosure until requested.
+  const reminderBtn = page.getByRole('button', { name: /Save calendar reminder/ });
+  await expect(reminderBtn).toBeHidden();
+  await page.locator('summary').filter({ hasText: 'Return reminder (.ics)' }).click();
+  await expect(reminderBtn).toBeVisible();
+  expect((await reminderBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   // Reloading keeps repeat participation locally without creating an account.
   await page.reload();
@@ -58,10 +71,12 @@ test('visitor can participate locally, reload with persisted score, and share wi
     'aria-pressed',
     'true',
   );
+  await expect(page.getByText('Today done')).toBeVisible();
   await expect(page.getByLabel('Your monthly quest totals')).toContainText('10');
 
-  // Toggling off restores 0 points.
+  // Toggling off restores 0 points and the next-action prompt.
   await page.getByRole('button', { name: /Logged today/ }).click();
+  await expect(page.getByText('Pending today')).toBeVisible();
   await expect(page.getByLabel('Your monthly quest totals')).toContainText('0');
 });
 

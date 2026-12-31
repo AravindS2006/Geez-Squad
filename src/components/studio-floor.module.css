@@ -910,3 +910,87 @@
     animation: none;
   }
 }
+dialog.logModal {
+  width: min(720px, calc(100vw - 24px));
+  max-width: 720px;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+dialog.logModal :global(.modal-content) {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-1);
+  color: var(--text-1);
+}
+dialog.logModal :global(.modal-header) {
+  flex: none;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--border-1);
+  background: var(--surface-1);
+}
+dialog.logModal :global(.modal-header) h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+dialog.logModal :global(.modal-header) :global(.icon-button) {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+}
+.modalBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 24px max(20px, env(safe-area-inset-bottom));
+}
+
+.stepper input.stepperInput[inputmode='decimal']:not([type='hidden']) {
+  flex: 0 1 60px;
+  width: 60px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-1);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.stepper input.stepperInput[inputmode='decimal']:not([type='hidden']):focus,
+.stepper input.stepperInput[inputmode='decimal']:not([type='hidden']):focus-visible {
+  outline: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stepper:focus-within {
+  outline: 2px solid var(--focus-ring);
+}
+.logModal .sessionFoot {
+  position: static;
+  flex: none;
+  padding-inline: 16px;
+}
+@media (max-height: 500px) {
+  .logModal .sessionFoot :global(.button) {
+    width: auto;
+  }
+  .logModal .sessionFoot {
+    padding-block: 8px;
+  }
+  .modalBody {
+    padding: 12px 16px;
+  }
+}

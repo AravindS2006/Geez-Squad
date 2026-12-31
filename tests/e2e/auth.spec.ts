@@ -56,13 +56,13 @@ test('a real coach account can onboard and persist a workout plan', async ({ pag
     await page.getByLabel('Find exercise').fill('Bodyweight squat');
     await page.getByText('Muscles & difficulty', { exact: true }).first().click();
     await expect(page.getByText('Free Exercise DB').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Use light theme' }).click();
+    await page.getByRole('button', { name: 'Use dark theme' }).click();
     await page.goto('/app?view=food-library');
-    await expect(page.getByRole('button', { name: 'Use dark theme' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Use light theme' })).toBeVisible();
     await page.getByLabel('Search foods').fill('idli');
     await page.getByLabel('Servings').fill('2');
     await expect(page.getByText(/kcal for 2 servings/).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Use dark theme' }).click();
+    await page.getByRole('button', { name: 'Use light theme' }).click();
   } finally {
     const user = await db.user.findUnique({ where: { email } });
     if (user) {

@@ -499,11 +499,11 @@ export function Workspace({ initial, view }: { initial: WorkspaceData; view: str
     show('schedule');
     setSelectedSession(session);
   }
-  const [night, setNight] = useState(true);
+  const [night, setNight] = useState(false);
   useEffect(() => {
     function preferenceChanged() {
       try {
-        setNight(localStorage.getItem('geez-squad:appearance') !== 'light');
+        setNight(localStorage.getItem('geez-squad:appearance') === 'dark');
       } catch {
         /* Storage can be blocked in private browsing. */
       }

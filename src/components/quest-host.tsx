@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { CheckCircle2, Copy } from 'lucide-react';
 import { useToast } from '@/components/primitives/toast';
 import { buildQuestReferralUrl, questMonthWindow } from '@/lib/quest-participation';
 import { Modal } from './ui';
@@ -23,6 +23,7 @@ export function QuestHost() {
   const finished = seats.filter((seat) => seat.step === 3).length;
   const waiting = seats.filter((seat) => seat.deferred).length;
   const next = seats.findIndex((seat) => !seat.deferred && seat.step < 3);
+  const allComplete = seats.length > 0 && finished === seats.length && waiting === 0;
   const progressPct = seats.length ? Math.round((finished / seats.length) * 100) : 0;
   const update = (index: number, seat: Seat) =>
     setSeats((list) => list.map((item, i) => (i === index ? seat : item)));
@@ -113,17 +114,23 @@ export function QuestHost() {
               </>
             ) : (
               <>
-                <div className={s.summary}>
+                <div className={s.summary} data-complete={allComplete || undefined}>
                   <p role="status">
-                    <strong>
-                      {finished} of {seats.length} retries seen · {waiting} deferred
+                    <strong className={s.summaryTitle}>
+                      {allComplete && <CheckCircle2 size={16} aria-hidden="true" />}
+                      {allComplete
+                        ? seats.length === 1
+                          ? 'Retry seen · group complete'
+                          : `All ${seats.length} retries seen · group complete`
+                        : `${finished} of ${seats.length} retries seen · ${waiting} deferred`}
                     </strong>
-                    <br />
-                    {next >= 0
-                      ? 'Next up • Guest ' + (next + 1)
-                      : waiting
-                        ? 'Check back with deferred guests before finishing.'
-                        : 'Agree on a return date with each interested guest.'}
+                    <span className={s.summaryNext}>
+                      {next >= 0
+                        ? `Next up • Guest ${next + 1}: ${actions[seats[next].step]}`
+                        : waiting
+                          ? 'Check back with deferred guests before finishing.'
+                          : 'Agree on a return date with each interested guest.'}
+                    </span>
                   </p>
                   <div
                     className={s.meter}
@@ -149,7 +156,10 @@ export function QuestHost() {
                       >
                         <div className={s.guestHead}>
                           <strong>Guest {i + 1}</strong>
-                          <span className={s.badge}>{deferred ? 'Deferred' : stages[step]}</span>
+                          <span className={s.badgeWrap}>
+                            {isNext && <span className={s.nextChip}>Next</span>}
+                            <span className={s.badge}>{deferred ? 'Deferred' : stages[step]}</span>
+                          </span>
                         </div>
                         <div className={s.dots} aria-hidden="true">
                           {[1, 2, 3].map((stageNum) => (

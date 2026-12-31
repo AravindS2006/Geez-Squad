@@ -107,7 +107,34 @@ test('coach selects a member, uses quick add, and opens optional details on dema
 
   // Primary save action is enabled and completes in demo mode.
   const saveBtn = dialog.getByRole('button', { name: 'Save to logbook' });
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(saveBtn).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
   await expect(saveBtn).toBeEnabled();
   await saveBtn.click();
   await expect(dialog).toHaveCount(0);
+});
+test('coach a quest shows clear next action and completion state', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/demo?view=floor');
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await press('Coach a quest');
+  await press('1 guest');
+  const dialog = page.getByRole('dialog', { name: 'Coach a quest' });
+  await expect(dialog.getByRole('status')).toContainText('Next up • Guest 1: Mark observed');
+  await expect(dialog.locator('[data-next]')).toContainText('Next');
+  await dialog.getByRole('button', { name: 'Mark observed', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Mark tip given', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Mark retry seen', exact: true }).click();
+  await expect(dialog.getByRole('status')).toContainText('Retry seen · group complete');
+  await expect(dialog.getByRole('status')).toContainText(
+    'Agree on a return date with each interested guest.',
+  );
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });

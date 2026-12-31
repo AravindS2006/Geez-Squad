@@ -442,6 +442,29 @@
   display: grid;
   gap: 10px;
 }
+.nextStep {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--lx-line-2);
+  background: var(--lx-card-2, var(--surface-2));
+  color: var(--lx-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.nextStep svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--lx-lime-ink);
+}
+.nextStep[data-done] {
+  border-color: var(--lx-lime-ink);
+  background: color-mix(in srgb, var(--lx-lime) 22%, var(--lx-card, var(--surface-1)));
+}
 .checkInBtn {
   display: inline-flex;
   align-items: center;
@@ -483,15 +506,57 @@
 }
 
 /* ---------- Stats & calendar ---------- */
+.progressSummary {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.progressHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.progressTitle {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.progressTitle strong {
+  font-size: clamp(22px, 2.2vw, 28px);
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--lx-text);
+}
+.progressBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--lx-line-2);
+  background: var(--lx-card-2, var(--surface-2));
+  color: var(--lx-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.progressBadge[data-done] {
+  border-color: var(--lx-lime-ink);
+  background: var(--lx-lime);
+  color: var(--lx-ink);
+}
 .statGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 .statTile {
   display: grid;
   gap: 4px;
-  padding: 12px 14px;
+  min-width: 0;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--lx-line, var(--border-1));
   background: var(--lx-card-2, var(--surface-2));
@@ -502,7 +567,7 @@
   font-weight: 600;
 }
 .statTile strong {
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-size: clamp(20px, 2vw, 26px);
   line-height: 1.15;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -552,6 +617,18 @@
 .calendarDisclosure summary::-webkit-details-marker {
   display: none;
 }
+.calendarDisclosure summary svg {
+  flex: none;
+  transition: transform var(--dur-fast) var(--ease);
+}
+.calendarDisclosure[open] summary svg {
+  transform: rotate(180deg);
+}
+.reminderBody {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
 .dayGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -583,12 +660,6 @@
   opacity: 0.42;
   cursor: not-allowed;
   background: var(--lx-card-2, var(--surface-2));
-}
-.reminderBox {
-  display: grid;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--lx-line, var(--border-1));
 }
 .slotRow {
   display: grid;
@@ -928,8 +999,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .statGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
+  }
+  .statTile {
+    padding: 8px 10px;
+  }
+  .statTile strong {
+    font-size: 18px;
   }
 }
 

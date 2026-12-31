@@ -136,6 +136,7 @@ export function Stepper({
         <Minus size={16} aria-hidden="true" />
       </button>
       <input
+        className={s.stepperInput}
         inputMode="decimal"
         aria-label={label}
         value={value}
@@ -284,381 +285,383 @@ export function LogSession({
   if (energy !== null) moreParts.push(`Energy ${energy}/5`);
   if (note.trim()) moreParts.push('Note');
   return (
-    <Modal title={`Log session · ${member.name}`} onClose={onClose} wide>
-      <div className={s.session}>
-        <div className={s.sessionBar}>
-          <div className={s.chips} role="group" aria-label="Where">
-            {MODES.map((value) => (
-              <button
-                key={value.id}
-                type="button"
-                aria-pressed={mode === value.id}
-                onClick={() => setMode(value.id)}
-              >
-                {value.label}
-              </button>
-            ))}
-          </div>
-          <label className={l.inline}>
-            Day
-            <input
-              type="date"
-              value={date}
-              min={daysBefore(today, 30)}
-              max={today}
-              onChange={(event) => event.target.value && setDate(event.target.value)}
-            />
-          </label>
-          <span className={s.clock} aria-label="Session time">
-            <Timer size={16} aria-hidden="true" />
-            {minutes === null
-              ? `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
-              : `${minutes} min`}
-          </span>
-        </div>
-        <div className={s.chips} role="group" aria-label="Session focus">
-          {FLOOR_FOCUS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={focus === value}
-              onClick={() => setFocus(value)}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
-
-        <section className={l.quickSection} aria-label="Quick add">
-          <div className={l.quickHead}>
-            <span>Quick add</span>
-            {last && (
-              <button
-                type="button"
-                className="button outline"
-                disabled={items.length > 0}
-                onClick={() => {
-                  setItems(last.exercises.map((item) => structuredClone(item)));
-                  if (last.mode === 'online' || last.mode === 'studio') setMode(last.mode);
-                  if (last.focus) setFocus(last.focus);
-                }}
-              >
-                <History size={16} aria-hidden="true" /> Repeat {last.date}
-              </button>
-            )}
-          </div>
-          <div className={l.quickChips}>
-            {QUICK_EXERCISES.map((exercise) => (
-              <button
-                key={exercise.id}
-                type="button"
-                disabled={items.length >= 20}
-                onClick={() => add(exercise.id, exercise.name)}
-              >
-                <Plus size={14} aria-hidden="true" /> {exercise.name}
-              </button>
-            ))}
-          </div>
-          <div className={s.addRow}>
-            <label className={s.visuallyHidden} htmlFor={`${id}-pick`}>
-              Add an exercise from the library
-            </label>
-            <select
-              id={`${id}-pick`}
-              value={pick}
-              disabled={items.length >= 20}
-              onChange={(event) => {
-                const exercise = library.find((value) => value.id === event.target.value);
-                if (exercise) add(exercise.id, exercise.name);
-                setPick('');
-              }}
-            >
-              <option value="">More exercises from the library…</option>
-              {[...new Set(library.map((value) => value.group))].map((group) => (
-                <optgroup key={group} label={group}>
-                  {library
-                    .filter((value) => value.group === group)
-                    .map((value) => (
-                      <option key={value.id} value={value.id}>
-                        {value.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-        </section>
-
-        <section className={l.notebook}>
-          <label htmlFor={`${id}-notes`}>
-            <NotebookPen size={16} aria-hidden="true" /> Or write it like your notebook
-          </label>
-          <textarea
-            id={`${id}-notes`}
-            rows={2}
-            maxLength={2000}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            placeholder={'squat 3x12 20kg, plank 3x45s\n90/90 switch 2x8 each side'}
-          />
-          <div className={l.notebookActions}>
-            <button
-              type="button"
-              className="button dark"
-              disabled={!notes.trim() || items.length >= 20}
-              onClick={readNotes}
-            >
-              <Sparkles size={16} aria-hidden="true" /> Turn into sets
-            </button>
-          </div>
-          {skipped.length > 0 && (
-            <p className={l.skipped} role="status">
-              Not read (add these by hand): {skipped.join(' · ')}
-            </p>
-          )}
-        </section>
-
-        {items.length === 0 && (
-          <p className={s.hint}>
-            {last
-              ? `Last session ${last.date}: ${last.exercises.length} exercises. Tap Repeat, quick-add a drill, or paste notes.`
-              : 'Tap a quick-add drill, pick from the library, or write shorthand above.'}
-          </p>
-        )}
-        <ol className={s.exercises}>
-          {items.map((item, index) => {
-            const previous = lastTime(history, item.exercise);
-            const hint = previous ? progressionHint(previous.exercise) : null;
-            const timed = item.sets.some((set) => set.seconds !== null);
-            return (
-              <li key={`${item.exercise}-${index}`} className={s.exercise}>
-                <header>
-                  <strong>{item.name}</strong>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Remove ${item.name}`}
-                    onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </header>
-                {previous && hint && (
-                  <p className={l.memory}>
-                    <span>
-                      Last time ({previous.date}): <b>{describeSets(previous.exercise)}</b>
-                    </span>
-                    <button
-                      type="button"
-                      className="text-link"
-                      onClick={() => update(index, { ...hint.next, name: item.name })}
-                    >
-                      {hint.text}
-                    </button>
-                  </p>
-                )}
-                {item.sets.map((set, setIndex) => (
-                  <div className={s.setRow} key={setIndex}>
-                    <span className={s.setNumber}>Set {setIndex + 1}</span>
-                    {timed ? (
-                      <Stepper
-                        label="Seconds"
-                        value={set.seconds ?? 0}
-                        step={5}
-                        max={3600}
-                        suffix="s"
-                        onChange={(seconds) =>
-                          update(index, {
-                            ...item,
-                            sets: item.sets.map((value, i) =>
-                              i === setIndex ? { ...value, seconds, reps: 0 } : value,
-                            ),
-                          })
-                        }
-                      />
-                    ) : (
-                      <Stepper
-                        label="Reps"
-                        value={set.reps}
-                        step={1}
-                        max={500}
-                        onChange={(reps) =>
-                          update(index, {
-                            ...item,
-                            sets: item.sets.map((value, i) =>
-                              i === setIndex ? { ...value, reps } : value,
-                            ),
-                          })
-                        }
-                      />
-                    )}
-                    <Stepper
-                      label="Load"
-                      value={set.loadKg ?? 0}
-                      step={2.5}
-                      max={500}
-                      suffix="kg"
-                      onChange={(loadKg) =>
-                        update(index, {
-                          ...item,
-                          sets: item.sets.map((value, i) =>
-                            i === setIndex ? { ...value, loadKg: loadKg || null } : value,
-                          ),
-                        })
-                      }
-                    />
-                    {item.sets.length > 1 && (
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Remove set ${setIndex + 1}`}
-                        onClick={() =>
-                          update(index, {
-                            ...item,
-                            sets: item.sets.filter((_, i) => i !== setIndex),
-                          })
-                        }
-                      >
-                        <X size={16} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <div className={l.exerciseFoot}>
-                  <button
-                    type="button"
-                    className={s.addSet}
-                    disabled={item.sets.length >= 12}
-                    onClick={() =>
-                      update(index, { ...item, sets: [...item.sets, { ...item.sets.at(-1)! }] })
-                    }
-                  >
-                    <Plus size={16} aria-hidden="true" /> Add set
-                  </button>
-                  <label className={l.check}>
-                    <input
-                      type="checkbox"
-                      checked={!!item.perSide}
-                      onChange={(event) =>
-                        update(index, { ...item, perSide: event.target.checked || undefined })
-                      }
-                    />
-                    Each side
-                  </label>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        {rest !== null && (
-          <div className={l.activeRest}>
-            <b className={s.restLeft} role="timer" aria-live="off">
-              Rest {rest}s
-            </b>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Stop rest timer"
-              onClick={() => setRest(null)}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        <details className={l.more}>
-          <summary>
-            <span>More details</span>
-            <small>{moreParts.length ? moreParts.join(' · ') : 'Optional'}</small>
-          </summary>
-          <div className={l.moreBody}>
-            <div className={l.numbers}>
-              <div>
-                <span>Body weight</span>
-                <Stepper
-                  label="Body weight"
-                  value={bodyweight ?? 0}
-                  step={0.5}
-                  max={300}
-                  suffix="kg"
-                  onChange={(value) => setWeight(value >= 25 ? value : null)}
-                />
-              </div>
-              <div>
-                <span>Session length</span>
-                <Stepper
-                  label="Session length in minutes"
-                  value={sessionMinutes}
-                  step={5}
-                  min={1}
-                  max={240}
-                  suffix="min"
-                  onChange={(value) => setMinutes(value)}
-                />
-              </div>
-            </div>
-            <div className={s.restRow} role="group" aria-label="Rest timer">
-              <span>
-                <Timer size={16} aria-hidden="true" /> Rest
-              </span>
-              {[60, 90, 120].map((seconds) => (
-                <button key={seconds} type="button" onClick={() => setRest(seconds)}>
-                  {seconds}s
-                </button>
-              ))}
-            </div>
-            <div className={s.energy} role="group" aria-label="How did they feel?">
-              <span>Energy</span>
-              {ENERGY.map((face, index) => (
+    <Modal title={`Log session · ${member.name}`} onClose={onClose} wide className={s.logModal}>
+      <div className={s.modalBody}>
+        <div className={s.session}>
+          <div className={s.sessionBar}>
+            <div className={s.chips} role="group" aria-label="Where">
+              {MODES.map((value) => (
                 <button
-                  key={face}
+                  key={value.id}
                   type="button"
-                  aria-pressed={energy === index + 1}
-                  aria-label={`Energy ${index + 1} of 5`}
-                  onClick={() => setEnergy(index + 1)}
+                  aria-pressed={mode === value.id}
+                  onClick={() => setMode(value.id)}
                 >
-                  {face}
+                  {value.label}
                 </button>
               ))}
             </div>
-            <label className={s.note}>
-              Coach note
-              <textarea
-                rows={2}
-                maxLength={1000}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Cues, pain or tightness, wins, anything to remember next time"
+            <label className={l.inline}>
+              Day
+              <input
+                type="date"
+                value={date}
+                min={daysBefore(today, 30)}
+                max={today}
+                onChange={(event) => event.target.value && setDate(event.target.value)}
               />
             </label>
+            <span className={s.clock} aria-label="Session time">
+              <Timer size={16} aria-hidden="true" />
+              {minutes === null
+                ? `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
+                : `${minutes} min`}
+            </span>
           </div>
-        </details>
-        {error && (
-          <p className="inline-error" role="alert">
-            {error}
-          </p>
-        )}
-        <footer className={s.sessionFoot}>
-          <span>
-            {totals.sets} sets · {totals.reps} reps
-            {totals.volume ? ` · ${totals.volume} kg` : ''} · ~{burn.kcal} kcal
-            <small className={l.estimate}>
-              {burn.weightAssumed
-                ? ` estimate at ${burn.weightKg} kg (add body weight)`
-                : ' estimate'}
-            </small>
-          </span>
-          <button
-            type="button"
-            className="button dark"
-            disabled={busy || !items.length}
-            onClick={() => void save()}
-          >
-            {busy ? 'Saving…' : 'Save to logbook'}
-          </button>
-        </footer>
+          <div className={s.chips} role="group" aria-label="Session focus">
+            {FLOOR_FOCUS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={focus === value}
+                onClick={() => setFocus(value)}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+
+          <section className={l.quickSection} aria-label="Quick add">
+            <div className={l.quickHead}>
+              <span>Quick add</span>
+              {last && (
+                <button
+                  type="button"
+                  className="button outline"
+                  disabled={items.length > 0}
+                  onClick={() => {
+                    setItems(last.exercises.map((item) => structuredClone(item)));
+                    if (last.mode === 'online' || last.mode === 'studio') setMode(last.mode);
+                    if (last.focus) setFocus(last.focus);
+                  }}
+                >
+                  <History size={16} aria-hidden="true" /> Repeat {last.date}
+                </button>
+              )}
+            </div>
+            <div className={l.quickChips}>
+              {QUICK_EXERCISES.map((exercise) => (
+                <button
+                  key={exercise.id}
+                  type="button"
+                  disabled={items.length >= 20}
+                  onClick={() => add(exercise.id, exercise.name)}
+                >
+                  <Plus size={14} aria-hidden="true" /> {exercise.name}
+                </button>
+              ))}
+            </div>
+            <div className={s.addRow}>
+              <label className={s.visuallyHidden} htmlFor={`${id}-pick`}>
+                Add an exercise from the library
+              </label>
+              <select
+                id={`${id}-pick`}
+                value={pick}
+                disabled={items.length >= 20}
+                onChange={(event) => {
+                  const exercise = library.find((value) => value.id === event.target.value);
+                  if (exercise) add(exercise.id, exercise.name);
+                  setPick('');
+                }}
+              >
+                <option value="">More exercises from the library…</option>
+                {[...new Set(library.map((value) => value.group))].map((group) => (
+                  <optgroup key={group} label={group}>
+                    {library
+                      .filter((value) => value.group === group)
+                      .map((value) => (
+                        <option key={value.id} value={value.id}>
+                          {value.name}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+          </section>
+
+          <section className={l.notebook}>
+            <label htmlFor={`${id}-notes`}>
+              <NotebookPen size={16} aria-hidden="true" /> Or write it like your notebook
+            </label>
+            <textarea
+              id={`${id}-notes`}
+              rows={2}
+              maxLength={2000}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder={'squat 3x12 20kg, plank 3x45s\n90/90 switch 2x8 each side'}
+            />
+            <div className={l.notebookActions}>
+              <button
+                type="button"
+                className="button dark"
+                disabled={!notes.trim() || items.length >= 20}
+                onClick={readNotes}
+              >
+                <Sparkles size={16} aria-hidden="true" /> Turn into sets
+              </button>
+            </div>
+            {skipped.length > 0 && (
+              <p className={l.skipped} role="status">
+                Not read (add these by hand): {skipped.join(' · ')}
+              </p>
+            )}
+          </section>
+
+          {items.length === 0 && (
+            <p className={s.hint}>
+              {last
+                ? `Last session ${last.date}: ${last.exercises.length} exercises. Tap Repeat, quick-add a drill, or paste notes.`
+                : 'Tap a quick-add drill, pick from the library, or write shorthand above.'}
+            </p>
+          )}
+          <ol className={s.exercises}>
+            {items.map((item, index) => {
+              const previous = lastTime(history, item.exercise);
+              const hint = previous ? progressionHint(previous.exercise) : null;
+              const timed = item.sets.some((set) => set.seconds !== null);
+              return (
+                <li key={`${item.exercise}-${index}`} className={s.exercise}>
+                  <header>
+                    <strong>{item.name}</strong>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={`Remove ${item.name}`}
+                      onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </header>
+                  {previous && hint && (
+                    <p className={l.memory}>
+                      <span>
+                        Last time ({previous.date}): <b>{describeSets(previous.exercise)}</b>
+                      </span>
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => update(index, { ...hint.next, name: item.name })}
+                      >
+                        {hint.text}
+                      </button>
+                    </p>
+                  )}
+                  {item.sets.map((set, setIndex) => (
+                    <div className={s.setRow} key={setIndex}>
+                      <span className={s.setNumber}>Set {setIndex + 1}</span>
+                      {timed ? (
+                        <Stepper
+                          label="Seconds"
+                          value={set.seconds ?? 0}
+                          step={5}
+                          max={3600}
+                          suffix="s"
+                          onChange={(seconds) =>
+                            update(index, {
+                              ...item,
+                              sets: item.sets.map((value, i) =>
+                                i === setIndex ? { ...value, seconds, reps: 0 } : value,
+                              ),
+                            })
+                          }
+                        />
+                      ) : (
+                        <Stepper
+                          label="Reps"
+                          value={set.reps}
+                          step={1}
+                          max={500}
+                          onChange={(reps) =>
+                            update(index, {
+                              ...item,
+                              sets: item.sets.map((value, i) =>
+                                i === setIndex ? { ...value, reps } : value,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                      <Stepper
+                        label="Load"
+                        value={set.loadKg ?? 0}
+                        step={2.5}
+                        max={500}
+                        suffix="kg"
+                        onChange={(loadKg) =>
+                          update(index, {
+                            ...item,
+                            sets: item.sets.map((value, i) =>
+                              i === setIndex ? { ...value, loadKg: loadKg || null } : value,
+                            ),
+                          })
+                        }
+                      />
+                      {item.sets.length > 1 && (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label={`Remove set ${setIndex + 1}`}
+                          onClick={() =>
+                            update(index, {
+                              ...item,
+                              sets: item.sets.filter((_, i) => i !== setIndex),
+                            })
+                          }
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <div className={l.exerciseFoot}>
+                    <button
+                      type="button"
+                      className={s.addSet}
+                      disabled={item.sets.length >= 12}
+                      onClick={() =>
+                        update(index, { ...item, sets: [...item.sets, { ...item.sets.at(-1)! }] })
+                      }
+                    >
+                      <Plus size={16} aria-hidden="true" /> Add set
+                    </button>
+                    <label className={l.check}>
+                      <input
+                        type="checkbox"
+                        checked={!!item.perSide}
+                        onChange={(event) =>
+                          update(index, { ...item, perSide: event.target.checked || undefined })
+                        }
+                      />
+                      Each side
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          {rest !== null && (
+            <div className={l.activeRest}>
+              <b className={s.restLeft} role="timer" aria-live="off">
+                Rest {rest}s
+              </b>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Stop rest timer"
+                onClick={() => setRest(null)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <details className={l.more}>
+            <summary>
+              <span>More details</span>
+              <small>{moreParts.length ? moreParts.join(' · ') : 'Optional'}</small>
+            </summary>
+            <div className={l.moreBody}>
+              <div className={l.numbers}>
+                <div>
+                  <span>Body weight</span>
+                  <Stepper
+                    label="Body weight"
+                    value={bodyweight ?? 0}
+                    step={0.5}
+                    max={300}
+                    suffix="kg"
+                    onChange={(value) => setWeight(value >= 25 ? value : null)}
+                  />
+                </div>
+                <div>
+                  <span>Session length</span>
+                  <Stepper
+                    label="Session length in minutes"
+                    value={sessionMinutes}
+                    step={5}
+                    min={1}
+                    max={240}
+                    suffix="min"
+                    onChange={(value) => setMinutes(value)}
+                  />
+                </div>
+              </div>
+              <div className={s.restRow} role="group" aria-label="Rest timer">
+                <span>
+                  <Timer size={16} aria-hidden="true" /> Rest
+                </span>
+                {[60, 90, 120].map((seconds) => (
+                  <button key={seconds} type="button" onClick={() => setRest(seconds)}>
+                    {seconds}s
+                  </button>
+                ))}
+              </div>
+              <div className={s.energy} role="group" aria-label="How did they feel?">
+                <span>Energy</span>
+                {ENERGY.map((face, index) => (
+                  <button
+                    key={face}
+                    type="button"
+                    aria-pressed={energy === index + 1}
+                    aria-label={`Energy ${index + 1} of 5`}
+                    onClick={() => setEnergy(index + 1)}
+                  >
+                    {face}
+                  </button>
+                ))}
+              </div>
+              <label className={s.note}>
+                Coach note
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Cues, pain or tightness, wins, anything to remember next time"
+                />
+              </label>
+            </div>
+          </details>
+          {error && (
+            <p className="inline-error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
+      <footer className={s.sessionFoot}>
+        <span>
+          {totals.sets} sets · {totals.reps} reps
+          {totals.volume ? ` · ${totals.volume} kg` : ''} · ~{burn.kcal} kcal
+          <small className={l.estimate}>
+            {burn.weightAssumed
+              ? ` estimate at ${burn.weightKg} kg (add body weight)`
+              : ' estimate'}
+          </small>
+        </span>
+        <button
+          type="button"
+          className="button dark"
+          disabled={busy || !items.length}
+          onClick={() => void save()}
+        >
+          {busy ? 'Saving…' : 'Save to logbook'}
+        </button>
+      </footer>
     </Modal>
   );
 }

@@ -1,7 +1,38 @@
-.dialog {
+dialog.dialog {
   width: min(540px, calc(100vw - 24px));
-  max-height: 90dvh;
-  overflow: auto;
+  max-width: 540px;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+dialog.dialog :global(.modal-content) {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-1);
+  color: var(--text-1);
+}
+dialog.dialog :global(.modal-header) {
+  flex: none;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border-1);
+  background: var(--surface-1);
+}
+dialog.dialog :global(.modal-header) :global(.icon-button) {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+}
+.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px max(18px, env(safe-area-inset-bottom));
 }
 .content,
 .list,
@@ -24,6 +55,22 @@
   background: var(--surface-2);
   font-variant-numeric: tabular-nums;
 }
+.summary[data-complete] {
+  border-color: var(--success);
+  background: var(--accent-soft);
+}
+.summaryTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-1);
+}
+.summaryNext {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
 .meter {
   height: 8px;
   border-radius: var(--radius-full);
@@ -36,6 +83,9 @@
   border-radius: var(--radius-full);
   background: var(--brand);
   transition: width var(--dur) var(--ease);
+}
+.summary[data-complete] .meter span {
+  background: var(--success);
 }
 .list {
   list-style: none;
@@ -72,6 +122,23 @@
 .guestHead {
   justify-content: space-between;
 }
+.badgeWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nextChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: #1a2e05;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
 .badge {
   display: inline-flex;
   align-items: center;
@@ -91,7 +158,7 @@
 .list li[data-done] .badge {
   background: var(--accent);
   border-color: var(--success);
-  color: var(--text-1);
+  color: #1a2e05;
 }
 .dots {
   display: grid;
@@ -151,8 +218,22 @@ button.launch:global(.button) {
   min-height: 44px;
 }
 @media (max-width: 390px) {
+  dialog.dialog :global(.modal-header) {
+    padding: 14px 16px 12px;
+  }
+  .content {
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+  }
   .list li [role='group'] > button {
     flex: 1 1 auto;
+  }
+}
+@media (max-height: 500px) {
+  dialog.dialog :global(.modal-header) {
+    padding: 10px 16px;
+  }
+  .content {
+    padding: 12px 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
